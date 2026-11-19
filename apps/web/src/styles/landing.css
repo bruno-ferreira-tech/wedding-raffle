@@ -1,0 +1,730 @@
+/* Página inicial: escala fixa (Open Props) e paleta da gravata.
+   Ver apps/web/DIRECAO.md. Os tokens são globais, mas só a página inicial usa. */
+
+@theme {
+  --font-convite: "Bodoni Moda", Georgia, serif;
+  --font-texto: "Hanken Grotesk", system-ui, sans-serif;
+
+  /* Escalas antigas remapeadas para a paleta da gravata: as páginas que usam
+     stone-* e amber-* passam a usar os neutros frios e o champanhe. */
+  --color-stone-50: #f7f6f2;
+  --color-stone-100: #f3f1ec;
+  --color-stone-200: #e9e6df;
+  --color-stone-300: #d6d2c8;
+  --color-stone-400: #a9a7a1;
+  --color-stone-500: #7c7d84;
+  --color-stone-600: #55575f;
+  --color-stone-700: #3c3e47;
+  --color-stone-800: #262833;
+  --color-stone-900: #15161c;
+  --color-stone-950: #0e1020;
+  --color-amber-50: #fbf6ea;
+  --color-amber-100: #f5ead0;
+  --color-amber-200: #ecd9aa;
+  --color-amber-300: #e3c88f;
+  --color-amber-400: #d9b878;
+  --color-amber-500: #c9a25a;
+  --color-amber-600: #a9823d;
+  --color-amber-700: #86652d;
+  --color-amber-800: #644b22;
+  --color-amber-900: #463418;
+
+  --color-papel: #f3f1ec;
+  --color-papel-2: #e9e6df;
+  --color-tinta: #15161c;
+  --color-tinta-2: #55575f;
+  --color-cobalto: #1d3fcf;
+  --color-cobalto-claro: #c9d3ff;
+  --color-noite: #0e1020;
+  --color-noite-2: #181b33;
+  --color-champanhe: #d9b878;
+  --color-linha: #d6d2c8;
+
+  /* Degraus de texto (Open Props --font-size-0, 1, 3, 4, 5) */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.5;
+  --text-lead: 1.25rem;
+  --text-lead--line-height: 1.5;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 1.25;
+  --text-title: 2rem;
+  --text-title--line-height: 1.15;
+
+  /* Momentos acima de 40 px (no máximo 3) */
+  --text-display: clamp(2.75rem, 1.4rem + 4.4vw, 5.5rem);
+  --text-display--line-height: 1;
+  --text-numero: clamp(3.5rem, 1.2rem + 8vw, 9rem);
+  --text-numero--line-height: 0.9;
+  --text-marca: clamp(3rem, 11.5vw, 14rem);
+  --text-marca--line-height: 0.8;
+
+  /* Larguras de texto (Open Props --size-header-2, --size-content-2/3) */
+  --container-header: 25ch;
+  --container-content: 60ch;
+  --container-content-narrow: 45ch;
+
+  --spacing-section: clamp(5rem, 8vw, 7.5rem);
+
+  /* Open Props --ease-out-3, --ease-in-out-3, --ease-out-5 */
+  --ease-saida: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-troca: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ease-heroi: cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+@layer components {
+  .landing {
+    /* As variáveis do next/font ficam no <html>; resolver aqui, não no @theme */
+    --font-convite: var(--font-display), Georgia, serif;
+    --font-texto: var(--font-body), system-ui, sans-serif;
+    background: var(--color-papel);
+    color: var(--color-tinta);
+    font-family: var(--font-texto);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .landing ::selection {
+    background: var(--color-cobalto);
+    color: var(--color-papel);
+  }
+
+  .landing .rotulo {
+    font-size: 0.75rem;
+    line-height: 1.5;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .landing .titulo {
+    font-family: var(--font-convite);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .landing .numeral {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* Um formato de botão: reto (2 px), 48 px de altura */
+  .landing .botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding-inline: 1.5rem;
+    border-radius: 2px;
+    font-weight: 600;
+    transition:
+      background-color 160ms var(--ease-saida),
+      color 160ms var(--ease-saida),
+      transform 160ms var(--ease-saida);
+  }
+
+  .landing .botao:active {
+    transform: scale(0.97);
+  }
+
+  .landing .botao:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .landing .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color 160ms var(--ease-saida);
+  }
+
+  .landing .link:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .landing :focus-visible {
+    outline: 2px solid var(--color-cobalto);
+    outline-offset: 3px;
+  }
+
+  .landing .campo-noite :focus-visible,
+  .landing .campo-cobalto :focus-visible {
+    outline-color: var(--color-champanhe);
+  }
+
+  .landing .linha-nova {
+    animation: linha-nova 400ms var(--ease-saida) both;
+  }
+}
+
+@keyframes linha-nova {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Cores e peso dos botões fora de camada: o reset global de button (sem camada) zeraria o fundo. */
+.landing .botao {
+  font-weight: 600;
+}
+
+.landing .botao-cheio {
+  background: var(--color-cobalto);
+  color: var(--color-papel);
+}
+
+.landing .botao-cheio:hover {
+  background: #1733aa;
+}
+
+.landing .botao-claro {
+  background: var(--color-papel);
+  color: var(--color-tinta);
+}
+
+.landing .botao-claro:hover {
+  background: #ffffff;
+}
+
+/* Botão de contorno para campos escuros */
+.landing .botao-contorno {
+  border: 1px solid rgb(243 241 236 / 0.3);
+  color: var(--color-papel);
+}
+
+.landing .botao-contorno:hover {
+  background: rgb(243 241 236 / 0.1);
+}
+
+/* Herói: campo noite, título didone grande e a gravata de seda por cima.
+   Ver apps/web/referencia/tokens.md */
+.landing .heroi-festa {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: max(100svh, 40rem);
+  --heroi-fundo: #06231c;
+  --heroi-acento: #d9b878;
+  --heroi-brilho: rgb(46 160 122 / 0.3);
+  color: var(--color-papel);
+  background-color: var(--heroi-fundo);
+  background-image: radial-gradient(ellipse 50% 66% at 62% 44%, var(--heroi-brilho), transparent 72%);
+  transition: background-color 600ms var(--ease-saida);
+}
+
+.landing .heroi-festa[data-tema="champanhe"] {
+  --heroi-fundo: #0e1020;
+  --heroi-acento: #d9b878;
+  --heroi-brilho: rgb(217 184 120 / 0.2);
+}
+
+.landing .heroi-festa[data-tema="rose"] {
+  --heroi-fundo: #2a0d18;
+  --heroi-acento: #f0b9a8;
+  --heroi-brilho: rgb(214 110 120 / 0.28);
+}
+
+.landing .heroi-festa[data-tema="prata"] {
+  --heroi-fundo: #15171c;
+  --heroi-acento: #e3e6ec;
+  --heroi-brilho: rgb(170 182 205 / 0.22);
+}
+
+.landing .heroi-festa :focus-visible {
+  outline-color: var(--heroi-acento);
+}
+
+.landing .heroi-texto {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 6rem 1.5rem 0;
+}
+
+.landing .heroi-chamada {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--heroi-acento);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.landing .heroi-fio {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 1px;
+  background: var(--heroi-acento);
+}
+
+.landing .titulo-chique {
+  margin-top: 1rem;
+  font-family: var(--font-convite);
+  font-size: clamp(3rem, min(13vw, 17svh), 9.5rem);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+}
+
+.landing .titulo-chique span {
+  display: block;
+  animation: titulo-sobe 900ms var(--ease-heroi) both;
+}
+
+.landing .titulo-chique span:nth-child(2) {
+  animation-delay: 90ms;
+}
+
+.landing .titulo-chique span:nth-child(3) {
+  animation-delay: 180ms;
+}
+
+.landing .titulo-chique .titulo-chique-destaque {
+  color: var(--heroi-acento);
+  font-style: italic;
+}
+
+.landing .heroi-apoio {
+  max-width: 13rem;
+  margin-top: 1.5rem;
+  color: rgb(243 241 236 / 0.72);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.landing .heroi-cena {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  touch-action: pan-y;
+}
+
+.landing .heroi-selo {
+  position: relative;
+  z-index: 20;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin-top: 1.25rem;
+  pointer-events: none;
+}
+
+.landing .heroi-selo-anel {
+  transform-origin: 60px 60px;
+  animation: selo-gira 28s linear infinite;
+}
+
+.landing .heroi-estouro {
+  position: absolute;
+  z-index: 20;
+  color: var(--heroi-acento);
+  font-family: var(--font-convite);
+  font-size: 1.5rem;
+  font-style: italic;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: estouro 1200ms var(--ease-saida) both;
+}
+
+/* Clarão do corte, na altura da gravata */
+.landing .heroi-pulso {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: radial-gradient(ellipse 42% 56% at 62% 46%, var(--heroi-brilho), transparent 70%);
+  animation: pulso 700ms var(--ease-saida) both;
+}
+
+/* Seletor de tecido: bolinhas com a cor de cada tema */
+.landing .heroi-tecidos {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-self: flex-end;
+  gap: 0.125rem;
+  margin: auto 1rem 0 0;
+  pointer-events: auto;
+}
+
+.landing .heroi-tecidos ~ .heroi-base {
+  margin-top: 0;
+  padding-top: 0.5rem;
+}
+
+.landing .heroi-tecido {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.landing .heroi-tecido span {
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px rgb(243 241 236 / 0.35);
+  transition:
+    transform 160ms var(--ease-saida),
+    box-shadow 160ms var(--ease-saida);
+}
+
+.landing .heroi-tecido:hover span {
+  transform: scale(1.12);
+}
+
+.landing .heroi-tecido[aria-pressed="true"] span {
+  box-shadow:
+    0 0 0 3px var(--heroi-fundo),
+    0 0 0 4px var(--color-papel);
+}
+
+.landing .heroi-tecido[data-tecido="esmeralda"] span {
+  background: #0f6a50;
+}
+
+.landing .heroi-tecido[data-tecido="champanhe"] span {
+  background: #c9a561;
+}
+
+.landing .heroi-tecido[data-tecido="rose"] span {
+  background: #d99a8c;
+}
+
+.landing .heroi-tecido[data-tecido="prata"] span {
+  background: #b9bfc9;
+}
+
+.landing .heroi-base {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 72rem;
+  margin: auto auto 0;
+  padding: 1.5rem;
+  pointer-events: none;
+}
+
+.landing .heroi-placar {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 0.75rem;
+  padding: 0.25rem 0.25rem 0.25rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--heroi-acento) 40%, transparent);
+  border-radius: 2px;
+  background: rgb(0 0 0 / 0.32);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.landing .heroi-tesoura {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 2px;
+  background: var(--heroi-acento);
+  color: var(--heroi-fundo);
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease-saida),
+    transform 160ms var(--ease-saida);
+}
+
+.landing .heroi-tesoura:hover {
+  filter: brightness(1.1);
+}
+
+.landing .heroi-tesoura:active {
+  transform: scale(0.94);
+}
+
+.landing .heroi-acoes {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.landing .heroi-acoes > * {
+  pointer-events: auto;
+}
+
+.landing .pilula {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 2px;
+  font-size: 1rem;
+  font-weight: 600;
+  transition:
+    background-color 160ms var(--ease-saida),
+    transform 160ms var(--ease-saida);
+}
+
+.landing .pilula:active {
+  transform: scale(0.98);
+}
+
+.landing .pilula-escura {
+  background: var(--heroi-acento);
+  color: var(--heroi-fundo);
+}
+
+.landing .pilula-escura:hover {
+  filter: brightness(1.1);
+}
+
+.landing .pilula-seta {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  transition: transform 160ms var(--ease-saida);
+}
+
+.landing .pilula:hover .pilula-seta {
+  transform: translate(2px, -2px);
+}
+
+.landing .heroi-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--heroi-acento);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+
+@media (min-width: 40rem) {
+  .landing .heroi-texto {
+    padding: 7.5rem 3rem 0;
+  }
+
+  .landing .heroi-apoio {
+    max-width: 24rem;
+    font-size: 1.25rem;
+  }
+
+  .landing .heroi-base {
+    padding: 2rem 3rem 2.5rem;
+  }
+
+  .landing .heroi-tecidos {
+    margin-right: 2.5rem;
+  }
+
+  .landing .heroi-tecidos ~ .heroi-base {
+    padding-top: 0.75rem;
+  }
+
+  .landing .heroi-acoes {
+    flex-direction: row;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .landing .pilula {
+    min-width: 22rem;
+    padding-inline: 1.5rem;
+  }
+
+  .landing .heroi-selo {
+    width: 7rem;
+    height: 7rem;
+  }
+}
+
+/* Arranjo largo: vale quando a cena põe a gravata à direita (tela mais larga que alta) */
+@media (min-width: 64rem) and (min-aspect-ratio: 11 / 10) {
+  .landing .heroi-tecidos {
+    position: absolute;
+    top: 50%;
+    right: 2.5rem;
+    flex-direction: column;
+    margin: 0;
+    transform: translateY(-50%);
+  }
+
+  .landing .heroi-tecidos ~ .heroi-base {
+    margin-top: auto;
+    padding-top: 2rem;
+  }
+
+  .landing .heroi-placar {
+    position: absolute;
+    right: 3rem;
+    bottom: 2.5rem;
+    align-self: auto;
+  }
+
+  .landing .heroi-selo {
+    position: absolute;
+    top: 20%;
+    left: calc(60% + 10rem);
+    width: 8rem;
+    height: 8rem;
+    margin-top: 0;
+  }
+}
+
+@keyframes titulo-sobe {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulso {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes selo-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes estouro {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -240%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .heroi-selo-anel {
+    animation: none;
+  }
+
+  .landing .heroi-estouro {
+    animation-duration: 1ms;
+  }
+
+  .landing .titulo-chique span,
+  .landing .heroi-pulso {
+    animation: none;
+  }
+
+  .landing .heroi-pulso {
+    display: none;
+  }
+}
+
+.landing .botao-champanhe {
+  background: var(--color-champanhe);
+  color: var(--color-noite);
+}
+
+.landing .botao-champanhe:hover {
+  background: #e6c98f;
+}
+
+/* Régua do simulador. Fora de camada para ganhar das regras globais de range. */
+.landing input[type="range"].regua {
+  width: 100%;
+  height: 2.75rem;
+}
+
+.landing input[type="range"].regua::-webkit-slider-runnable-track {
+  height: 2px;
+  background: rgb(243 241 236 / 0.45);
+  border: 0;
+  border-radius: 0;
+}
+
+.landing input[type="range"].regua::-webkit-slider-thumb {
+  margin-top: -11px;
+  width: 24px;
+  height: 24px;
+  border-radius: 2px;
+  background: var(--color-papel);
+  border: 0;
+  box-shadow: 0 2px 6px rgb(14 16 32 / 0.35);
+  transition: transform 160ms var(--ease-saida);
+}
+
+.landing input[type="range"].regua::-moz-range-track {
+  height: 2px;
+  background: rgb(243 241 236 / 0.45);
+  border: 0;
+  border-radius: 0;
+}
+
+.landing input[type="range"].regua::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 2px;
+  background: var(--color-papel);
+  border: 0;
+  box-shadow: 0 2px 6px rgb(14 16 32 / 0.35);
+}
+
+.landing input[type="range"].regua:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.landing details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.landing details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.landing details[open] .sinal {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .linha-nova {
+    animation: none;
+  }
+}

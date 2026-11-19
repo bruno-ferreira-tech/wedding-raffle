@@ -1,26 +1,28 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { Bodoni_Moda, Hanken_Grotesk } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import "@/styles/globals.css";
+import "@/styles/design-system.css";
 
-const playfair = Playfair_Display({
+// Didone dos convites impressos nos títulos; grotesca limpa no texto. Ver DIRECAO.md.
+const bodoni = Bodoni_Moda({
   subsets: ["latin"],
+  style: ["normal", "italic"],
   variable: "--font-display",
   display: "swap",
-  weight: ["400", "500", "600", "700"],
 });
 
-const jakarta = Plus_Jakarta_Sans({
+const hanken = Hanken_Grotesk({
   subsets: ["latin"],
   variable: "--font-body",
   display: "swap",
-  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "Corta-Gravata — A Tradição da Gravata dos Noivos, Elegante e Digital",
-  description: "Arrecadação festiva para a lua de mel com cartela ao vivo e sorteio no telão do casamento.",
+  title: "Corta-Gravata · a rifa do casamento no PIX",
+  description:
+    "Cada pedaço da gravata vira um número da rifa. Os convidados pagam no PIX, acompanham no telão e o dinheiro vai para a conta dos noivos.",
 };
 
 export default function RootLayout({
@@ -29,13 +31,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="pt-BR"
-      className={cn(playfair.variable, jakarta.variable)}
-    >
-      <body className="min-h-dvh font-sans antialiased bg-background text-foreground selection:bg-primary/20 selection:text-primary">
+    <html lang="pt-BR" className={cn(bodoni.variable, hanken.variable)}>
+      <body className="min-h-dvh font-sans antialiased bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
         {children}
-        <Toaster position="top-center" richColors />
+        <Toaster position="top-center" />
       </body>
     </html>
   );

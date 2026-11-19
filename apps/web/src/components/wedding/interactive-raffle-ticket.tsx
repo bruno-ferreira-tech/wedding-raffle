@@ -84,25 +84,25 @@ export function InteractiveRaffleTicket({
             handleTriggerValidation();
           }
         }}
-        className={`group relative w-full cursor-pointer overflow-hidden rounded-2xl border transition-all duration-300 p-4 sm:p-6 select-none ${
+        className={`group relative w-full cursor-pointer overflow-hidden rounded-md border transition-all duration-300 p-4 sm:p-6 select-none ${
           isStamped
-            ? 'border-[#b89047] bg-[#fcf9f2] shadow-[0_8px_24px_-4px_rgba(184,144,71,0.22)]'
-            : 'border-[#dcd3c4] bg-[#fdfbf7] shadow-[0_4px_16px_-2px_rgba(44,38,30,0.08),0_1px_3px_rgba(44,38,30,0.04)] hover:border-[#b89047]/60'
+            ? 'border-[#1d3fcf] bg-[#f7f6f2] shadow-[0_8px_24px_-4px_rgba(29,63,207,0.22)]'
+            : 'border-[#d6d2c8] bg-[#f3f1ec] shadow-[0_4px_16px_-2px_rgba(21,22,28,0.08),0_1px_3px_rgba(21,22,28,0.04)] hover:border-[#1d3fcf]/60'
         }`}
       >
         {/* Decorative notch cutouts on both ends to simulate physical paper stub with debossed shadow */}
-        <div className="absolute -left-3.5 top-1/2 -mt-3.5 size-7 rounded-full bg-[#faf8f5] border border-[#dcd3c4] shadow-[inset_0_2px_4px_rgba(44,38,30,0.12),inset_0_-1px_1px_rgba(255,255,255,0.8)]" />
-        <div className="absolute -right-3.5 top-1/2 -mt-3.5 size-7 rounded-full bg-[#faf8f5] border border-[#dcd3c4] shadow-[inset_0_2px_4px_rgba(44,38,30,0.12),inset_0_-1px_1px_rgba(255,255,255,0.8)]" />
+        <div className="absolute -left-3.5 top-1/2 -mt-3.5 size-7 rounded-full bg-[#f3f1ec] border border-[#d6d2c8] shadow-[inset_0_2px_4px_rgba(21,22,28,0.12),inset_0_-1px_1px_rgba(255,255,255,0.8)]" />
+        <div className="absolute -right-3.5 top-1/2 -mt-3.5 size-7 rounded-full bg-[#f3f1ec] border border-[#d6d2c8] shadow-[inset_0_2px_4px_rgba(21,22,28,0.12),inset_0_-1px_1px_rgba(255,255,255,0.8)]" />
 
         {/* Ticket Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#e3dacd] pb-3">
+        <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#e9e6df] pb-3">
           <div className="flex items-center gap-1.5 min-w-0">
-            <HeartIcon className="size-3.5 sm:size-4 text-[#b89047] fill-[#b89047]/20 shrink-0" />
+            <HeartIcon className="size-3.5 sm:size-4 text-[#1d3fcf] fill-[#1d3fcf]/20 shrink-0" />
             <span className="font-heading text-xs sm:text-sm font-semibold tracking-wide text-foreground truncate">
               {coupleNames} • 2026
             </span>
           </div>
-          <span className="wedding-numeral text-[11px] sm:text-xs font-semibold tracking-wider text-[#9a7837] bg-[#b89047]/10 px-2 sm:px-2.5 py-0.5 rounded-full border border-[#b89047]/20 shrink-0 whitespace-nowrap">
+          <span className="wedding-numeral text-[11px] sm:text-xs font-semibold tracking-wider text-[#1d3fcf] bg-[#1d3fcf]/10 px-2 sm:px-2.5 py-0.5 rounded-full border border-[#1d3fcf]/20 shrink-0 whitespace-nowrap">
             {serial}
           </span>
         </div>
@@ -123,7 +123,7 @@ export function InteractiveRaffleTicket({
               <div className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
                 Valor do Apoio
               </div>
-              <div className="wedding-numeral text-lg sm:text-xl font-bold text-[#b89047]">
+              <div className="wedding-numeral text-lg sm:text-xl font-bold text-[#1d3fcf]">
                 {formatBRL(totalValue)}
               </div>
             </div>
@@ -132,7 +132,7 @@ export function InteractiveRaffleTicket({
           {/* Live Status indicator */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] sm:text-xs text-muted-foreground pt-1">
             <span className="flex items-center gap-1.5">
-              <span className={`size-2 rounded-full shrink-0 ${isStamped ? 'bg-[#b89047] ring-4 ring-[#b89047]/20' : 'bg-[#b89047]/80 ring-2 ring-[#b89047]/15'}`} />
+              <span className={`size-2 rounded-full shrink-0 ${isStamped ? 'bg-[#1d3fcf] ring-4 ring-[#1d3fcf]/20' : 'bg-[#1d3fcf]/80 ring-2 ring-[#1d3fcf]/15'}`} />
               {isStamped ? 'Confirmado no Telão!' : 'Válido para o Sorteio no Telão'}
             </span>
             <span className="wedding-numeral font-medium text-foreground">
@@ -142,13 +142,13 @@ export function InteractiveRaffleTicket({
         </div>
 
         {/* Ticket Footer / Tear Strip */}
-        <div className="border-t border-dashed border-[#e3dacd] pt-3 flex items-center justify-between gap-2 text-xs text-muted-foreground relative z-10">
+        <div className="border-t border-dashed border-[#e9e6df] pt-3 flex items-center justify-between gap-2 text-xs text-muted-foreground relative z-10">
           <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
             <QrCodeIcon className="size-3.5 text-foreground/70 shrink-0" />
             <span>Autenticado via PIX</span>
           </div>
-          <span className="inline-flex items-center gap-1 text-[#b89047] font-semibold text-[11px] sm:text-xs group-hover:underline">
-            <SparklesIcon className="size-3 sm:size-3.5 text-[#b89047] shrink-0" />
+          <span className="inline-flex items-center gap-1 text-[#1d3fcf] font-semibold text-[11px] sm:text-xs group-hover:underline">
+            <SparklesIcon className="size-3 sm:size-3.5 text-[#1d3fcf] shrink-0" />
             {isStamped ? 'Validado com sucesso!' : 'Toque para testar'}
           </span>
         </div>
@@ -163,8 +163,8 @@ export function InteractiveRaffleTicket({
               transition={{ type: 'spring', stiffness: 450, damping: 18 }}
               className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none p-2"
             >
-              <div className="border-2 border-[#b89047] text-[#7a5a1e] bg-[#fdfbf7]/95 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg uppercase tracking-wider sm:tracking-widest font-heading font-bold text-[11px] sm:text-xs shadow-md rotate-[-5deg] flex items-center gap-1.5 backdrop-blur-xs border-dashed">
-                <CheckCircle2Icon className="size-3.5 sm:size-4 text-[#b89047] shrink-0" />
+              <div className="border-2 border-[#1d3fcf] text-[#13298f] bg-[#f3f1ec]/95 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg uppercase tracking-wider sm:tracking-widest font-heading font-bold text-[11px] sm:text-xs shadow-md rotate-[-5deg] flex items-center gap-1.5 backdrop-blur-xs border-dashed">
+                <CheckCircle2Icon className="size-3.5 sm:size-4 text-[#1d3fcf] shrink-0" />
                 <span>AUTENTICADO • TELÃO AO VIVO</span>
               </div>
             </motion.div>
@@ -178,7 +178,7 @@ export function InteractiveRaffleTicket({
             initial={{ opacity: 1, scale: 0, x: 0, y: 0 }}
             animate={{ opacity: 0, scale: 1.2, x: p.x, y: p.y - 40 }}
             transition={{ duration: 0.75, ease: 'easeOut' }}
-            className="absolute left-1/2 top-1/2 size-2 rounded-full bg-[#d4af37] pointer-events-none z-30 shadow-xs"
+            className="absolute left-1/2 top-1/2 size-2 rounded-full bg-[#d9b878] pointer-events-none z-30 shadow-xs"
           />
         ))}
       </motion.div>
@@ -186,8 +186,8 @@ export function InteractiveRaffleTicket({
       {/* Action feedback bar */}
       <div className="flex items-center justify-between text-xs px-1">
         {isStamped ? (
-          <span className="text-[#8a6828] font-medium flex items-center gap-1.5">
-            <CheckCircle2Icon className="size-3.5 text-[#b89047]" />
+          <span className="text-[#1733aa] font-medium flex items-center gap-1.5">
+            <CheckCircle2Icon className="size-3.5 text-[#1d3fcf]" />
             Simulação ativa: Bilhete autenticado e cotas somadas!
           </span>
         ) : (

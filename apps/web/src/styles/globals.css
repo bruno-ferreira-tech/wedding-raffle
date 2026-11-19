@@ -2,6 +2,7 @@
 @import "./open-props-wedding.css";
 @import "./tokens.css";
 @import "./themes.css";
+@import "./landing.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -56,38 +57,38 @@
    ============================================================================== */
 
 :root {
-  --background: #faf8f5;
-  --foreground: #262320;
-  --card: #ffffff;
-  --card-foreground: #262320;
-  --popover: #ffffff;
-  --popover-foreground: #262320;
-  --primary: #b89047; /* Champagne Gold */
-  --primary-foreground: #ffffff;
-  --secondary: #f3ede4; /* Warm Linen */
-  --secondary-foreground: #44403c;
-  --muted: #f4efe7;
-  --muted-foreground: #78716c;
-  --accent: #f7f2ea;
-  --accent-foreground: #262320;
-  --destructive: #b91c1c;
-  --border: #e8e1d7;
-  --input: #e8e1d7;
-  --ring: #b89047;
-  --chart-1: #b89047;
-  --chart-2: #8a7350;
-  --chart-3: #5f7556;
-  --chart-4: #c27c7c;
-  --chart-5: #a89f91;
-  --radius: 0.75rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #262320;
-  --sidebar-primary: #b89047;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f7f2ea;
-  --sidebar-accent-foreground: #262320;
-  --sidebar-border: #e8e1d7;
-  --sidebar-ring: #b89047;
+  --background: #f3f1ec;
+  --foreground: #15161c;
+  --card: #fbfaf7;
+  --card-foreground: #15161c;
+  --popover: #fbfaf7;
+  --popover-foreground: #15161c;
+  --primary: #1d3fcf;
+  --primary-foreground: #f3f1ec;
+  --secondary: #e9e6df;
+  --secondary-foreground: #15161c;
+  --muted: #e9e6df;
+  --muted-foreground: #55575f;
+  --accent: #e9e6df;
+  --accent-foreground: #15161c;
+  --destructive: #b3261e;
+  --border: #d6d2c8;
+  --input: #d6d2c8;
+  --ring: #1d3fcf;
+  --chart-1: #1d3fcf;
+  --chart-2: #d9b878;
+  --chart-3: #55575f;
+  --chart-4: #8a93c9;
+  --chart-5: #b5b1a8;
+  --radius: 0.25rem;
+  --sidebar: #fbfaf7;
+  --sidebar-foreground: #15161c;
+  --sidebar-primary: #1d3fcf;
+  --sidebar-primary-foreground: #f3f1ec;
+  --sidebar-accent: #e9e6df;
+  --sidebar-accent-foreground: #15161c;
+  --sidebar-border: #d6d2c8;
+  --sidebar-ring: #1d3fcf;
   /* Easings — using Open Props via open-props-wedding.css semantic aliases */
   --apple-spring: var(--wedding-ease-enter, cubic-bezier(0.16, 1, 0.3, 1));
   --apple-spring-snappy: var(--wedding-ease-snap, cubic-bezier(0.25, 1, 0.5, 1));
@@ -120,8 +121,8 @@
 .wedding-card,
 .apple-glass {
   background: var(--surface-card, #ffffff);
-  border: var(--border-size-1, 1px) solid var(--sand-3, #e8e1d7);
-  border-radius: var(--radius-4, 1rem);
+  border: var(--border-size-1, 1px) solid #d6d2c8;
+  border-radius: 4px;
   box-shadow: var(--wedding-shadow-card, var(--shadow-2));
   transition: box-shadow 0.25s var(--ease-2), border-color 0.2s;
 }
@@ -129,15 +130,15 @@
 .wedding-card-interactive,
 .apple-glass-interactive {
   background: var(--surface-card, #ffffff);
-  border: var(--border-size-1, 1px) solid var(--sand-3, #e8e1d7);
-  border-radius: var(--radius-4, 1rem);
+  border: var(--border-size-1, 1px) solid #d6d2c8;
+  border-radius: 4px;
   box-shadow: var(--wedding-shadow-card, var(--shadow-2));
   transition: transform 0.28s var(--wedding-ease-enter), box-shadow 0.28s var(--ease-2), border-color 0.2s;
 }
 
 .wedding-card-interactive:hover,
 .apple-glass-interactive:hover {
-  border-color: #d4af37;
+  border-color: #1d3fcf;
   box-shadow: var(--wedding-shadow-raised, var(--shadow-4));
   transform: translateY(-4px) scale(1.008);
 }
@@ -149,24 +150,24 @@
 
 /* Tactile Wedding Button (Open Props & designsystems.one) */
 .wedding-button {
-  background: linear-gradient(135deg, #c9a24d 0%, #b89047 50%, #9e7631 100%) !important;
+  background: #1d3fcf !important;
   color: #ffffff !important;
-  border-radius: var(--radius-round, 9999px) !important;
-  box-shadow: 0 3px 12px rgba(184, 144, 71, 0.28), var(--shadow-2);
+  border-radius: 2px !important;
+  box-shadow: 0 3px 12px rgba(29, 63, 207, 0.28), var(--shadow-2);
   transition: transform 0.18s var(--wedding-ease-enter), box-shadow 0.18s var(--ease-2), filter 0.18s;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
 .wedding-button:hover {
-  background: linear-gradient(135deg, #d4af57 0%, #c49a4f 50%, #a87f38 100%) !important;
-  box-shadow: 0 8px 24px rgba(184, 144, 71, 0.4), var(--shadow-3);
+  background: #1733aa !important;
+  box-shadow: 0 8px 24px rgba(29, 63, 207, 0.4), var(--shadow-3);
   transform: translateY(-2px) scale(1.02);
 }
 
 .wedding-button:active {
   transform: scale(0.97) !important;
-  box-shadow: 0 1px 4px rgba(184, 144, 71, 0.2), var(--shadow-1) !important;
+  box-shadow: 0 1px 4px rgba(29, 63, 207, 0.2), var(--shadow-1) !important;
 }
 
 /* Tactile Spring Press Affordance */
@@ -190,8 +191,8 @@ input[type="range"] {
 
 input[type="range"]::-webkit-slider-runnable-track {
   height: 8px;
-  background: var(--sand-2, #f5f0ea);
-  border: 1px solid var(--sand-3, #e8e1d7);
+  background: #e9e6df;
+  border: 1px solid #d6d2c8;
   border-radius: var(--radius-round, 9999px);
   transition: background 0.2s ease, border-color 0.2s ease;
 }
@@ -202,43 +203,43 @@ input[type="range"]::-webkit-slider-thumb {
   margin-top: -6px;
   height: 20px;
   width: 20px;
-  background: linear-gradient(135deg, #d4af57 0%, #b89047 100%);
+  background: #1d3fcf;
   border: 2px solid #ffffff;
   border-radius: var(--radius-round, 9999px);
-  box-shadow: 0 1px 4px rgba(44, 38, 30, 0.18), 0 4px 10px rgba(184, 144, 71, 0.25);
+  box-shadow: 0 1px 4px rgba(21, 22, 28, 0.18), 0 4px 10px rgba(29, 63, 207, 0.25);
   transition: transform 0.15s var(--wedding-ease-enter), box-shadow 0.15s ease;
 }
 
 input[type="range"]::-moz-range-track {
   height: 8px;
-  background: var(--sand-2, #f5f0ea);
-  border: 1px solid var(--sand-3, #e8e1d7);
+  background: #e9e6df;
+  border: 1px solid #d6d2c8;
   border-radius: var(--radius-round, 9999px);
 }
 
 input[type="range"]::-moz-range-thumb {
   height: 20px;
   width: 20px;
-  background: linear-gradient(135deg, #d4af57 0%, #b89047 100%);
+  background: #1d3fcf;
   border: 2px solid #ffffff;
   border-radius: var(--radius-round, 9999px);
-  box-shadow: 0 1px 4px rgba(44, 38, 30, 0.18), 0 4px 10px rgba(184, 144, 71, 0.25);
+  box-shadow: 0 1px 4px rgba(21, 22, 28, 0.18), 0 4px 10px rgba(29, 63, 207, 0.25);
   transition: transform 0.15s var(--wedding-ease-enter), box-shadow 0.15s ease;
 }
 
 input[type="range"]:hover::-webkit-slider-thumb {
   transform: scale(1.15);
-  box-shadow: 0 2px 8px rgba(44, 38, 30, 0.22), 0 6px 14px rgba(184, 144, 71, 0.35);
+  box-shadow: 0 2px 8px rgba(21, 22, 28, 0.22), 0 6px 14px rgba(29, 63, 207, 0.35);
 }
 
 input[type="range"]:active::-webkit-slider-thumb {
   transform: scale(0.95);
-  box-shadow: 0 1px 3px rgba(44, 38, 30, 0.15);
+  box-shadow: 0 1px 3px rgba(21, 22, 28, 0.15);
 }
 
 /* Editorial Title Typography */
 .editorial-title {
-  font-family: var(--font-display), "Playfair Display", Georgia, serif;
+  font-family: var(--font-display), Georgia, serif;
   letter-spacing: -0.015em;
   font-weight: 600;
 }
@@ -256,7 +257,7 @@ input[type="range"]:active::-webkit-slider-thumb {
   left: 50%;
   width: 0;
   height: 1.5px;
-  background: var(--primary, #b89047);
+  background: var(--primary, #1d3fcf);
   transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   transform: translateX(-50%);
   border-radius: 9999px;

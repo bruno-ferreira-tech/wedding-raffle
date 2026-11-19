@@ -16,23 +16,23 @@
 
 :root {
   /* ── OPEN PROPS SURFACES (Sand & Stone warmth) ───────────────────────────── */
-  --surface-canvas: var(--sand-1, #faf8f5);
+  --surface-canvas: #f3f1ec;
   --surface-card: #ffffff;
   --surface-elevated: var(--sand-0, #ffffff);
-  --surface-subtle: var(--sand-2, #f5f0ea);
+  --surface-subtle: #e9e6df;
   
   /* ── OPEN PROPS TYPOGRAPHY & COLORS ───────────────────────────────────────── */
   --ink-primary: var(--stone-11, #262320);
   --ink-muted: var(--stone-7, #78716c);
   --ink-subtle: var(--stone-6, #a8a29e);
   
-  --gold-primary: #b89047;
-  --gold-deep: #8c6b2d;
-  --gold-champagne: #f5d77f;
-  --gold-light: #e5c158;
-  --gold-glow: rgba(184, 144, 71, 0.25);
-  --gold-surface: rgba(184, 144, 71, 0.08);
-  --gold-border: rgba(184, 144, 71, 0.35);
+  --gold-primary: #1d3fcf;
+  --gold-deep: #13298f;
+  --gold-champagne: #d9b878;
+  --gold-light: #c9d3ff;
+  --gold-glow: rgba(29, 63, 207, 0.25);
+  --gold-surface: rgba(29, 63, 207, 0.08);
+  --gold-border: rgba(29, 63, 207, 0.35);
 
   /* ── FLUID TYPOGRAPHY (Open Props clamp scale) ────────────────────────────── */
   --font-hero-fluid: clamp(2.75rem, 5vw + 1rem, 5.25rem);
@@ -68,8 +68,6 @@
   --shadow-stationery-lg: 0 4px 12px rgba(44, 38, 30, 0.05), 0 24px 48px -8px rgba(44, 38, 30, 0.10);
 
   /* ── FONT FAMILIES ────────────────────────────────────────────────────────── */
-  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
-  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", monospace;
 }
 

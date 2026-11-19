@@ -146,8 +146,8 @@ export function OrderStatus({ orderId, backHref = '/', themeId }: Props) {
         <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-5 px-4 py-8 sm:py-12">
           <Skeleton className="h-4 w-20" />
           <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-44 w-full rounded-3xl" />
-          <Skeleton className="h-64 w-full rounded-3xl" />
+          <Skeleton className="h-44 w-full rounded-md" />
+          <Skeleton className="h-64 w-full rounded-md" />
         </div>
       </div>
     );
@@ -163,7 +163,7 @@ export function OrderStatus({ orderId, backHref = '/', themeId }: Props) {
               Voltar
             </Link>
           </Button>
-          <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/10">
+          <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
             <AlertTitle>Erro</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>
@@ -229,7 +229,7 @@ export function OrderStatus({ orderId, backHref = '/', themeId }: Props) {
               animate="visible"
               exit="hidden"
             >
-              <div className="rounded-[24px] border border-emerald-200 bg-emerald-50 p-6 text-center space-y-3">
+              <div className="rounded-md border border-emerald-200 bg-emerald-50 p-6 text-center space-y-3">
                 <div className="mx-auto size-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
                   <CheckIcon className="size-7 stroke-[2.5]" />
                 </div>
@@ -252,7 +252,7 @@ export function OrderStatus({ orderId, backHref = '/', themeId }: Props) {
 
           {order.status === 'expired' ? (
             <motion.div key="status-expired" variants={fadeUp} initial="hidden" animate="visible" exit="hidden">
-              <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/10">
+              <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
                 <AlertTitle>Pedido expirado</AlertTitle>
                 <AlertDescription>
                   O prazo de pagamento terminou e os números voltaram para a cartela.
@@ -263,7 +263,7 @@ export function OrderStatus({ orderId, backHref = '/', themeId }: Props) {
 
           {order.status === 'cancelled' ? (
             <motion.div key="status-cancelled" variants={fadeUp} initial="hidden" animate="visible" exit="hidden">
-              <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/10">
+              <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
                 <AlertTitle>Pedido cancelado</AlertTitle>
                 <AlertDescription>
                   Você pode escolher novos bilhetes na cartela a qualquer momento.
@@ -274,7 +274,7 @@ export function OrderStatus({ orderId, backHref = '/', themeId }: Props) {
         </AnimatePresence>
 
         {/* Ticket summary */}
-        <div className="rounded-[24px] border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(44,38,30,0.03),0_12px_24px_-6px_rgba(44,38,30,0.05)] p-5 sm:p-6 space-y-4">
+        <div className="rounded-md border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(21,22,28,0.03),0_12px_24px_-6px_rgba(21,22,28,0.05)] p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">
               {ticketCount === 1 ? '1 bilhete' : `${ticketCount} bilhetes`}
@@ -303,7 +303,7 @@ export function OrderStatus({ orderId, backHref = '/', themeId }: Props) {
 
         {/* PIX payment block */}
         {order.status === 'pending' ? (
-          <div className="rounded-[24px] border border-stone-300 bg-white shadow-[0_2px_8px_rgba(44,38,30,0.04),0_18px_36px_-6px_rgba(44,38,30,0.08)] p-5 sm:p-6 space-y-5">
+          <div className="rounded-md border border-stone-300 bg-white shadow-[0_2px_8px_rgba(21,22,28,0.04),0_18px_36px_-6px_rgba(21,22,28,0.08)] p-5 sm:p-6 space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="font-heading text-xl font-bold text-stone-900">Pague com PIX</h2>
@@ -328,7 +328,7 @@ export function OrderStatus({ orderId, backHref = '/', themeId }: Props) {
 
             {order.pixQrBase64 ? (
               <div className="flex justify-center">
-                <div className="rounded-2xl bg-white p-3 border border-stone-200 shadow-sm inline-block">
+                <div className="rounded-md bg-white p-3 border border-stone-200 shadow-sm inline-block">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={`data:image/png;base64,${order.pixQrBase64}`}
@@ -344,7 +344,7 @@ export function OrderStatus({ orderId, backHref = '/', themeId }: Props) {
                 <span className="text-xs font-semibold uppercase tracking-wider text-stone-500 block">
                   Ou copie o código
                 </span>
-                <pre className="w-full overflow-x-auto rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-[11px] leading-relaxed text-stone-700 break-all select-all whitespace-pre-wrap">
+                <pre className="w-full overflow-x-auto rounded-md border border-stone-200 bg-stone-50 px-4 py-3 font-mono text-[11px] leading-relaxed text-stone-700 break-all select-all whitespace-pre-wrap">
                   {order.pixCopyPaste}
                 </pre>
               </div>
@@ -355,7 +355,7 @@ export function OrderStatus({ orderId, backHref = '/', themeId }: Props) {
             <div className="flex flex-col gap-2.5">
               <Button
                 type="button"
-                className="h-12 w-full rounded-full text-sm font-semibold bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_12px_28px_-6px_rgba(44,38,30,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] cursor-pointer disabled:opacity-50"
+                className="h-12 w-full rounded-full text-sm font-semibold bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_12px_28px_-6px_rgba(21,22,28,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] cursor-pointer disabled:opacity-50"
                 onClick={() => void onCopyPix()}
                 disabled={!order.pixCopyPaste}
               >
@@ -383,7 +383,7 @@ export function OrderStatus({ orderId, backHref = '/', themeId }: Props) {
         ) : null}
 
         {error ? (
-          <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/10">
+          <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
             <AlertTitle>Erro</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>

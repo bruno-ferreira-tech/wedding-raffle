@@ -48,7 +48,7 @@ export function LiveTelaoPreview() {
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-[#171513] text-[#fbf9f6] p-5 sm:p-7 shadow-[0_12px_36px_-6px_rgba(0,0,0,0.35)] border border-[#332c25]">
+    <div className="relative overflow-hidden rounded-md bg-[#171513] text-[#fbf9f6] p-5 sm:p-7 shadow-[0_12px_36px_-6px_rgba(0,0,0,0.35)] border border-[#332c25]">
       {/* Telão Top Bar */}
       <div className="flex items-center justify-between border-b border-white/10 pb-4">
         <div className="flex items-center gap-2.5">

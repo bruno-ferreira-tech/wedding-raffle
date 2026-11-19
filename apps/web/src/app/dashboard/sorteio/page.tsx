@@ -138,8 +138,8 @@ export default function DashboardSorteioPage() {
   const drawResults = state?.drawResults ?? [];
 
   return (
-    <div className="min-h-dvh w-full bg-[#faf8f5] text-stone-900">
-      <header className="sticky top-0 z-40 border-b border-stone-200/90 bg-[#faf8f5]/90 backdrop-blur-md">
+    <div className="min-h-dvh w-full bg-[#f3f1ec] text-stone-900">
+      <header className="sticky top-0 z-40 border-b border-stone-200/90 bg-[#f3f1ec]/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Button asChild variant="ghost" size="icon" className="size-8 rounded-full hover:bg-stone-200/60 text-stone-700">
@@ -167,7 +167,7 @@ export default function DashboardSorteioPage() {
 
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 space-y-6">
         {error ? (
-          <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/10">
+          <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
             <AlertTitle>Atenção</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>
@@ -181,7 +181,7 @@ export default function DashboardSorteioPage() {
         >
           {/* Step 1: Trava de Vendas */}
           <motion.div variants={cardReveal}>
-            <Card className="rounded-[24px] border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(44,38,30,0.03),0_12px_24px_-6px_rgba(44,38,30,0.05)] p-6 sm:p-7">
+            <Card className="rounded-md border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(21,22,28,0.03),0_12px_24px_-6px_rgba(21,22,28,0.05)] p-6 sm:p-7">
               <CardHeader className="p-0 pb-4">
                 <CardTitle className="font-heading text-xl font-bold text-stone-900">1. Congelar Vendas</CardTitle>
                 <CardDescription className="text-xs text-stone-600 font-medium mt-0.5">
@@ -228,10 +228,10 @@ export default function DashboardSorteioPage() {
 
           {/* Step 2: Sorteio do Próximo Prêmio */}
           <motion.div variants={cardReveal}>
-            <Card className="rounded-[24px] border border-stone-300 bg-white shadow-[0_2px_8px_rgba(44,38,30,0.04),0_18px_36px_-6px_rgba(44,38,30,0.08),inset_0_1px_0_rgba(255,255,255,0.95)] p-6 sm:p-7">
+            <Card className="rounded-md border border-stone-300 bg-white shadow-[0_2px_8px_rgba(21,22,28,0.04),0_18px_36px_-6px_rgba(21,22,28,0.08),inset_0_1px_0_rgba(255,255,255,0.95)] p-6 sm:p-7">
               <CardHeader className="p-0 pb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex size-9 items-center justify-center rounded-xl bg-stone-900 text-stone-50">
+                  <div className="flex size-9 items-center justify-center rounded-md bg-stone-900 text-stone-50">
                     <PartyPopperIcon className="size-4" />
                   </div>
                   <div>
@@ -253,7 +253,7 @@ export default function DashboardSorteioPage() {
                       onChange={(e) => setPrizeLabel(e.target.value)}
                       placeholder="Ex: Whisky 12 Anos"
                       disabled={drawPending}
-                      className="h-12 rounded-xl bg-stone-50/50 border-stone-300 focus:ring-2 focus:ring-stone-900 text-stone-900 shadow-2xs font-medium"
+                      className="h-12 rounded-md bg-stone-50/50 border-stone-300 focus:ring-2 focus:ring-stone-900 text-stone-900 shadow-2xs font-medium"
                     />
 
                     {/* Prêmios Configurados na Rifa */}
@@ -271,7 +271,7 @@ export default function DashboardSorteioPage() {
                                 key={p.prizeIndex ?? idx}
                                 type="button"
                                 onClick={() => setPrizeLabel(p.label)}
-                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                                   isAlreadyDrawn
                                     ? 'bg-stone-100 text-stone-400 border border-stone-200 line-through opacity-70'
                                     : isCurrent
@@ -299,7 +299,7 @@ export default function DashboardSorteioPage() {
                       size="lg"
                       onClick={onDrawNext}
                       disabled={!isSalesClosed || eligibleCount === 0 || drawPending}
-                      className="h-12 w-full sm:w-auto font-semibold px-8 rounded-full bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_12px_28px_-6px_rgba(44,38,30,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] cursor-pointer disabled:opacity-50"
+                      className="h-12 w-full sm:w-auto font-semibold px-8 rounded-full bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_12px_28px_-6px_rgba(21,22,28,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] cursor-pointer disabled:opacity-50"
                     >
                       {drawPending ? <Spinner data-icon="inline-start" /> : <SparklesIcon className="size-4 mr-2" />}
                       {drawPending ? 'Sorteando…' : 'Sortear Agora!'}
@@ -308,11 +308,11 @@ export default function DashboardSorteioPage() {
                 </div>
 
                 {!isSalesClosed ? (
-                  <p className="text-xs text-[#855b1b] bg-amber-50 p-3 rounded-xl border border-amber-200 font-medium">
+                  <p className="text-xs text-[#1d3fcf] bg-amber-50 p-3 rounded-md border border-amber-200 font-medium">
                     ⚠️ Você precisa travar as vendas no passo 1 antes de realizar o sorteio.
                   </p>
                 ) : eligibleCount === 0 ? (
-                  <p className="text-xs text-[#855b1b] bg-amber-50 p-3 rounded-xl border border-amber-200 font-medium">
+                  <p className="text-xs text-[#1d3fcf] bg-amber-50 p-3 rounded-md border border-amber-200 font-medium">
                     ⚠️ Nenhum número pago foi registrado ainda.
                   </p>
                 ) : null}
@@ -324,9 +324,9 @@ export default function DashboardSorteioPage() {
                       variants={scalePop}
                       initial="hidden"
                       animate="visible"
-                      className="mt-4 rounded-2xl border border-stone-300 bg-stone-50/90 p-6 text-center shadow-sm space-y-2"
+                      className="mt-4 rounded-md border border-stone-300 bg-stone-50/90 p-6 text-center shadow-sm space-y-2"
                     >
-                      <span className="inline-flex items-center rounded-full border border-stone-300 bg-white px-3 py-0.5 text-xs font-bold text-[#855b1b]">
+                      <span className="inline-flex items-center rounded-full border border-stone-300 bg-white px-3 py-0.5 text-xs font-bold text-[#1d3fcf]">
                         ✦ Último Sorteado
                       </span>
                       <h3 className="wedding-numeral text-4xl sm:text-5xl font-bold text-stone-900 tabular-nums">
@@ -347,10 +347,10 @@ export default function DashboardSorteioPage() {
 
           {/* Step 3: Histórico de Vencedores */}
           <motion.div variants={cardReveal}>
-            <Card className="rounded-[24px] border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(44,38,30,0.03),0_12px_24px_-6px_rgba(44,38,30,0.05)] overflow-hidden">
+            <Card className="rounded-md border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(21,22,28,0.03),0_12px_24px_-6px_rgba(21,22,28,0.05)] overflow-hidden">
               <CardHeader className="p-6 pb-4 border-b border-stone-200">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex size-9 items-center justify-center rounded-xl bg-stone-900 text-stone-50">
+                  <div className="flex size-9 items-center justify-center rounded-md bg-stone-900 text-stone-50">
                     <TrophyIcon className="size-4" />
                   </div>
                   <div>

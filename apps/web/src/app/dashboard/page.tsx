@@ -199,8 +199,8 @@ export default function DashboardOverviewPage() {
   const padrinhoUrl = event ? `${origin}/e/${event.slug}/padrinho` : '';
 
   return (
-    <div className="min-h-dvh w-full bg-[#faf8f5] text-stone-900">
-      <header className="sticky top-0 z-40 border-b border-stone-200/90 bg-[#faf8f5]/90 backdrop-blur-md">
+    <div className="min-h-dvh w-full bg-[#f3f1ec] text-stone-900">
+      <header className="sticky top-0 z-40 border-b border-stone-200/90 bg-[#f3f1ec]/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-8">
           <div className="flex items-center gap-3">
             <Link href="/" className="font-heading text-xl font-bold tracking-tight text-stone-900 hover:opacity-85">
@@ -230,7 +230,7 @@ export default function DashboardOverviewPage() {
 
       <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 sm:px-8">
         {error ? (
-          <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/10">
+          <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
             <AlertTitle>Atenção</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>
@@ -239,7 +239,7 @@ export default function DashboardOverviewPage() {
         {/* Overview Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="text-xs font-semibold tracking-wider text-[#855b1b] uppercase">
+            <span className="text-xs font-semibold tracking-wider text-[#1d3fcf] uppercase">
               Visão Geral
             </span>
             <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl text-stone-900">
@@ -257,7 +257,7 @@ export default function DashboardOverviewPage() {
                 Configurar Rifa
               </Link>
             </Button>
-            <Button asChild size="sm" className="rounded-full text-xs font-semibold h-9 px-5 bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_8px_20px_-4px_rgba(44,38,30,0.12),inset_0_1px_0_rgba(255,255,255,0.15)] cursor-pointer">
+            <Button asChild size="sm" className="rounded-full text-xs font-semibold h-9 px-5 bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_8px_20px_-4px_rgba(21,22,28,0.12),inset_0_1px_0_rgba(255,255,255,0.15)] cursor-pointer">
               <Link href="/dashboard/sorteio">
                 <PartyPopperIcon className="size-3.5 mr-1.5" />
                 Sorteio ao Vivo
@@ -275,7 +275,7 @@ export default function DashboardOverviewPage() {
         >
           {/* Card 1: Saldo Disponível para Saque */}
           <motion.div variants={cardReveal} className="lg:col-span-1">
-            <Card className="rounded-[24px] border border-stone-300 bg-white shadow-[0_2px_8px_rgba(44,38,30,0.04),0_18px_36px_-6px_rgba(44,38,30,0.08),inset_0_1px_0_rgba(255,255,255,0.95)] p-6 h-full flex flex-col justify-between">
+            <Card className="rounded-md border border-stone-300 bg-white shadow-[0_2px_8px_rgba(21,22,28,0.04),0_18px_36px_-6px_rgba(21,22,28,0.08),inset_0_1px_0_rgba(255,255,255,0.95)] p-6 h-full flex flex-col justify-between">
               <CardHeader className="p-0 pb-3">
                 <div className="flex items-center justify-between">
                   <CardDescription className="text-xs uppercase tracking-wider font-bold text-stone-600">
@@ -303,7 +303,7 @@ export default function DashboardOverviewPage() {
               </CardContent>
               <CardFooter className="p-0 pt-4">
                 <Button
-                  className="w-full h-12 rounded-full text-sm font-semibold bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_12px_28px_-6px_rgba(44,38,30,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] cursor-pointer disabled:opacity-50"
+                  className="w-full h-12 rounded-full text-sm font-semibold bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_12px_28px_-6px_rgba(21,22,28,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] cursor-pointer disabled:opacity-50"
                   disabled={!balance || balance.availableBalanceCents <= 0}
                   onClick={() => setPayoutOpen(true)}
                 >
@@ -316,7 +316,7 @@ export default function DashboardOverviewPage() {
 
           {/* Card 2: Arrecadação Bruta & Líquida */}
           <motion.div variants={cardReveal}>
-            <Card className="rounded-[24px] border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(44,38,30,0.03),0_12px_24px_-6px_rgba(44,38,30,0.05)] p-6 h-full flex flex-col justify-between">
+            <Card className="rounded-md border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(21,22,28,0.03),0_12px_24px_-6px_rgba(21,22,28,0.05)] p-6 h-full flex flex-col justify-between">
               <CardHeader className="p-0 pb-2">
                 <CardDescription className="text-xs uppercase tracking-wider font-bold text-stone-600">
                   Arrecadação Bruta
@@ -362,7 +362,7 @@ export default function DashboardOverviewPage() {
 
           {/* Card 3: Histórico de Saques */}
           <motion.div variants={cardReveal}>
-            <Card className="rounded-[24px] border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(44,38,30,0.03),0_12px_24px_-6px_rgba(44,38,30,0.05)] p-6 h-full flex flex-col justify-between">
+            <Card className="rounded-md border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(21,22,28,0.03),0_12px_24px_-6px_rgba(21,22,28,0.05)] p-6 h-full flex flex-col justify-between">
               <CardHeader className="p-0 pb-2">
                 <CardDescription className="text-xs uppercase tracking-wider font-bold text-stone-600">
                   Total Já Transferido
@@ -395,7 +395,7 @@ export default function DashboardOverviewPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <GiftIcon className="size-5 text-[#855b1b]" />
+                <GiftIcon className="size-5 text-[#1d3fcf]" />
                 <h2 className="font-heading text-xl font-bold text-stone-900">
                   Prêmios Cadastrados para o Sorteio
                 </h2>
@@ -412,20 +412,20 @@ export default function DashboardOverviewPage() {
             </Button>
           </div>
 
-          <Card className="rounded-[24px] border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(44,38,30,0.03),0_12px_24px_-6px_rgba(44,38,30,0.05)] p-5 sm:p-6">
+          <Card className="rounded-md border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(21,22,28,0.03),0_12px_24px_-6px_rgba(21,22,28,0.05)] p-5 sm:p-6">
             {event?.prizes && event.prizes.length > 0 ? (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {event.prizes.map((p, idx) => (
                     <div
                       key={p.prizeIndex ?? idx}
-                      className="flex items-center gap-3 rounded-2xl border border-stone-200/90 bg-stone-50/70 p-4 transition-all hover:border-stone-300 hover:bg-stone-50"
+                      className="flex items-center gap-3 rounded-md border border-stone-200/90 bg-stone-50/70 p-4 transition-all hover:border-stone-300 hover:bg-stone-50"
                     >
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-stone-900 text-stone-50 text-xs font-bold font-mono shadow-2xs">
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-stone-900 text-stone-50 text-xs font-bold font-mono shadow-2xs">
                         #{idx + 1}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#855b1b]">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#1d3fcf]">
                           {idx === 0 ? 'Prêmio Principal' : `${idx + 1}º Prêmio`}
                         </p>
                         <p className="text-sm font-semibold text-stone-900 truncate">
@@ -463,7 +463,7 @@ export default function DashboardOverviewPage() {
             ) : (
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 text-center sm:text-left">
                 <div className="flex items-center gap-3.5">
-                  <div className="flex size-12 items-center justify-center rounded-2xl bg-amber-500/10 text-[#855b1b]">
+                  <div className="flex size-12 items-center justify-center rounded-md bg-amber-500/10 text-[#1d3fcf]">
                     <GiftIcon className="size-6" />
                   </div>
                   <div>
@@ -496,7 +496,7 @@ export default function DashboardOverviewPage() {
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {/* Guest Cartela Link */}
-            <Card className="rounded-[24px] border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(44,38,30,0.03),0_12px_24px_-6px_rgba(44,38,30,0.05)] p-5 flex flex-col justify-between">
+            <Card className="rounded-md border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(21,22,28,0.03),0_12px_24px_-6px_rgba(21,22,28,0.05)] p-5 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-800">
@@ -537,7 +537,7 @@ export default function DashboardOverviewPage() {
             </Card>
 
             {/* Telão Interativo */}
-            <Card className="rounded-[24px] border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(44,38,30,0.03),0_12px_24px_-6px_rgba(44,38,30,0.05)] p-5 flex flex-col justify-between">
+            <Card className="rounded-md border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(21,22,28,0.03),0_12px_24px_-6px_rgba(21,22,28,0.05)] p-5 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-800">
@@ -578,7 +578,7 @@ export default function DashboardOverviewPage() {
             </Card>
 
             {/* Console dos Padrinhos */}
-            <Card className="rounded-[24px] border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(44,38,30,0.03),0_12px_24px_-6px_rgba(44,38,30,0.05)] p-5 flex flex-col justify-between">
+            <Card className="rounded-md border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(21,22,28,0.03),0_12px_24px_-6px_rgba(21,22,28,0.05)] p-5 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-800">
@@ -623,7 +623,7 @@ export default function DashboardOverviewPage() {
         {/* Payouts History Table */}
         <section className="space-y-4">
           <h2 className="font-heading text-xl font-bold text-stone-900">Histórico de Saques</h2>
-          <Card className="rounded-[24px] border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(44,38,30,0.03),0_12px_24px_-6px_rgba(44,38,30,0.05)] overflow-hidden">
+          <Card className="rounded-md border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(21,22,28,0.03),0_12px_24px_-6px_rgba(21,22,28,0.05)] overflow-hidden">
             <CardContent className="p-0">
               {payouts.length === 0 ? (
                 <div className="p-10 text-center text-sm text-stone-500 font-medium">
@@ -686,12 +686,12 @@ export default function DashboardOverviewPage() {
                 initial="hidden"
                 animate="visible"
                 exit="hidden"
-                className="relative w-full max-w-lg rounded-[28px] border border-stone-200 bg-white p-6 sm:p-7 shadow-2xl space-y-5"
+                className="relative w-full max-w-lg rounded-md border border-stone-200 bg-white p-6 sm:p-7 shadow-2xl space-y-5"
               >
                 {/* Header */}
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="flex size-10 items-center justify-center rounded-xl bg-stone-900 text-stone-50 shadow-sm">
+                    <div className="flex size-10 items-center justify-center rounded-md bg-stone-900 text-stone-50 shadow-sm">
                       <WalletIcon className="size-5" />
                     </div>
                     <div>
@@ -711,7 +711,7 @@ export default function DashboardOverviewPage() {
                 </div>
 
                 {/* Available Balance Box */}
-                <div className="rounded-2xl border border-stone-200 bg-stone-50/80 p-4 flex items-center justify-between">
+                <div className="rounded-md border border-stone-200 bg-stone-50/80 p-4 flex items-center justify-between">
                   <div>
                     <span className="text-xs uppercase tracking-wider font-semibold text-stone-600 block">
                       Saldo Disponível
@@ -743,7 +743,7 @@ export default function DashboardOverviewPage() {
                           aria-label="Tipo de Chave PIX"
                           value={pixKeyType}
                           onChange={(e) => setPixKeyType(e.target.value)}
-                          className="h-11 w-full rounded-xl border border-stone-300 bg-stone-50/50 px-3 py-1 text-sm shadow-2xs focus-visible:ring-2 focus-visible:ring-stone-900 outline-none font-medium text-stone-800"
+                          className="h-11 w-full rounded-md border border-stone-300 bg-stone-50/50 px-3 py-1 text-sm shadow-2xs focus-visible:ring-2 focus-visible:ring-stone-900 outline-none font-medium text-stone-800"
                         >
                           <option value="cpf">CPF</option>
                           <option value="cnpj">CNPJ</option>
@@ -773,7 +773,7 @@ export default function DashboardOverviewPage() {
                                     ? '(11) 99999-9999'
                                     : 'Chave aleatória'
                           }
-                          className="h-11 rounded-xl bg-stone-50/50 border-stone-300 focus:ring-2 focus:ring-stone-900 text-stone-900 shadow-2xs font-medium"
+                          className="h-11 rounded-md bg-stone-50/50 border-stone-300 focus:ring-2 focus:ring-stone-900 text-stone-900 shadow-2xs font-medium"
                         />
                       </Field>
                     </div>
@@ -801,14 +801,14 @@ export default function DashboardOverviewPage() {
                           value={payoutAmount}
                           onChange={(e) => setPayoutAmount(e.target.value)}
                           placeholder={(balance.availableBalanceCents / 100).toFixed(2)}
-                          className="h-12 pl-10 rounded-xl bg-stone-50/50 border-stone-300 focus:ring-2 focus:ring-stone-900 text-stone-900 wedding-numeral font-bold text-lg shadow-2xs"
+                          className="h-12 pl-10 rounded-md bg-stone-50/50 border-stone-300 focus:ring-2 focus:ring-stone-900 text-stone-900 wedding-numeral font-bold text-lg shadow-2xs"
                         />
                       </div>
                     </Field>
                   </FieldGroup>
 
                   {/* Summary Breakdown */}
-                  <div className="rounded-xl bg-stone-50 border border-stone-200 p-3 text-xs space-y-1.5 text-stone-600">
+                  <div className="rounded-md bg-stone-50 border border-stone-200 p-3 text-xs space-y-1.5 text-stone-600">
                     <div className="flex justify-between">
                       <span>Valor da transferência:</span>
                       <strong className="text-stone-900 wedding-numeral tabular-nums">
@@ -852,7 +852,7 @@ export default function DashboardOverviewPage() {
                     <Button
                       type="submit"
                       disabled={payoutPending || !pixKey.trim()}
-                      className="h-11 px-7 rounded-full text-xs font-semibold bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_8px_20px_-4px_rgba(44,38,30,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] cursor-pointer disabled:opacity-50"
+                      className="h-11 px-7 rounded-full text-xs font-semibold bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_8px_20px_-4px_rgba(21,22,28,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] cursor-pointer disabled:opacity-50"
                     >
                       {payoutPending ? <Spinner data-icon="inline-start" /> : null}
                       {payoutPending

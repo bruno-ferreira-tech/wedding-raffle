@@ -227,12 +227,12 @@ export function AdminConsole() {
                       required
                       placeholder="••••••••"
                       autoFocus
-                      className="h-12 text-center font-mono text-xl tracking-[0.25em] rounded-2xl bg-background border-border focus:ring-2 focus:ring-primary shadow-2xs"
+                      className="h-12 text-center font-mono text-xl tracking-[0.25em] rounded-md bg-background border-border focus:ring-2 focus:ring-primary shadow-2xs"
                     />
                   </Field>
                 </FieldGroup>
                 {error ? (
-                  <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/10">
+                  <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
                     <AlertTitle>Atenção</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
                   </Alert>
@@ -244,7 +244,7 @@ export function AdminConsole() {
                 type="submit"
                 form="admin-login"
                 size="lg"
-                className="wedding-button h-12 w-full rounded-2xl text-sm font-semibold shadow-md"
+                className="wedding-button h-12 w-full rounded-md text-sm font-semibold shadow-md"
                 disabled={pending}
               >
                 {pending ? (
@@ -329,10 +329,10 @@ export function AdminConsole() {
           </motion.section>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Skeleton className="h-20 w-full rounded-2xl" />
-            <Skeleton className="h-20 w-full rounded-2xl" />
-            <Skeleton className="h-20 w-full rounded-2xl" />
-            <Skeleton className="h-20 w-full rounded-2xl" />
+            <Skeleton className="h-20 w-full rounded-md" />
+            <Skeleton className="h-20 w-full rounded-md" />
+            <Skeleton className="h-20 w-full rounded-md" />
+            <Skeleton className="h-20 w-full rounded-md" />
           </div>
         )}
 
@@ -357,7 +357,7 @@ export function AdminConsole() {
               type="button"
               variant={salesOpen ? 'destructive' : 'default'}
               size="lg"
-              className="h-12 w-full rounded-2xl text-xs font-semibold tracking-wider uppercase shadow-sm"
+              className="h-12 w-full rounded-md text-xs font-semibold tracking-wider uppercase shadow-sm"
               onClick={toggleSales}
               disabled={pending || !state}
             >
@@ -393,12 +393,12 @@ export function AdminConsole() {
                     onChange={(e) => setPrizeLabel(e.target.value)}
                     disabled={pending || salesOpen}
                     placeholder="Ex.: Lua de mel"
-                    className="h-11 rounded-xl bg-background border-border focus:ring-2 focus:ring-primary shadow-2xs"
+                    className="h-11 rounded-md bg-background border-border focus:ring-2 focus:ring-primary shadow-2xs"
                   />
                 </Field>
               </FieldGroup>
               {salesOpen ? (
-                <Alert className="rounded-2xl border-border bg-secondary/30">
+                <Alert className="rounded-md border-border bg-secondary/30">
                   <AlertTitle>Vendas abertas</AlertTitle>
                   <AlertDescription>
                     Feche as vendas antes de sortear.
@@ -412,7 +412,7 @@ export function AdminConsole() {
               type="submit"
               form="admin-draw"
               size="lg"
-              className="wedding-button wedding-shimmer h-12 w-full rounded-2xl text-xs font-semibold tracking-wider uppercase shadow-md disabled:opacity-50"
+              className="wedding-button wedding-shimmer h-12 w-full rounded-md text-xs font-semibold tracking-wider uppercase shadow-md disabled:opacity-50"
               disabled={pending || !state || salesOpen}
             >
               {pending ? (
@@ -432,7 +432,7 @@ export function AdminConsole() {
           </CardHeader>
           <CardContent className="p-0 pt-2">
             {!state || state.drawResults.length === 0 ? (
-              <Empty className="border border-dashed border-border rounded-2xl py-6">
+              <Empty className="border border-dashed border-border rounded-md py-6">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <TrophyIcon className="text-primary" />
@@ -465,7 +465,7 @@ export function AdminConsole() {
         </Card>
 
         {error ? (
-          <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/10">
+          <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
             <AlertTitle>Atenção</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>

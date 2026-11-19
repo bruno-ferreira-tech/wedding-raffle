@@ -1,0 +1,556 @@
+{
+  "url": "http://localhost:3120/",
+  "modes": {
+    "desktop": {
+      "nucleos": [],
+      "fontes": {
+        "titulo": "Bodoni Moda",
+        "texto": "Hanken Grotesk"
+      },
+      "fontesProblema": [],
+      "tipografia": {
+        "tamanhosDistintos": 8,
+        "momentos": [
+          78.7,
+          121.6,
+          147.2
+        ],
+        "tamanhos": {
+          "12": 8,
+          "16": 29,
+          "20": 7,
+          "24": 1,
+          "32": 4,
+          "78.7": 2,
+          "121.6": 1,
+          "147.2": 1
+        },
+        "pesosDistintos": 4,
+        "pesos": [
+          "400",
+          "500",
+          "600",
+          "700"
+        ],
+        "h1px": 78.7,
+        "foraDaEscala": []
+      },
+      "fps": 58,
+      "altura": 3137,
+      "overflowX": false,
+      "textoCortado": [],
+      "h1": 1,
+      "canvas": 1,
+      "travessoes": 0,
+      "toquePequeno": [],
+      "scrollProprio": false,
+      "erros": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "avisos": [
+        "THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead."
+      ],
+      "shots": [
+        {
+          "file": "desktop_00.png",
+          "y": 0
+        },
+        {
+          "file": "desktop_01.png",
+          "y": 400
+        },
+        {
+          "file": "desktop_02.png",
+          "y": 800
+        },
+        {
+          "file": "desktop_03.png",
+          "y": 1200
+        },
+        {
+          "file": "desktop_04.png",
+          "y": 1600
+        },
+        {
+          "file": "desktop_05.png",
+          "y": 2000
+        },
+        {
+          "file": "desktop_06.png",
+          "y": 2337
+        }
+      ],
+      "telasVazias": [],
+      "cena": {
+        "ocupacaoMediana": 0,
+        "ocupacoes": [
+          0.13,
+          0.02,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "caixas": [
+          0.18,
+          0.02,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "difs": [
+          18.5,
+          3.1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "paresParados": "4 de 6",
+        "parada": true,
+        "pequena": true
+      }
+    },
+    "celular": {
+      "nucleos": [],
+      "fontes": {
+        "titulo": "Bodoni Moda",
+        "texto": "Hanken Grotesk"
+      },
+      "fontesProblema": [],
+      "tipografia": {
+        "tamanhosDistintos": 8,
+        "momentos": [
+          44,
+          48,
+          56
+        ],
+        "tamanhos": {
+          "12": 14,
+          "16": 23,
+          "20": 7,
+          "24": 2,
+          "32": 4,
+          "44": 1,
+          "48": 1,
+          "56": 1
+        },
+        "pesosDistintos": 4,
+        "pesos": [
+          "400",
+          "500",
+          "600",
+          "700"
+        ],
+        "h1px": 44,
+        "foraDaEscala": []
+      },
+      "fps": 60,
+      "altura": 3992,
+      "overflowX": false,
+      "textoCortado": [],
+      "h1": 1,
+      "canvas": 1,
+      "travessoes": 0,
+      "toquePequeno": [],
+      "scrollProprio": false,
+      "erros": [],
+      "avisos": [
+        "THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead."
+      ],
+      "shots": [
+        {
+          "file": "celular_00.png",
+          "y": 0
+        },
+        {
+          "file": "celular_01.png",
+          "y": 422
+        },
+        {
+          "file": "celular_02.png",
+          "y": 844
+        },
+        {
+          "file": "celular_03.png",
+          "y": 1266
+        },
+        {
+          "file": "celular_04.png",
+          "y": 1688
+        },
+        {
+          "file": "celular_05.png",
+          "y": 2110
+        },
+        {
+          "file": "celular_06.png",
+          "y": 2954
+        }
+      ],
+      "telasVazias": []
+    },
+    "largo": {
+      "nucleos": [],
+      "fontes": {
+        "titulo": "Bodoni Moda",
+        "texto": "Hanken Grotesk"
+      },
+      "fontesProblema": [],
+      "tipografia": {
+        "tamanhosDistintos": 8,
+        "momentos": [
+          88,
+          144,
+          211.9
+        ],
+        "tamanhos": {
+          "12": 8,
+          "16": 29,
+          "20": 7,
+          "24": 1,
+          "32": 4,
+          "88": 2,
+          "144": 1,
+          "211.9": 1
+        },
+        "pesosDistintos": 4,
+        "pesos": [
+          "400",
+          "500",
+          "600",
+          "700"
+        ],
+        "h1px": 88,
+        "foraDaEscala": []
+      },
+      "fps": 61,
+      "altura": 3399,
+      "overflowX": false,
+      "textoCortado": [],
+      "h1": 1,
+      "canvas": 1,
+      "travessoes": 0,
+      "toquePequeno": [],
+      "scrollProprio": false,
+      "erros": [],
+      "avisos": [
+        "THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead."
+      ],
+      "shots": [
+        {
+          "file": "largo_00.png",
+          "y": 0
+        },
+        {
+          "file": "largo_01.png",
+          "y": 444
+        },
+        {
+          "file": "largo_02.png",
+          "y": 887
+        },
+        {
+          "file": "largo_03.png",
+          "y": 1331
+        },
+        {
+          "file": "largo_04.png",
+          "y": 1774
+        },
+        {
+          "file": "largo_05.png",
+          "y": 2218
+        },
+        {
+          "file": "largo_06.png",
+          "y": 2512
+        }
+      ],
+      "telasVazias": [],
+      "cena": {
+        "ocupacaoMediana": 0,
+        "ocupacoes": [
+          0.1,
+          0.02,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "caixas": [
+          0.14,
+          0.02,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "difs": [
+          14.3,
+          2.4,
+          0,
+          0,
+          0,
+          0
+        ],
+        "paresParados": "4 de 6",
+        "parada": true,
+        "pequena": true
+      }
+    },
+    "reduzido": {
+      "nucleos": [],
+      "fontes": {
+        "titulo": "Bodoni Moda",
+        "texto": "Hanken Grotesk"
+      },
+      "fontesProblema": [],
+      "tipografia": {
+        "tamanhosDistintos": 8,
+        "momentos": [
+          78.7,
+          121.6,
+          147.2
+        ],
+        "tamanhos": {
+          "12": 8,
+          "16": 29,
+          "20": 7,
+          "24": 1,
+          "32": 4,
+          "78.7": 2,
+          "121.6": 1,
+          "147.2": 1
+        },
+        "pesosDistintos": 4,
+        "pesos": [
+          "400",
+          "500",
+          "600",
+          "700"
+        ],
+        "h1px": 78.7,
+        "foraDaEscala": []
+      },
+      "fps": 60,
+      "altura": 3137,
+      "overflowX": false,
+      "textoCortado": [],
+      "h1": 1,
+      "canvas": 1,
+      "travessoes": 0,
+      "toquePequeno": [],
+      "scrollProprio": false,
+      "erros": [],
+      "avisos": [
+        "THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead."
+      ],
+      "shots": [
+        {
+          "file": "reduzido_00.png",
+          "y": 0
+        },
+        {
+          "file": "reduzido_01.png",
+          "y": 400
+        },
+        {
+          "file": "reduzido_02.png",
+          "y": 800
+        },
+        {
+          "file": "reduzido_03.png",
+          "y": 1200
+        },
+        {
+          "file": "reduzido_04.png",
+          "y": 1600
+        },
+        {
+          "file": "reduzido_05.png",
+          "y": 2000
+        },
+        {
+          "file": "reduzido_06.png",
+          "y": 2337
+        }
+      ],
+      "telasVazias": []
+    },
+    "tablet": {
+      "nucleos": [],
+      "fontes": {
+        "titulo": "Bodoni Moda",
+        "texto": "Hanken Grotesk"
+      },
+      "fontesProblema": [],
+      "tipografia": {
+        "tamanhosDistintos": 8,
+        "momentos": [
+          56.2,
+          80.6,
+          88.3
+        ],
+        "tamanhos": {
+          "12": 8,
+          "16": 29,
+          "20": 7,
+          "24": 1,
+          "32": 4,
+          "56.2": 2,
+          "80.6": 1,
+          "88.3": 1
+        },
+        "pesosDistintos": 4,
+        "pesos": [
+          "400",
+          "500",
+          "600",
+          "700"
+        ],
+        "h1px": 56.2,
+        "foraDaEscala": []
+      },
+      "fps": 60,
+      "altura": 3902,
+      "overflowX": false,
+      "textoCortado": [],
+      "h1": 1,
+      "canvas": 1,
+      "travessoes": 0,
+      "toquePequeno": [],
+      "scrollProprio": false,
+      "erros": [],
+      "avisos": [
+        "THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead."
+      ],
+      "shots": [
+        {
+          "file": "tablet_00.png",
+          "y": 0
+        },
+        {
+          "file": "tablet_01.png",
+          "y": 512
+        },
+        {
+          "file": "tablet_02.png",
+          "y": 1024
+        },
+        {
+          "file": "tablet_03.png",
+          "y": 1536
+        },
+        {
+          "file": "tablet_04.png",
+          "y": 2048
+        },
+        {
+          "file": "tablet_05.png",
+          "y": 2560
+        },
+        {
+          "file": "tablet_06.png",
+          "y": 2878
+        }
+      ],
+      "telasVazias": []
+    },
+    "pequeno": {
+      "nucleos": [],
+      "fontes": {
+        "titulo": "Bodoni Moda",
+        "texto": "Hanken Grotesk"
+      },
+      "fontesProblema": [],
+      "tipografia": {
+        "tamanhosDistintos": 8,
+        "momentos": [
+          44,
+          48,
+          56
+        ],
+        "tamanhos": {
+          "12": 14,
+          "16": 23,
+          "20": 7,
+          "24": 2,
+          "32": 4,
+          "44": 1,
+          "48": 1,
+          "56": 1
+        },
+        "pesosDistintos": 4,
+        "pesos": [
+          "400",
+          "500",
+          "600",
+          "700"
+        ],
+        "h1px": 44,
+        "foraDaEscala": []
+      },
+      "fps": 60,
+      "altura": 4104,
+      "overflowX": false,
+      "textoCortado": [],
+      "h1": 1,
+      "canvas": 1,
+      "travessoes": 0,
+      "toquePequeno": [],
+      "scrollProprio": false,
+      "erros": [],
+      "avisos": [
+        "THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead."
+      ],
+      "shots": [
+        {
+          "file": "pequeno_00.png",
+          "y": 0
+        },
+        {
+          "file": "pequeno_01.png",
+          "y": 320
+        },
+        {
+          "file": "pequeno_02.png",
+          "y": 640
+        },
+        {
+          "file": "pequeno_03.png",
+          "y": 960
+        },
+        {
+          "file": "pequeno_04.png",
+          "y": 1280
+        },
+        {
+          "file": "pequeno_05.png",
+          "y": 1600
+        },
+        {
+          "file": "pequeno_06.png",
+          "y": 2240
+        },
+        {
+          "file": "pequeno_07.png",
+          "y": 2880
+        },
+        {
+          "file": "pequeno_08.png",
+          "y": 3464
+        }
+      ],
+      "telasVazias": []
+    }
+  },
+  "falhas": [
+    "desktop: 1 erro(s) de console"
+  ]
+}

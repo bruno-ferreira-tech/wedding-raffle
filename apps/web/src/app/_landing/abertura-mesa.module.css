@@ -1,0 +1,768 @@
+/* Abertura "mesa da festa". Números da especificação em apps/web/guia/especificacao.md.
+   Só tokens --cg-* do design system. */
+
+.secao {
+  position: relative;
+  height: 200svh;
+  background: var(--cg-noite);
+  color: var(--cg-papel-claro);
+  font-family: var(--cg-fonte-texto);
+}
+
+.palco {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.camada {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+/* 1. Fundo: a noite com um brilho quente vindo da direita (provisório até fundo.jpg) */
+.fundo {
+  position: absolute;
+  inset: -4%;
+  background:
+    radial-gradient(60% 55% at 78% 18%, rgb(201 154 63 / 0.22), transparent 70%),
+    radial-gradient(40% 40% at 92% 60%, rgb(231 205 140 / 0.1), transparent 70%),
+    var(--cg-noite);
+  transform-origin: 60% 40%;
+}
+
+.fundoImagem {
+  object-fit: cover;
+  object-position: 50% 0%;
+}
+
+/* 2. Véu de leitura: o texto fica legível sobre qualquer luz do fundo */
+.veuLeitura {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(11 23 48 / 0.92) 0%, rgb(11 23 48 / 0.75) 32%, rgb(11 23 48 / 0) 58%),
+    linear-gradient(0deg, rgb(11 23 48 / 0.7) 0%, transparent 30%),
+    radial-gradient(26% 22% at 90% 12%, rgb(11 23 48 / 0.85), transparent);
+}
+
+/* 3 a 6. Mesa */
+.mesaCaixa {
+  --mesa-l: min(56vw, 90svh);
+  position: absolute;
+  z-index: 3;
+  width: var(--mesa-l);
+  right: -2vw;
+  bottom: -9svh;
+  will-change: transform;
+}
+
+.mesa {
+  position: relative;
+  aspect-ratio: 1458 / 1410;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24' fill='%23f6f8fb' stroke='%230b1730' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12'/%3E%3C/svg%3E") 6 12, pointer;
+}
+
+.mesaImagem {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: saturate(0.92) contrast(1.02);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.sombraContato {
+  position: absolute;
+  left: 8%;
+  right: -8%;
+  bottom: -2%;
+  height: 12%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent);
+}
+
+/* Hotspot na ponta da gravata: o convite para cortar, sem frase */
+.hotspot {
+  position: absolute;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: inherit;
+  transition:
+    left 450ms var(--cg-saida),
+    top 450ms var(--cg-saida);
+}
+
+.hotspot::before,
+.hotspot::after {
+  content: '';
+  position: absolute;
+  inset: 15px;
+  border-radius: 50%;
+  background: var(--cg-ouro);
+  box-shadow: 0 0 12px rgb(231 205 140 / 0.7);
+}
+
+.hotspot::after {
+  background: transparent;
+  border: 1.5px solid var(--cg-ouro-claro);
+  box-shadow: none;
+  animation: anel 2.4s var(--cg-saida) infinite;
+}
+
+.hotspot[data-parado]::after {
+  animation: none;
+  opacity: 0;
+}
+
+.hotspot:focus-visible {
+  outline: 2px solid var(--cg-ouro-claro);
+  outline-offset: 4px;
+}
+
+@keyframes anel {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(3.1);
+    opacity: 0;
+  }
+}
+
+/* A gravata em camada própria, deitada na toalha (pose no componente) */
+.gravata {
+  position: absolute;
+  display: block;
+  aspect-ratio: 453 / 2169;
+  pointer-events: none;
+}
+
+.gravata[data-nova] {
+  animation: gravataNova 700ms var(--cg-saida);
+}
+
+@keyframes gravataNova {
+  from {
+    opacity: 0;
+  }
+}
+
+.gravataImagem {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(-3px 5px 4px rgb(40 24 8 / 0.35)) saturate(0.95);
+  transition: clip-path 160ms var(--cg-saida);
+  user-select: none;
+}
+
+/* Trecho cortado: a mesma gravata recortada na faixa, caindo da mesa */
+.pedaco {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: cair 950ms cubic-bezier(0.55, 0, 1, 0.45) forwards;
+}
+
+.pedaco .gravataImagem {
+  transition: none;
+}
+
+/* A tesoura espera no próximo corte, atravessada na gravata */
+.tesoura {
+  position: absolute;
+  z-index: 1;
+  width: 15.6%;
+  aspect-ratio: 562 / 1300;
+  pointer-events: none;
+  transform-origin: 50% 74%;
+  transform: translate(-50%, -74%) scaleY(0.68) rotate(-34deg);
+  transition:
+    left 450ms var(--cg-saida),
+    top 450ms var(--cg-saida);
+}
+
+.tesouraImagem {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(-4px 6px 5px rgb(40 24 8 / 0.4));
+  transform-origin: 50% 50%;
+  user-select: none;
+}
+
+.tesouraImagem[data-fecha] {
+  animation: fechar 240ms var(--cg-saida);
+}
+
+@keyframes fechar {
+  45% {
+    transform: scaleX(0.55);
+  }
+}
+
+@keyframes cair {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--desvio), 110svh, 0) rotate(var(--giro));
+  }
+}
+
+/* O valor sobe ao lado do total do painel, longe do listrado da gravata */
+/* Frente: a rosa desfocada perto da câmera */
+.frenteCaixa {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.rosa {
+  position: absolute;
+  right: 30vw;
+  bottom: -8svh;
+  height: 19svh;
+  aspect-ratio: 467 / 424;
+  filter: blur(6px);
+  opacity: 0.92;
+}
+
+.rosaImagem {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.estouro {
+  position: absolute;
+  top: 1.1em;
+  right: calc(100% + var(--cg-espaco-4));
+  font-family: var(--cg-fonte-titulo);
+  font-size: var(--cg-texto-xl);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--cg-ouro-claro);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: subir 900ms var(--cg-saida) forwards;
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-40px);
+    opacity: 0;
+  }
+}
+
+/* 7. Barra */
+.barra {
+  position: absolute;
+  z-index: 6;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--cg-espaco-6) var(--cg-margem);
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cg-espaco-3);
+  min-height: var(--cg-alvo);
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
+  color: inherit;
+  text-decoration: none;
+}
+
+.simbolo {
+  height: 28px;
+  width: auto;
+  color: var(--cg-papel-claro);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-espaco-8);
+  font-size: var(--cg-texto-sm);
+  font-weight: 500;
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cg-alvo);
+  color: inherit;
+  text-decoration: none;
+}
+
+.entrar {
+  text-decoration: underline !important;
+  text-decoration-color: var(--cg-ouro) !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 0.35em;
+}
+
+/* Painel ao vivo da festa de exemplo */
+.painel {
+  position: absolute;
+  z-index: 6;
+  top: 88px;
+  right: var(--cg-margem);
+  text-align: right;
+  font-size: 0.78125rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cg-ouro-claro);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 8px rgb(11 23 48 / 0.8);
+}
+
+.painelLinha + .painelLinha {
+  margin-top: var(--cg-espaco-1);
+}
+
+/* Seletor do valor de cada pedaço: o casal decide quanto vale */
+.valores {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--cg-espaco-1);
+  margin-top: var(--cg-espaco-3);
+}
+
+.valoresRotulo {
+  margin-right: var(--cg-espaco-2);
+  color: rgb(246 248 251 / 0.6);
+}
+
+.valor {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgb(231 205 140 / 0.3);
+  border-radius: var(--cg-reto);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--cg-rapido) var(--cg-saida),
+    color var(--cg-rapido) var(--cg-saida),
+    border-color var(--cg-rapido) var(--cg-saida);
+}
+
+.valor[aria-pressed='true'] {
+  background: var(--cg-ouro);
+  border-color: var(--cg-ouro);
+  color: var(--cg-noite);
+  text-shadow: none;
+}
+
+.valor:focus-visible {
+  outline: 2px solid var(--cg-ouro-claro);
+  outline-offset: 3px;
+}
+
+.painelLinha[data-pisca] {
+  animation: piscar 400ms var(--cg-saida);
+}
+
+@keyframes piscar {
+  from {
+    color: var(--cg-papel-claro);
+  }
+}
+
+.aoVivo {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--cg-espaco-2);
+  border-radius: 50%;
+  background: var(--cg-ouro);
+  vertical-align: 1px;
+  animation: pulso 2s ease-in-out infinite;
+}
+
+@keyframes pulso {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Bloco de texto: um bloco só, à esquerda, centrado na altura */
+.textoCaixa {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--cg-margem);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.texto {
+  width: min(34rem, 42vw);
+  pointer-events: auto;
+}
+
+.titulo {
+  font-family: var(--cg-fonte-titulo);
+  font-weight: 400;
+  font-size: clamp(2.75rem, 1.2rem + 4vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+.linhaMascara {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+
+.linha {
+  display: block;
+  white-space: nowrap;
+}
+
+.apoio {
+  margin-top: 28px;
+  max-width: 28rem;
+  font-size: 1.125rem;
+  line-height: 1.55;
+  color: rgb(246 248 251 / 0.78);
+  text-wrap: pretty;
+}
+
+.acoes {
+  margin-top: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cg-espaco-4) var(--cg-espaco-8);
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  padding: 0 28px;
+  border-radius: var(--cg-reto);
+  background: var(--cg-ouro);
+  color: var(--cg-noite);
+  font-size: var(--cg-texto-md);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color var(--cg-rapido) var(--cg-saida),
+    transform var(--cg-rapido) var(--cg-saida);
+}
+
+.botao:active {
+  transform: scale(0.98);
+}
+
+.secundario {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cg-espaco-2);
+  min-height: var(--cg-alvo);
+  font-size: var(--cg-texto-md);
+  font-weight: 500;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(246 248 251 / 0.45);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+
+.secundario span {
+  transition: transform var(--cg-rapido) var(--cg-saida);
+}
+
+@media (hover: hover) {
+  .botao:hover {
+    background: var(--cg-ouro-claro);
+  }
+
+  .secundario:hover span {
+    transform: translateX(4px);
+  }
+
+  .nav a:hover {
+    color: var(--cg-ouro-claro);
+  }
+
+  .valor:not([aria-pressed='true']):hover {
+    border-color: var(--cg-ouro-claro);
+  }
+}
+
+.marca:focus-visible,
+.nav a:focus-visible,
+.botao:focus-visible,
+.secundario:focus-visible {
+  outline: 2px solid var(--cg-ouro-claro);
+  outline-offset: 4px;
+}
+
+/* Fim da saída: a tela vira noite cheia */
+.veuFinal {
+  position: absolute;
+  z-index: 7;
+  inset: 0;
+  background: var(--cg-noite);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.grao {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  opacity: 0.18;
+}
+
+.somenteLeitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Telas largas: a mesa não cresce além do salão */
+@media (min-width: 100rem) {
+  .mesaCaixa {
+    right: 2vw;
+  }
+}
+
+/* Celular e tablet em pé: texto em cima, mesa embaixo, botões no pé */
+@media (max-width: 47.99rem), (orientation: portrait) and (max-width: 63.99rem) {
+  .navOpcional {
+    display: none !important;
+  }
+
+  .painel {
+    top: 76px;
+    left: var(--cg-margem);
+    right: var(--cg-margem);
+    text-align: center;
+    font-size: 0.6875rem;
+  }
+
+  .painelLinha {
+    display: inline;
+  }
+
+  .painelLinha + .painelLinha::before {
+    content: ' · ';
+  }
+
+  .painelExtra {
+    display: none;
+  }
+
+  .valores {
+    justify-content: center;
+    margin-top: var(--cg-espaco-2);
+  }
+
+  /* No celular o valor nasce logo abaixo do seletor e sobe pouco, sem invadir a marca */
+  /* Frente: a rosa desfocada perto da câmera */
+.frenteCaixa {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.rosa {
+  position: absolute;
+  right: 30vw;
+  bottom: -8svh;
+  height: 19svh;
+  aspect-ratio: 467 / 424;
+  filter: blur(6px);
+  opacity: 0.92;
+}
+
+.rosaImagem {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.estouro {
+    top: calc(100% + var(--cg-espaco-1));
+    right: auto;
+    left: 50%;
+    translate: -50% 0;
+    font-size: var(--cg-texto-lg);
+    animation-name: subirCurto;
+  }
+
+  @keyframes subirCurto {
+    from {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+    30% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(-6px);
+      opacity: 0;
+    }
+  }
+
+  .veuLeitura {
+    background:
+      linear-gradient(180deg, rgb(11 23 48 / 0.9) 0%, rgb(11 23 48 / 0.75) 34%, rgb(11 23 48 / 0) 52%),
+      linear-gradient(0deg, rgb(11 23 48 / 0.92) 0%, rgb(11 23 48 / 0.6) 16%, transparent 32%);
+  }
+
+  .rosa {
+    right: auto;
+    left: -8vw;
+    bottom: -5svh;
+    height: 16svh;
+  }
+
+  .mesaCaixa {
+    --mesa-l: min(125vw, 72svh);
+    right: calc(60vw - 0.8 * var(--mesa-l));
+    top: 42svh;
+    bottom: auto;
+  }
+
+  .textoCaixa {
+    align-items: stretch;
+    padding-top: 176px;
+    padding-bottom: 20px;
+  }
+
+  .texto {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .titulo {
+    font-size: 2.6rem;
+  }
+
+  .apoio {
+    margin-top: 16px;
+    font-size: var(--cg-texto-md);
+  }
+
+  .acoes {
+    margin-top: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--cg-espaco-2);
+  }
+
+  .botao {
+    width: 100%;
+  }
+
+  .secundario {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .secao {
+    height: auto;
+  }
+
+  .palco {
+    position: relative;
+  }
+
+  .hotspot::after,
+  .aoVivo,
+  .pedaco,
+  .tesouraImagem[data-fecha],
+  .gravata[data-nova] {
+    animation: none;
+  }
+
+  .tesoura,
+  .hotspot {
+    transition: none;
+  }
+
+  .pedaco {
+    display: none;
+  }
+
+  /* Frente: a rosa desfocada perto da câmera */
+.frenteCaixa {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.rosa {
+  position: absolute;
+  right: 30vw;
+  bottom: -8svh;
+  height: 19svh;
+  aspect-ratio: 467 / 424;
+  filter: blur(6px);
+  opacity: 0.92;
+}
+
+.rosaImagem {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.estouro {
+    animation: parado 1s steps(1) forwards;
+  }
+
+  @keyframes parado {
+    to {
+      opacity: 0;
+    }
+  }
+}

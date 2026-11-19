@@ -186,7 +186,7 @@ export function PurchaseForm({ event }: PurchaseFormProps = {}) {
     <div {...themeAttr} className="min-h-dvh w-full text-foreground bg-background transition-colors duration-300">
       <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
         {salesClosed ? (
-          <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/10">
+          <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
             <AlertTitle>Vendas encerradas</AlertTitle>
             <AlertDescription>
               Não é mais possível comprar números neste momento.
@@ -248,7 +248,7 @@ export function PurchaseForm({ event }: PurchaseFormProps = {}) {
           </div>
         </header>
 
-      <Card className="rounded-[24px] border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(44,38,30,0.03),0_12px_24px_-6px_rgba(44,38,30,0.05)] p-6 sm:p-7">
+      <Card className="rounded-md border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(21,22,28,0.03),0_12px_24px_-6px_rgba(21,22,28,0.05)] p-6 sm:p-7">
         <CardHeader className="p-0 pb-4">
           <CardTitle className="font-heading text-2xl font-bold text-stone-900">Cartela da Sorte</CardTitle>
           <CardDescription className="text-xs text-stone-600 font-medium mt-0.5">
@@ -286,7 +286,7 @@ export function PurchaseForm({ event }: PurchaseFormProps = {}) {
                   required
                   autoComplete="name"
                   placeholder="Ex: Pedro Henrique Silva"
-                  className="h-12 rounded-xl border border-stone-300 bg-stone-50/50 px-4 text-stone-900 font-medium focus-visible:ring-2 focus-visible:ring-stone-900 shadow-2xs"
+                  className="h-12 rounded-md border border-stone-300 bg-stone-50/50 px-4 text-stone-900 font-medium focus-visible:ring-2 focus-visible:ring-stone-900 shadow-2xs"
                   aria-invalid={
                     Boolean(error && !buyerName.trim()) || undefined
                   }
@@ -294,7 +294,7 @@ export function PurchaseForm({ event }: PurchaseFormProps = {}) {
               </Field>
             </FieldGroup>
 
-            <div className="flex items-end justify-between gap-4 rounded-2xl border border-stone-200 bg-stone-50/80 p-4 sm:p-5">
+            <div className="flex items-end justify-between gap-4 rounded-md border border-stone-200 bg-stone-50/80 p-4 sm:p-5">
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-semibold uppercase tracking-wider text-stone-600">
                   Bilhetes Escolhidos
@@ -322,7 +322,7 @@ export function PurchaseForm({ event }: PurchaseFormProps = {}) {
             </div>
 
             {error ? (
-              <Alert variant="destructive" className="rounded-xl border-destructive/30 bg-destructive/10">
+              <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
                 <AlertTitle>Atenção</AlertTitle>
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
@@ -334,7 +334,7 @@ export function PurchaseForm({ event }: PurchaseFormProps = {}) {
             type="submit"
             form="purchase-form"
             size="lg"
-            className="h-13 w-full rounded-full text-base font-semibold bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_12px_28px_-6px_rgba(44,38,30,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+            className="h-13 w-full rounded-full text-base font-semibold bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_12px_28px_-6px_rgba(21,22,28,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
             disabled={salesClosed || pending || selected.length === 0}
           >
             {pending ? <Spinner data-icon="inline-start" className="mr-2" /> : null}

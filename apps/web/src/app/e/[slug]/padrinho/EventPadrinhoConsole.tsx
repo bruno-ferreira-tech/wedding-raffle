@@ -220,9 +220,9 @@ export function EventPadrinhoConsole({ event }: Props) {
             animate="visible"
             className="mx-auto w-full max-w-md"
           >
-            <Card className="rounded-[24px] border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(44,38,30,0.03),0_12px_24px_-6px_rgba(44,38,30,0.05)] p-6 sm:p-7">
+            <Card className="rounded-md border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(21,22,28,0.03),0_12px_24px_-6px_rgba(21,22,28,0.05)] p-6 sm:p-7">
               <CardHeader className="p-0 text-center pb-5">
-                <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-stone-900 text-stone-50 shadow-sm">
+                <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-md bg-stone-900 text-stone-50 shadow-sm">
                   <LogInIcon className="size-5" />
                 </div>
                 <CardTitle className="font-heading text-2xl font-bold text-stone-900">Acesso dos Padrinhos</CardTitle>
@@ -245,13 +245,13 @@ export function EventPadrinhoConsole({ event }: Props) {
                       disabled={pending}
                       required
                       placeholder="••••"
-                      className="h-14 text-center font-mono text-3xl tracking-[0.4em] rounded-2xl bg-stone-50/50 border border-stone-300 focus:border-stone-900 focus:ring-2 focus:ring-stone-900 shadow-2xs font-bold text-stone-900"
+                      className="h-14 text-center font-mono text-3xl tracking-[0.4em] rounded-md bg-stone-50/50 border border-stone-300 focus:border-stone-900 focus:ring-2 focus:ring-stone-900 shadow-2xs font-bold text-stone-900"
                       autoFocus
                     />
                   </Field>
 
                   {error ? (
-                    <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/10">
+                    <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
                       <AlertTitle>Não foi possível entrar</AlertTitle>
                       <AlertDescription>{error}</AlertDescription>
                     </Alert>
@@ -263,7 +263,7 @@ export function EventPadrinhoConsole({ event }: Props) {
                   type="submit"
                   form="padrinho-login-form"
                   size="lg"
-                  className="h-12 w-full rounded-full text-base font-semibold bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_12px_28px_-6px_rgba(44,38,30,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] cursor-pointer disabled:opacity-50"
+                  className="h-12 w-full rounded-full text-base font-semibold bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_12px_28px_-6px_rgba(21,22,28,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] cursor-pointer disabled:opacity-50"
                   disabled={pending || !pin.trim()}
                 >
                   {pending ? <Spinner data-icon="inline-start" /> : <LogInIcon data-icon="inline-start" className="size-4 mr-2" />}
@@ -273,7 +273,7 @@ export function EventPadrinhoConsole({ event }: Props) {
             </Card>
           </motion.div>
         ) : (
-          <Card className="rounded-[24px] border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(44,38,30,0.03),0_12px_24px_-6px_rgba(44,38,30,0.05)] overflow-hidden p-6 sm:p-7">
+          <Card className="rounded-md border border-stone-200/90 bg-white shadow-[0_1px_3px_rgba(21,22,28,0.03),0_12px_24px_-6px_rgba(21,22,28,0.05)] overflow-hidden p-6 sm:p-7">
             <CardHeader className="p-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-stone-200 pb-5">
               <div>
                 <CardTitle className="font-heading text-2xl font-bold text-stone-900">Cartela da Festa</CardTitle>
@@ -281,7 +281,7 @@ export function EventPadrinhoConsole({ event }: Props) {
                   {livres !== null ? (
                     <span>
                       <strong className="text-stone-900">{livres}</strong> números livres ·{' '}
-                      <span className="text-[#855b1b] font-bold">{formatBRL(event.ticketPriceCents)}</span> cada
+                      <span className="text-[#1d3fcf] font-bold">{formatBRL(event.ticketPriceCents)}</span> cada
                     </span>
                   ) : (
                     'Carregando cartela…'
@@ -309,7 +309,7 @@ export function EventPadrinhoConsole({ event }: Props) {
                 onToggle={toggleNumber}
               />
 
-              <div className="rounded-2xl border border-stone-200 bg-stone-50/80 p-4 sm:p-5">
+              <div className="rounded-md border border-stone-200 bg-stone-50/80 p-4 sm:p-5">
                 <form id="mark-paid-form" className="flex flex-col gap-5" onSubmit={onMarkPaid}>
                   <FieldGroup>
                     <Field data-invalid={Boolean(error && !buyerName.trim()) || undefined}>
@@ -323,7 +323,7 @@ export function EventPadrinhoConsole({ event }: Props) {
                         disabled={pending}
                         required
                         placeholder="Ex: Tio Roberto ou Carlos Oliveira"
-                        className="h-12 rounded-xl bg-white border border-stone-300 px-4 text-base focus:border-stone-900 focus:ring-2 focus:ring-stone-900 shadow-2xs font-medium text-stone-900"
+                        className="h-12 rounded-md bg-white border border-stone-300 px-4 text-base focus:border-stone-900 focus:ring-2 focus:ring-stone-900 shadow-2xs font-medium text-stone-900"
                       />
                     </Field>
                   </FieldGroup>
@@ -353,7 +353,7 @@ export function EventPadrinhoConsole({ event }: Props) {
                   </div>
 
                   {error ? (
-                    <Alert variant="destructive" className="rounded-xl border-destructive/30 bg-destructive/10">
+                    <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
                       <AlertTitle>Atenção</AlertTitle>
                       <AlertDescription>{error}</AlertDescription>
                     </Alert>
@@ -366,7 +366,7 @@ export function EventPadrinhoConsole({ event }: Props) {
                 type="submit"
                 form="mark-paid-form"
                 size="lg"
-                className="h-13 w-full rounded-full text-base font-semibold bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_12px_28px_-6px_rgba(44,38,30,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+                className="h-13 w-full rounded-full text-base font-semibold bg-stone-900 hover:bg-stone-800 text-stone-50 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_12px_28px_-6px_rgba(21,22,28,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
                 disabled={pending || selected.length === 0}
               >
                 {pending ? <Spinner data-icon="inline-start" /> : <CheckIcon data-icon="inline-start" className="size-5 mr-2" />}

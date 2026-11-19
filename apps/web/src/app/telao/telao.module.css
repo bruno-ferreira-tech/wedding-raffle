@@ -1,17 +1,17 @@
 .stage {
-  --telao-accent: #f3d078;
-  --telao-accent-soft: #e5c158;
-  --telao-gold-border: rgba(212, 175, 55, 0.25);
-  --telao-glow: rgba(212, 175, 55, 0.15);
+  --telao-accent: #e6c98f;
+  --telao-accent-soft: #d9b878;
+  --telao-gold-border: rgba(217, 184, 120, 0.25);
+  --telao-glow: rgba(217, 184, 120, 0.15);
   position: relative;
   min-height: 100dvh;
   overflow: hidden;
   padding: clamp(1.5rem, 3.5vw, 3rem) clamp(1.5rem, 4vw, 3.5rem);
-  background-color: #0c0b0a;
+  background-color: #090a14;
   background-image: 
-    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(212, 175, 55, 0.05) 0%, transparent 70%),
-    radial-gradient(circle at 100% 100%, rgba(44, 38, 30, 0.4) 0%, transparent 60%);
-  color: #fdfbf7;
+    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(217, 184, 120, 0.05) 0%, transparent 70%),
+    radial-gradient(circle at 100% 100%, rgba(21, 22, 28, 0.4) 0%, transparent 60%);
+  color: #f3f1ec;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -30,10 +30,10 @@
 }
 
 .stage[data-theme="monochrome-slate"] {
-  --telao-accent: #f3d078;
-  --telao-accent-soft: #d4af37;
-  --telao-gold-border: rgba(212, 175, 55, 0.3);
-  --telao-glow: rgba(212, 175, 55, 0.15);
+  --telao-accent: #e6c98f;
+  --telao-accent-soft: #d9b878;
+  --telao-gold-border: rgba(217, 184, 120, 0.3);
+  --telao-glow: rgba(217, 184, 120, 0.15);
 }
 
 .vignette {
@@ -87,34 +87,34 @@
   height: 2.25rem;
   border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(26, 24, 22, 0.7);
-  color: #c4bcb0;
+  background: rgba(24, 27, 51, 0.7);
+  color: #b9bccb;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .fullscreenBtn:hover {
-  background: rgba(44, 40, 36, 0.9);
-  color: #fdfbf7;
+  background: rgba(36, 40, 70, 0.9);
+  color: #f3f1ec;
   border-color: rgba(255, 255, 255, 0.25);
 }
 
 .brand {
   margin: 0;
-  font-family: var(--font-playfair), 'Playfair Display', Georgia, serif;
+  font-family: var(--font-display), 'Bodoni Moda', Georgia, serif;
   font-weight: 700;
-  font-style: italic;
+  font-style: normal;
   font-size: clamp(2.25rem, 6vw, 3.75rem);
   line-height: 1.1;
   letter-spacing: -0.01em;
-  color: #fdfbf7;
+  color: #f3f1ec;
 }
 
 .brandSubtitle {
   margin: 0.35rem 0 0;
   font-family: var(--font-sans), system-ui, sans-serif;
   font-size: clamp(0.85rem, 1.4vw, 1.05rem);
-  color: #c4bcb0;
+  color: #b9bccb;
   font-weight: 500;
   letter-spacing: -0.01em;
 }
@@ -127,13 +127,13 @@
   padding: 0.45rem 1.1rem;
   border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(26, 24, 22, 0.85);
+  background: rgba(24, 27, 51, 0.85);
   font-family: var(--font-sans), system-ui, sans-serif;
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #e5c158;
+  color: #d9b878;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
 }
 
@@ -152,7 +152,7 @@
 }
 
 .liveDotOff {
-  background: #78716c;
+  background: #7c7d84;
 }
 
 /* 16:9 Cinema Split Layout */
@@ -183,18 +183,18 @@
 
 .counter {
   padding: 1.25rem 1.5rem;
-  border-radius: 1.25rem;
+  border-radius: 4px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #141210;
+  background: #0e1020;
   box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   animation: fade-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .counterWide {
   padding: 1.5rem 2rem;
-  border-radius: 1.5rem;
-  border: 1px solid var(--telao-gold-border, rgba(212, 175, 55, 0.25));
-  background: linear-gradient(180deg, #1c1916 0%, #13110f 100%);
+  border-radius: 4px;
+  border: 1px solid var(--telao-gold-border, rgba(217, 184, 120, 0.25));
+  background: linear-gradient(180deg, #181b33 0%, #0b0d1a 100%);
   box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -206,7 +206,7 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #c4bcb0;
+  color: #b9bccb;
 }
 
 .counterValue {
@@ -216,17 +216,17 @@
   line-height: 1;
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.02em;
-  color: #fdfbf7;
+  color: #f3f1ec;
 }
 
 .counterMoney {
-  font-family: var(--font-playfair), 'Playfair Display', Georgia, serif;
+  font-family: var(--font-display), 'Bodoni Moda', Georgia, serif;
   font-weight: 700;
   font-size: clamp(2.75rem, 6.5vw, 4.75rem);
   line-height: 1.05;
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.02em;
-  color: var(--telao-accent, #f3d078);
+  color: var(--telao-accent, #e6c98f);
 }
 
 /* QR Code Section for Guests in the Hall */
@@ -235,9 +235,9 @@
   align-items: center;
   gap: 1.5rem;
   padding: 1.25rem 1.75rem;
-  border-radius: 1.25rem;
+  border-radius: 4px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #141210;
+  background: #0e1020;
   box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
@@ -246,7 +246,7 @@
   width: 5.5rem;
   height: 5.5rem;
   background: #ffffff;
-  border-radius: 0.75rem;
+  border-radius: 4px;
   padding: 0.35rem;
   display: flex;
   align-items: center;
@@ -271,21 +271,21 @@
   font-family: var(--font-sans), system-ui, sans-serif;
   font-size: 0.95rem;
   font-weight: 700;
-  color: #fdfbf7;
+  color: #f3f1ec;
   letter-spacing: -0.01em;
 }
 
 .qrSubtext {
   margin: 0;
   font-size: 0.8rem;
-  color: #c4bcb0;
+  color: #b9bccb;
   line-height: 1.4;
 }
 
 .qrUrl {
   font-family: var(--font-mono, monospace);
   font-size: 0.75rem;
-  color: var(--telao-accent-soft, #e5c158);
+  color: var(--telao-accent-soft, #d9b878);
   font-weight: 600;
   word-break: break-all;
 }
@@ -294,9 +294,9 @@
 .prizesCard {
   margin-top: 1rem;
   padding: 1rem 1.4rem;
-  border-radius: 1.25rem;
-  background: #141210;
-  border: 1px solid var(--telao-gold-border, rgba(212, 175, 55, 0.2));
+  border-radius: 4px;
+  background: #0e1020;
+  border: 1px solid var(--telao-gold-border, rgba(217, 184, 120, 0.2));
   box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
@@ -306,7 +306,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: var(--telao-accent-soft, #e5c158);
+  color: var(--telao-accent-soft, #d9b878);
   margin-bottom: 0.6rem;
 }
 
@@ -321,7 +321,7 @@
   align-items: center;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #fdfbf7;
+  color: #f3f1ec;
   background: rgba(255, 255, 255, 0.05);
   padding: 0.35rem 0.75rem;
   border-radius: 9999px;
@@ -340,7 +340,7 @@
   font-size: 0.8rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--telao-accent-soft, #e5c158);
+  color: var(--telao-accent-soft, #d9b878);
   font-weight: 700;
 }
 
@@ -353,19 +353,19 @@
   gap: 0.35rem;
   max-height: min(48vh, 32rem);
   overflow-y: auto;
-  border-radius: 1.25rem;
+  border-radius: 4px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #141210;
+  background: #0e1020;
   box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
 .feedEmpty {
-  color: #a8a095;
+  color: #9a9db0;
   font-size: 1rem;
   padding: 2.5rem 1.5rem;
   text-align: center;
   font-family: var(--font-sans), system-ui, sans-serif;
-  font-style: italic;
+  font-style: normal;
 }
 
 .feedItem {
@@ -374,7 +374,7 @@
   gap: 1rem;
   align-items: center;
   padding: 0.75rem 1.1rem;
-  border-radius: 0.75rem;
+  border-radius: 4px;
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(255, 255, 255, 0.04);
   animation: fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -382,16 +382,16 @@
 }
 
 .feedItemPulse {
-  background: rgba(212, 175, 55, 0.12);
-  border-color: var(--telao-gold-border, rgba(212, 175, 55, 0.35));
-  box-shadow: 0 0 16px -4px var(--telao-glow, rgba(212, 175, 55, 0.2));
+  background: rgba(217, 184, 120, 0.12);
+  border-color: var(--telao-gold-border, rgba(217, 184, 120, 0.35));
+  box-shadow: 0 0 16px -4px var(--telao-glow, rgba(217, 184, 120, 0.2));
 }
 
 .feedNumber {
   font-family: var(--font-sans), system-ui, sans-serif;
   font-weight: 700;
   font-size: clamp(1.15rem, 2.2vw, 1.5rem);
-  color: var(--telao-accent, #f3d078);
+  color: var(--telao-accent, #e6c98f);
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: 0.02em;
 }
@@ -399,7 +399,7 @@
 .feedName {
   font-size: clamp(1rem, 1.8vw, 1.2rem);
   font-weight: 500;
-  color: #fdfbf7;
+  color: #f3f1ec;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -421,9 +421,9 @@
   gap: 0.25rem;
   min-width: 9rem;
   padding: 0.85rem 1.25rem;
-  border-radius: 0.85rem;
-  border: 1px solid var(--telao-gold-border, rgba(212, 175, 55, 0.2));
-  background: #161412;
+  border-radius: 4px;
+  border: 1px solid var(--telao-gold-border, rgba(217, 184, 120, 0.2));
+  background: #0e1020;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
 }
 
@@ -432,7 +432,7 @@
   font-size: 0.7rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--telao-accent-soft, #e5c158);
+  color: var(--telao-accent-soft, #d9b878);
   font-weight: 700;
 }
 
@@ -440,14 +440,14 @@
   font-family: var(--font-sans), system-ui, sans-serif;
   font-weight: 700;
   font-size: 1.6rem;
-  color: #fdfbf7;
+  color: #f3f1ec;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
 .winnerChipName {
   font-size: 0.95rem;
   font-weight: 500;
-  color: #c4bcb0;
+  color: #b9bccb;
 }
 
 .reveal {
@@ -456,7 +456,7 @@
   z-index: 50;
   display: grid;
   place-items: center;
-  background: rgba(10, 9, 8, 0.94);
+  background: rgba(14, 16, 32, 0.94);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   animation: reveal-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -465,12 +465,12 @@
 .revealInner {
   text-align: center;
   padding: clamp(2.5rem, 6vw, 4.5rem);
-  border-radius: 2rem;
-  border: 1px solid var(--telao-gold-border, rgba(212, 175, 55, 0.35));
-  background: #161412;
+  border-radius: 4px;
+  border: 1px solid var(--telao-gold-border, rgba(217, 184, 120, 0.35));
+  background: #0e1020;
   box-shadow: 
     0 30px 80px -20px rgba(0, 0, 0, 0.9),
-    0 0 50px -10px var(--telao-glow, rgba(212, 175, 55, 0.15)),
+    0 0 50px -10px var(--telao-glow, rgba(217, 184, 120, 0.15)),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
   max-width: 48rem;
   width: 90vw;
@@ -482,19 +482,19 @@
   font-size: clamp(1rem, 2vw, 1.35rem);
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--telao-accent-soft, #e5c158);
+  color: var(--telao-accent-soft, #d9b878);
   font-weight: 700;
   animation: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .revealCountdown {
   margin: 0;
-  font-family: var(--font-playfair), 'Playfair Display', Georgia, serif;
+  font-family: var(--font-display), 'Bodoni Moda', Georgia, serif;
   font-weight: 700;
   font-size: clamp(6.5rem, 24vw, 13rem);
   line-height: 1;
   font-variant-numeric: tabular-nums lining-nums;
-  color: var(--telao-accent, #f3d078);
+  color: var(--telao-accent, #e6c98f);
   animation: countdown-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
@@ -512,12 +512,12 @@
 
 .revealName {
   margin: 1.5rem 0 0;
-  font-family: var(--font-playfair), 'Playfair Display', Georgia, serif;
+  font-family: var(--font-display), 'Bodoni Moda', Georgia, serif;
   font-weight: 700;
-  font-style: italic;
+  font-style: normal;
   font-size: clamp(2.25rem, 6vw, 4rem);
   letter-spacing: -0.01em;
-  color: #fdfbf7;
+  color: #f3f1ec;
   animation: fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
 }
 

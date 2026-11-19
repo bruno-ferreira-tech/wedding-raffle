@@ -223,12 +223,12 @@ export function PadrinhoConsole() {
                       required
                       placeholder="••••••••"
                       autoFocus
-                      className="h-12 text-center font-mono text-xl tracking-[0.25em] rounded-2xl bg-background border-border focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-2xs"
+                      className="h-12 text-center font-mono text-xl tracking-[0.25em] rounded-md bg-background border-border focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-2xs"
                     />
                   </Field>
                 </FieldGroup>
                 {error ? (
-                  <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/10">
+                  <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
                     <AlertTitle>Atenção</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
                   </Alert>
@@ -240,7 +240,7 @@ export function PadrinhoConsole() {
                 type="submit"
                 form="padrinho-login"
                 size="lg"
-                className="wedding-button wedding-shimmer h-12 w-full rounded-2xl text-base font-semibold shadow-md"
+                className="wedding-button wedding-shimmer h-12 w-full rounded-md text-base font-semibold shadow-md"
                 disabled={pending || !password.trim()}
               >
                 {pending ? (
@@ -289,7 +289,7 @@ export function PadrinhoConsole() {
               onToggle={toggleNumber}
             />
 
-            <div className="rounded-2xl border border-border bg-secondary/30 p-4 sm:p-5">
+            <div className="rounded-md border border-border bg-secondary/30 p-4 sm:p-5">
               <form
                 id="padrinho-mark-paid"
                 className="flex flex-col gap-5"
@@ -312,7 +312,7 @@ export function PadrinhoConsole() {
                       required
                       autoComplete="name"
                       placeholder="Ex: Tio Roberto ou Carlos Oliveira"
-                      className="h-12 rounded-xl bg-background border-border px-4 text-base focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-2xs"
+                      className="h-12 rounded-md bg-background border-border px-4 text-base focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-2xs"
                       aria-invalid={
                         Boolean(error && !buyerName.trim()) || undefined
                       }
@@ -334,7 +334,7 @@ export function PadrinhoConsole() {
                 </div>
 
                 {error ? (
-                  <Alert variant="destructive" className="rounded-xl border-destructive/30 bg-destructive/10">
+                  <Alert variant="destructive" className="rounded-md border-destructive/30 bg-destructive/10">
                     <AlertTitle>Atenção</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
                   </Alert>
@@ -347,7 +347,7 @@ export function PadrinhoConsole() {
               type="submit"
               form="padrinho-mark-paid"
               size="lg"
-              className="wedding-button wedding-shimmer h-14 w-full rounded-2xl text-base font-semibold shadow-md disabled:opacity-50"
+              className="wedding-button wedding-shimmer h-14 w-full rounded-md text-base font-semibold shadow-md disabled:opacity-50"
               disabled={pending || selected.length === 0}
             >
               {pending ? (
