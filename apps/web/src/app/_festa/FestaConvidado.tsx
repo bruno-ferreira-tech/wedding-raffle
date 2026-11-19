@@ -1,0 +1,505 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
+import {
+  ApiError,
+  createOrder,
+  fetchNumberBoard,
+  fetchState,
+  getEventsUrl,
+  type EventPublicData,
+  type NumberBoardCell,
+  type SalesStatus,
+} from '@/lib/api';
+import { formatBRL, formatRaffleNumber, totalCents } from '@/lib/money';
+import { parseRealtimeEvent } from '@/lib/sse';
+import { SimboloFaixas } from '../_landing/AberturaMesa';
+import acesso from '../_acesso/acesso.module.css';
+import estilo from './festa.module.css';
+import {
+  ATALHOS_DE_QUANTIDADE,
+  faixas,
+  livresFora,
+  perdidos,
+  sortearPedacos,
+  trocarPedaco,
+  vizinhosLivres,
+} from './escolha';
+
+/*
+ * Página da festa do convidado (guia/telas/festa.md e escolhas.md):
+ * topo com a gravata e a fita de vendidos; três modos de escolher
+ * ("Escolham para mim", "Escolher na gravata", "Meu pedaço");
+ * gaveta fixa no rodapé com o resumo, o nome e o botão de pagar.
+ * Fundo noite e linguagem das telas de acesso (acesso.module.css).
+ */
+
+type Modo = 'auto' | 'grade' | 'meu';
+const MODOS: { id: Modo; nome: string }[] = [
+  { id: 'auto', nome: 'Escolham para mim' },
+  { id: 'grade', nome: 'Na gravata' },
+  { id: 'meu', nome: 'Meu pedaço' },
+];
+
+const plural = (n: number) => `${n} ${n === 1 ? 'pedaço' : 'pedaços'}`;
+
+export function FestaConvidado({ event }: { event: EventPublicData }) {
+  const router = useRouter();
+  const slug = event.slug;
+  const valor = event.ticketPriceCents;
+  const nomeId = useId();
+  const nomeRef = useRef<HTMLInputElement>(null);
+
+  const [vendas, setVendas] = useState<SalesStatus>(event.salesStatus);
+  const [celulas, setCelulas] = useState<NumberBoardCell[] | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [falhaCarga, setFalhaCarga] = useState(false);
+  const [semTempoReal, setSemTempoReal] = useState(false);
+  const [escolhidos, setEscolhidos] = useState<number[]>([]);
+  const [modo, setModo] = useState<Modo>('auto');
+  const [quantidade, setQuantidade] = useState(3);
+  const [faixaAtual, setFaixaAtual] = useState(1);
+  const [busca, setBusca] = useState('');
+  const [respostaBusca, setRespostaBusca] = useState<string | null>(null);
+  const [nome, setNome] = useState('');
+  const [gavetaAberta, setGavetaAberta] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [enviando, iniciar] = useTransition();
+  const escolhidosRef = useRef<number[]>([]);
+  useEffect(() => {
+    escolhidosRef.current = escolhidos;
+  }, [escolhidos]);
+
+  const carregar = useCallback(async () => {
+    const [estado, cels] = await Promise.all([fetchState({ slug }), fetchNumberBoard({ slug })]);
+    setVendas(estado.salesStatus);
+    setCelulas(cels);
+    setFalhaCarga(false);
+    // Pedaços escolhidos que alguém comprou antes: saem e o convidado é avisado
+    const foram = perdidos(cels, escolhidosRef.current);
+    if (foram.length > 0) {
+      setEscolhidos((atual) => atual.filter((id) => !foram.includes(id)));
+      setAviso(
+        `${foram.length === 1 ? 'O pedaço' : 'Os pedaços'} ${foram.map(formatRaffleNumber).join(', ')} ${
+          foram.length === 1 ? 'foi vendido' : 'foram vendidos'
+        } agora. Escolham outro.`,
+      );
+    }
+  }, [slug]);
+
+  const tentar = useCallback(() => {
+    setCarregando(true);
+    carregar()
+      .catch(() => setFalhaCarga(true))
+      .finally(() => setCarregando(false));
+  }, [carregar]);
+
+  useEffect(() => {
+    tentar();
+  }, [tentar]);
+
+  // Tempo real: a gravata atualiza a cada venda; se a conexão cai, avisa sem travar
+  useEffect(() => {
+    const es = new EventSource(getEventsUrl({ slug }));
+    es.onopen = () => setSemTempoReal(false);
+    es.onerror = () => setSemTempoReal(true);
+    es.onmessage = (msg) => {
+      const dado = parseRealtimeEvent(msg.data);
+      if (!dado) return;
+      if (dado.type === 'order.reserved' || dado.type === 'sale.completed' || dado.type === 'sales.updated') {
+        void carregar().catch(() => undefined);
+      }
+    };
+    return () => es.close();
+  }, [carregar, slug]);
+
+  const total = celulas?.length ?? event.totalNumbers;
+  const vendidos = celulas?.filter((c) => c.status === 'pago').length ?? 0;
+  const livres = celulas ? livresFora(celulas, []).length : null;
+  const listaFaixas = useMemo(() => (celulas ? faixas(celulas) : []), [celulas]);
+  const fechadas = vendas === 'closed';
+  const esgotado = livres === 0;
+  const maxQuantidade = Math.max(1, Math.min(20, livres ?? 20));
+
+  function escolherAuto() {
+    if (!celulas) return;
+    const novos = sortearPedacos(celulas, quantidade, escolhidos);
+    setEscolhidos((atual) => [...atual, ...novos].sort((a, b) => a - b));
+    setErro(null);
+    setAviso(`${plural(novos.length)} ${novos.length === 1 ? 'escolhido' : 'escolhidos'} para vocês.`);
+  }
+
+  function alternar(id: number) {
+    if (!celulas) return;
+    const cel = celulas.find((c) => c.id === id);
+    if (!cel || cel.status !== 'disponivel') return;
+    setErro(null);
+    setEscolhidos((atual) => (atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id].sort((a, b) => a - b)));
+  }
+
+  function trocar(id: number) {
+    if (!celulas) return;
+    const nova = trocarPedaco(celulas, escolhidos, id);
+    if (nova) setEscolhidos(nova);
+  }
+
+  function procurar(e: FormEvent) {
+    e.preventDefault();
+    if (!celulas) return;
+    const id = Number(busca);
+    const cel = celulas.find((c) => c.id === id);
+    if (!cel) {
+      setRespostaBusca(`Essa gravata vai do pedaço ${formatRaffleNumber(1)} ao ${formatRaffleNumber(total)}.`);
+      return;
+    }
+    if (escolhidos.includes(id)) {
+      setRespostaBusca(`O pedaço ${formatRaffleNumber(id)} já está com vocês.`);
+      return;
+    }
+    if (cel.status === 'disponivel') {
+      setEscolhidos((atual) => [...atual, id].sort((a, b) => a - b));
+      setRespostaBusca(`O pedaço ${formatRaffleNumber(id)} é de vocês.`);
+      setBusca('');
+      return;
+    }
+    const perto = vizinhosLivres(celulas, id);
+    setRespostaBusca(
+      perto.length
+        ? `O ${formatRaffleNumber(id)} já foi. Os livres mais perto são ${perto.map(formatRaffleNumber).join(' e ')}.`
+        : `O ${formatRaffleNumber(id)} já foi, e não sobrou pedaço livre.`,
+    );
+  }
+
+  function pagar(e: FormEvent) {
+    e.preventDefault();
+    setErro(null);
+    if (fechadas) return setErro('As vendas já foram fechadas.');
+    if (escolhidos.length === 0) return setErro('Escolham pelo menos um pedaço.');
+    if (!nome.trim()) {
+      setGavetaAberta(true);
+      setErro('Escrevam o nome de quem está comprando.');
+      window.setTimeout(() => nomeRef.current?.focus(), 50);
+      return;
+    }
+    iniciar(async () => {
+      try {
+        const pedido = await createOrder({ buyerName: nome.trim(), numberIds: escolhidos, slug });
+        router.push(`/e/${slug}/pedido/${pedido.id}`);
+      } catch (err) {
+        setErro(err instanceof ApiError || err instanceof Error ? err.message : 'Não foi possível gerar o PIX agora.');
+        void carregar().catch(() => undefined);
+      }
+    });
+  }
+
+  const faixaMostrada = listaFaixas.find((f) => f.inicio === faixaAtual) ?? listaFaixas[0];
+  const celulasDaFaixa = celulas && faixaMostrada ? celulas.filter((c) => c.id >= faixaMostrada.inicio && c.id <= faixaMostrada.fim) : [];
+  const resta = total > 0 ? 1 - vendidos / total : 1;
+
+  return (
+    <div className={acesso.pagina}>
+      <header className={acesso.barra}>
+        <Link href="/" className={acesso.marca} aria-label="Corta-Gravata, página inicial">
+          <SimboloFaixas className={acesso.simbolo} />
+          <span>Corta-Gravata</span>
+        </Link>
+        <span className={estilo.aoVivo}>{fechadas ? 'vendas fechadas' : 'ao vivo'}</span>
+      </header>
+
+      <main className={estilo.coluna} data-com-gaveta={escolhidos.length > 0 ? '' : undefined}>
+        {/* Topo: o casal, a gravata e a fita do que já foi vendido */}
+        <section className={estilo.topo} aria-labelledby="festa-titulo">
+          <h1 id="festa-titulo" className={estilo.casal}>
+            {event.coupleNames}
+          </h1>
+          {event.eventDate ? (
+            <p className={estilo.data}>
+              {new Date(event.eventDate).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}
+            </p>
+          ) : null}
+          {event.welcomeMessage ? <p className={estilo.mensagem}>{event.welcomeMessage}</p> : null}
+
+          <div className={estilo.gravata} aria-hidden="true">
+            <div className={estilo.gravataSombra}>
+              <Image src="/landing/gravata.webp" alt="" width={453} height={2169} sizes="10vw" priority className={estilo.gravataFoto} />
+            </div>
+            <div className={estilo.gravataResta} style={{ clipPath: `inset(0 ${((1 - resta) * 86).toFixed(2)}% 0 0)` }}>
+              <Image src="/landing/gravata.webp" alt="" width={453} height={2169} sizes="10vw" priority className={estilo.gravataFoto} />
+            </div>
+          </div>
+          <div
+            className={estilo.fita}
+            role="img"
+            aria-label={`${vendidos} de ${total} pedaços vendidos`}
+            style={{ ['--vendido' as string]: `${(total ? vendidos / total : 0) * 100}%` }}
+          />
+          <p className={estilo.fitaTexto}>
+            <span>
+              {vendidos.toLocaleString('pt-BR')} de {total.toLocaleString('pt-BR')} pedaços vendidos
+            </span>
+            <span className={estilo.valor}>{formatBRL(valor)} cada</span>
+          </p>
+          <p className={estilo.fatos}>
+            Cada pedaço pago concorre ao sorteio de prêmio na festa.
+            {event.prizes.length > 0 ? ` Prêmio${event.prizes.length > 1 ? 's' : ''}: ${event.prizes.map((p) => p.label).join(', ')}.` : ''}
+          </p>
+        </section>
+
+        {semTempoReal && !falhaCarga ? (
+          <button type="button" className={estilo.faixaAviso} onClick={tentar}>
+            Sem conexão em tempo real. Toquem para atualizar a gravata.
+          </button>
+        ) : null}
+
+        {/* Estados que substituem a escolha */}
+        {carregando && !celulas ? (
+          <div className={estilo.esqueleto} aria-busy="true" aria-label="Carregando a gravata">
+            {Array.from({ length: 12 }, (_, i) => (
+              <span key={i} />
+            ))}
+          </div>
+        ) : falhaCarga && !celulas ? (
+          <section className={estilo.estado}>
+            <h2 className={estilo.estadoTitulo}>Não conseguimos abrir a gravata.</h2>
+            <p className={acesso.apoio}>Confiram a conexão e tentem de novo.</p>
+            <button type="button" className={acesso.botao} onClick={tentar}>
+              Tentar de novo
+            </button>
+          </section>
+        ) : fechadas ? (
+          <section className={estilo.estado}>
+            <h2 className={estilo.estadoTitulo}>O corte já começou.</h2>
+            <p className={acesso.apoio}>As vendas foram fechadas para o sorteio. Acompanhem pelo telão da festa.</p>
+          </section>
+        ) : esgotado ? (
+          <section className={estilo.estado}>
+            <h2 className={estilo.estadoTitulo}>Todos os pedaços foram vendidos.</h2>
+            <p className={acesso.apoio}>
+              A gravata arrecadou {formatBRL(vendidos * valor)}. O sorteio acontece na festa.
+            </p>
+          </section>
+        ) : (
+          <section className={estilo.escolha} aria-labelledby="escolha-titulo">
+            <h2 id="escolha-titulo" className={estilo.secaoTitulo}>
+              Escolham seus pedaços
+            </h2>
+            <div className={acesso.segmentos} role="group" aria-label="Como escolher">
+              {MODOS.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={acesso.segmento}
+                  aria-pressed={modo === m.id}
+                  onClick={() => setModo(m.id)}
+                >
+                  {m.nome}
+                </button>
+              ))}
+            </div>
+
+            {modo === 'auto' ? (
+              <div className={estilo.painelModo}>
+                <div className={estilo.quantidade}>
+                  <button
+                    type="button"
+                    className={estilo.passo}
+                    aria-label="Um pedaço a menos"
+                    disabled={quantidade <= 1}
+                    onClick={() => setQuantidade((q) => Math.max(1, q - 1))}
+                  >
+                    −
+                  </button>
+                  <p className={estilo.quantidadeValor} aria-live="polite">
+                    <strong>{plural(quantidade)}</strong>
+                    <span>{formatBRL(totalCents(quantidade, valor))}</span>
+                  </p>
+                  <button
+                    type="button"
+                    className={estilo.passo}
+                    aria-label="Um pedaço a mais"
+                    disabled={quantidade >= maxQuantidade}
+                    onClick={() => setQuantidade((q) => Math.min(maxQuantidade, q + 1))}
+                  >
+                    +
+                  </button>
+                </div>
+                <div className={estilo.atalhos}>
+                  {ATALHOS_DE_QUANTIDADE.filter((n) => n <= maxQuantidade).map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      className={estilo.atalho}
+                      aria-pressed={quantidade === n}
+                      onClick={() => setQuantidade(n)}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+                {livres !== null && livres < 10 ? <p className={acesso.dica}>Restam só {plural(livres)}.</p> : null}
+                <button type="button" className={estilo.botaoSecundario} onClick={escolherAuto}>
+                  Sortear {plural(quantidade)} para nós
+                </button>
+              </div>
+            ) : null}
+
+            {modo === 'grade' ? (
+              <div className={estilo.painelModo}>
+                <div className={estilo.faixas} role="tablist" aria-label="Faixas da gravata">
+                  {listaFaixas.map((f) => (
+                    <button
+                      key={f.inicio}
+                      type="button"
+                      role="tab"
+                      aria-selected={faixaMostrada?.inicio === f.inicio}
+                      className={estilo.faixa}
+                      onClick={() => setFaixaAtual(f.inicio)}
+                    >
+                      <span>
+                        {f.inicio} a {f.fim}
+                      </span>
+                      <small>{f.livres} livres</small>
+                    </button>
+                  ))}
+                </div>
+                <div className={estilo.grade} role="group" aria-label={`Pedaços de ${faixaMostrada?.inicio} a ${faixaMostrada?.fim}`}>
+                  {celulasDaFaixa.map((c) => {
+                    const meu = escolhidos.includes(c.id);
+                    const estado = meu ? 'meu' : c.status;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={estilo.celula}
+                        data-estado={estado}
+                        disabled={c.status !== 'disponivel' && !meu}
+                        aria-pressed={meu}
+                        aria-label={`Pedaço ${formatRaffleNumber(c.id)}${
+                          c.status === 'pago' ? ', vendido' : c.status === 'reservado' ? ', reservado, pode voltar' : ''
+                        }`}
+                        onClick={() => alternar(c.id)}
+                      >
+                        {c.id}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className={estilo.legenda}>
+                  <span data-estado="disponivel">livre</span>
+                  <span data-estado="meu">de vocês</span>
+                  <span data-estado="reservado">reservado</span>
+                  <span data-estado="pago">vendido</span>
+                </p>
+              </div>
+            ) : null}
+
+            {modo === 'meu' ? (
+              <form className={estilo.painelModo} onSubmit={procurar}>
+                <div className={estilo.busca}>
+                  <div className={acesso.campo}>
+                    <label htmlFor={`${nomeId}-busca`} className={acesso.rotulo}>
+                      Número do pedaço
+                    </label>
+                    <input
+                      id={`${nomeId}-busca`}
+                      className={acesso.entrada}
+                      inputMode="numeric"
+                      placeholder={`1 a ${total}`}
+                      value={busca}
+                      onChange={(e) => {
+                        setBusca(e.target.value.replace(/\D/g, '').slice(0, 4));
+                        setRespostaBusca(null);
+                      }}
+                    />
+                  </div>
+                  <button type="submit" className={estilo.botaoSecundario} disabled={!busca}>
+                    Quero esse
+                  </button>
+                </div>
+                {respostaBusca ? (
+                  <p className={acesso.dica} aria-live="polite">
+                    {respostaBusca}
+                  </p>
+                ) : null}
+              </form>
+            ) : null}
+          </section>
+        )}
+
+        <p className={estilo.somenteLeitor} aria-live="polite">
+          {aviso}
+        </p>
+        {aviso ? <p className={estilo.avisoVisivel}>{aviso}</p> : null}
+      </main>
+
+      {/* Gaveta fixa: o que já é de vocês, o nome e o PIX */}
+      {escolhidos.length > 0 && !fechadas ? (
+        <form className={estilo.gaveta} data-aberta={gavetaAberta ? '' : undefined} onSubmit={pagar} aria-label="Seus pedaços">
+          <button
+            type="button"
+            className={estilo.alca}
+            aria-expanded={gavetaAberta}
+            aria-label={gavetaAberta ? 'Fechar seus pedaços' : 'Ver seus pedaços'}
+            onClick={() => setGavetaAberta((a) => !a)}
+          />
+          {gavetaAberta ? (
+            <div className={estilo.gavetaCorpo}>
+              <ul className={estilo.fichas}>
+                {escolhidos.map((id) => (
+                  <li key={id} className={estilo.ficha}>
+                    <span>{formatRaffleNumber(id)}</span>
+                    <button type="button" aria-label={`Trocar o pedaço ${formatRaffleNumber(id)}`} onClick={() => trocar(id)}>
+                      trocar
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Tirar o pedaço ${formatRaffleNumber(id)}`}
+                      onClick={() => setEscolhidos((a) => a.filter((x) => x !== id))}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className={acesso.campo}>
+                <label htmlFor={nomeId} className={acesso.rotulo}>
+                  Seu nome
+                </label>
+                <input
+                  id={nomeId}
+                  ref={nomeRef}
+                  className={acesso.entrada}
+                  autoComplete="name"
+                  placeholder="Como aparece no telão"
+                  value={nome}
+                  onChange={(e) => {
+                    setNome(e.target.value);
+                    setErro(null);
+                  }}
+                />
+              </div>
+            </div>
+          ) : null}
+          {erro ? (
+            <p className={estilo.erroGaveta} role="alert">
+              {erro}
+            </p>
+          ) : null}
+          <div className={estilo.gavetaBarra}>
+            <button type="button" className={estilo.resumo} onClick={() => setGavetaAberta((a) => !a)}>
+              <strong>{plural(escolhidos.length)}</strong>
+              <span>{formatBRL(totalCents(escolhidos.length, valor))}</span>
+            </button>
+            <button type="submit" className={`${acesso.botao} ${estilo.pagar}`} disabled={enviando}>
+              {enviando ? 'Gerando o PIX…' : 'Pagar com PIX'}
+            </button>
+          </div>
+        </form>
+      ) : null}
+    </div>
+  );
+}

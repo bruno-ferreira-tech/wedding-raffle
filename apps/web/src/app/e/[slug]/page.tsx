@@ -1,31 +1,34 @@
 import Link from 'next/link';
-import { PurchaseForm } from '@/app/_components/PurchaseForm';
 import { fetchPublicEvent } from '@/lib/api';
+import { FestaConvidado } from '@/app/_festa/FestaConvidado';
+import acesso from '@/app/_acesso/acesso.module.css';
+import estilo from '@/app/_festa/festa.module.css';
 
 type Props = {
   params: Promise<{ slug: string }>;
 };
 
-export default async function EventRafflePage({ params }: Props) {
+// Página da festa do convidado: abre pelo QR Code da mesa (guia/telas/festa.md).
+export default async function PaginaDaFesta({ params }: Props) {
   const { slug } = await params;
 
+  let event;
   try {
-    const event = await fetchPublicEvent(slug);
-    return <PurchaseForm event={event} />;
+    event = await fetchPublicEvent(slug);
   } catch {
     return (
-      <main className="mx-auto flex min-h-dvh max-w-lg flex-col items-center justify-center p-6 text-center">
-        <h1 className="font-heading text-3xl font-bold mb-3">Casamento não encontrado</h1>
-        <p className="text-muted-foreground mb-6">
-          Não localizamos a rifa com o endereço &ldquo;{slug}&rdquo;. Verifique o link e tente novamente.
-        </p>
-        <Link
-          href="/"
-          className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground shadow hover:bg-primary/90 transition-colors"
-        >
-          Voltar para o início
-        </Link>
-      </main>
+      <div className={acesso.pagina}>
+        <main className={estilo.coluna}>
+          <section className={estilo.estado}>
+            <h1 className={estilo.estadoTitulo}>Não achamos essa festa.</h1>
+            <p className={acesso.apoio}>Confiram o link ou o QR Code da mesa e tentem de novo.</p>
+            <Link href="/" className={acesso.botao}>
+              Ir para o início
+            </Link>
+          </section>
+        </main>
+      </div>
     );
   }
+  return <FestaConvidado event={event} />;
 }
