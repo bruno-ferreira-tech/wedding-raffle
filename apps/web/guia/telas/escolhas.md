@@ -25,3 +25,10 @@ Regras que valem para todas: fundo noite; dourado só para dinheiro e ação pri
 2. Painel dos noivos.
 3. Telão.
 4. Padrinho.
+
+## Andamento
+
+* 19/11/2026: página da festa construída (commit 32da252) e pedido do convidado construído (commit 1367412). Testados no banco de teste: escolha nos três modos, compra, pedido aguardando, pago e expirado; sem rolagem lateral em 375 px. Imagem: festa-e-pedido.png.
+* 19/11/2026: painel dos noivos construído: visão geral (d2dddba), sorteio em três passos com confirmação (4dead58) e "A festa" (da3142e). Testados na conta de teste: saldo e telão com números reais, saque em diálogo modal, PIN 1234 recusado, sorteio com vencedor.
+* Pendentes: telão, padrinho.
+
