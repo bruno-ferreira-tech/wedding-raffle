@@ -14,7 +14,6 @@ import {
   fetchState,
   getEventsUrl,
   listEventPayouts,
-  logoutCouple,
   requestEventPayout,
   type BalanceSummary,
   type EventDetail,
@@ -24,10 +23,10 @@ import {
 } from '@/lib/api';
 import { formatBRL, formatRaffleNumber } from '@/lib/money';
 import { parseRealtimeEvent } from '@/lib/sse';
-import { SimboloFaixas } from '../_landing/AberturaMesa';
 import acesso from '../_acesso/acesso.module.css';
 import { TAMANHOS, VALORES_SUGERIDOS, erroDoPin } from '../_acesso/regras';
 import estilo from './painel.module.css';
+import { BarraPainel } from './BarraPainel';
 
 /*
  * Painel dos noivos (guia/telas/painel.md e escolhas.md): fundo noite; o telão em miniatura
@@ -109,14 +108,6 @@ export function PainelNoivos() {
     return () => es.close();
   }, [festaId]);
 
-  async function sair() {
-    try {
-      await logoutCouple();
-    } finally {
-      router.push('/');
-    }
-  }
-
   function copiar(texto: string, nome: string) {
     void navigator.clipboard.writeText(texto).then(() => {
       setCopiado(nome);
@@ -124,24 +115,7 @@ export function PainelNoivos() {
     });
   }
 
-  const barra = (
-    <header className={acesso.barra}>
-      <Link href="/" className={acesso.marca} aria-label="Corta-Gravata, página inicial">
-        <SimboloFaixas className={acesso.simbolo} />
-        <span>Corta-Gravata</span>
-      </Link>
-      <nav className={estilo.nav} aria-label="Painel">
-        <Link href="/dashboard" aria-current="page">
-          Visão geral
-        </Link>
-        <Link href="/dashboard/configurar">A festa</Link>
-        <Link href="/dashboard/sorteio">Sorteio</Link>
-        <button type="button" onClick={sair}>
-          Sair
-        </button>
-      </nav>
-    </header>
-  );
+  const barra = <BarraPainel atual="geral" />;
 
   if (fase === 'carregando') {
     return (
