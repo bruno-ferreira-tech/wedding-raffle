@@ -1,0 +1,391 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import {
+  ApiError,
+  fetchNumberBoard,
+  getEventsUrl,
+  padrinhoMarkPaid,
+  verifyPadrinhoPin,
+  type EventPublicData,
+  type NumberBoardCell,
+} from '@/lib/api';
+import { formatBRL, formatRaffleNumber } from '@/lib/money';
+import { parseRealtimeEvent } from '@/lib/sse';
+import { SimboloFaixas } from '../_landing/AberturaMesa';
+import acesso from '../_acesso/acesso.module.css';
+import { livresFora, sortearPedacos } from '../_festa/escolha';
+import estilo from './padrinho.module.css';
+
+/*
+ * Modo padrinho (guia/telas/padrinho.md e escolhas.md): no celular, no salão, com uma mão.
+ * PIN com teclado próprio; depois três toques: quantos pedaços, quem pagou, "Recebi o dinheiro".
+ * Os pedaços são escolhidos entre os livres. Recibo na hora e a aba "Hoje" com as vendas
+ * deste celular. Fundo noite e linguagem das telas de acesso.
+ */
+
+type Venda = { nome: string; pedacos: number[]; centavos: number; hora: string };
+type Passo = 'pin' | 'quantidade' | 'nome' | 'recibo';
+
+const ATALHOS = [1, 2, 5];
+const plural = (n: number) => `${n} ${n === 1 ? 'pedaço' : 'pedaços'}`;
+
+export function PadrinhoFesta({ event }: { event: EventPublicData }) {
+  const slug = event.slug;
+  const valor = event.ticketPriceCents;
+  const chaveHoje = `padrinho-hoje-${slug}`;
+
+  const [passo, setPasso] = useState<Passo>('pin');
+  const [aba, setAba] = useState<'vender' | 'hoje'>('vender');
+  const [pin, setPin] = useState('');
+  const [erroPin, setErroPin] = useState<string | null>(null);
+  const [verificando, setVerificando] = useState(false);
+  const [celulas, setCelulas] = useState<NumberBoardCell[] | null>(null);
+  const [semConexao, setSemConexao] = useState(false);
+  const [quantidade, setQuantidade] = useState(1);
+  const [nome, setNome] = useState('');
+  const [erro, setErro] = useState<string | null>(null);
+  const [recibo, setRecibo] = useState<Venda | null>(null);
+  const [hoje, setHoje] = useState<Venda[]>([]);
+  const [registrando, iniciar] = useTransition();
+  const nomeRef = useRef<HTMLInputElement>(null);
+
+  // Vendas deste celular sobrevivem a recarregar a página (o PIN não fica guardado)
+  useEffect(() => {
+    try {
+      const salvo = sessionStorage.getItem(chaveHoje);
+      if (salvo) setHoje(JSON.parse(salvo) as Venda[]);
+    } catch {
+      // sem armazenamento: a aba "Hoje" começa vazia
+    }
+  }, [chaveHoje]);
+
+  const guardarHoje = (lista: Venda[]) => {
+    setHoje(lista);
+    try {
+      sessionStorage.setItem(chaveHoje, JSON.stringify(lista));
+    } catch {
+      // sem armazenamento: segue só na memória
+    }
+  };
+
+  const carregar = useCallback(async () => {
+    const cels = await fetchNumberBoard({ slug });
+    setCelulas(cels);
+    setSemConexao(false);
+  }, [slug]);
+
+  useEffect(() => {
+    if (passo === 'pin') return;
+    void carregar().catch(() => setSemConexao(true));
+    const es = new EventSource(getEventsUrl({ slug }));
+    es.onopen = () => setSemConexao(false);
+    es.onerror = () => setSemConexao(true);
+    es.onmessage = (msg) => {
+      const dado = parseRealtimeEvent(msg.data);
+      if (dado && (dado.type === 'sale.completed' || dado.type === 'order.reserved' || dado.type === 'sales.updated')) {
+        void carregar().catch(() => undefined);
+      }
+    };
+    return () => es.close();
+  }, [passo, carregar, slug]);
+
+  // PIN: confirma sozinho no quarto dígito
+  async function verificar(completo: string) {
+    setVerificando(true);
+    setErroPin(null);
+    try {
+      await verifyPadrinhoPin(slug, completo);
+      setPasso('quantidade');
+    } catch (err) {
+      setPin('');
+      setErroPin(
+        err instanceof ApiError && err.status === 429
+          ? 'Muitas tentativas. Esperem um pouco e peçam o PIN aos noivos.'
+          : 'PIN errado. Confiram com os noivos.',
+      );
+    } finally {
+      setVerificando(false);
+    }
+  }
+
+  function tecla(t: string) {
+    if (verificando) return;
+    if (t === 'apagar') return setPin((p) => p.slice(0, -1));
+    if (pin.length >= 4) return;
+    const novo = pin + t;
+    setPin(novo);
+    if (novo.length === 4) void verificar(novo);
+  }
+
+  const livres = celulas ? livresFora(celulas, []).length : null;
+  const maximo = Math.max(0, Math.min(50, livres ?? 50));
+  const centavos = quantidade * valor;
+  const ultimosNomes = [...new Set(hoje.map((v) => v.nome))].slice(0, 3);
+
+  function registrar() {
+    if (!celulas) return;
+    setErro(null);
+    const pedacos = sortearPedacos(celulas, quantidade);
+    if (pedacos.length < quantidade) {
+      setErro(`Só restam ${plural(pedacos.length)}.`);
+      return;
+    }
+    iniciar(async () => {
+      try {
+        await padrinhoMarkPaid(slug, { pin, buyerName: nome.trim(), numberIds: pedacos });
+        const venda: Venda = {
+          nome: nome.trim(),
+          pedacos,
+          centavos: pedacos.length * valor,
+          hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        };
+        guardarHoje([venda, ...hoje]);
+        setRecibo(venda);
+        setPasso('recibo');
+        void carregar().catch(() => undefined);
+      } catch (err) {
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          setPin('');
+          setErroPin('Digitem o PIN de novo para continuar. A venda não foi registrada.');
+          setPasso('pin');
+          return;
+        }
+        if (err instanceof ApiError && err.status === 409) {
+          setErro('Alguém comprou um desses pedaços agora. Toquem de novo para registrar com outros.');
+          void carregar().catch(() => undefined);
+          return;
+        }
+        setErro('Sem conexão. Nada foi registrado. Tentem de novo.');
+      }
+    });
+  }
+
+  function novaVenda() {
+    setQuantidade(1);
+    setNome('');
+    setRecibo(null);
+    setErro(null);
+    setPasso('quantidade');
+  }
+
+  const totalHoje = hoje.reduce((s, v) => s + v.centavos, 0);
+
+  return (
+    <div className={acesso.pagina}>
+      <header className={estilo.barra}>
+        <Link href="/" className={acesso.marca} aria-label="Corta-Gravata, página inicial">
+          <SimboloFaixas className={acesso.simbolo} />
+        </Link>
+        <span className={estilo.casal}>{event.coupleNames}</span>
+        {passo === 'pin' ? (
+          <span />
+        ) : (
+          <span className={estilo.conexao} data-off={semConexao ? '' : undefined}>
+            {semConexao ? 'reconectando' : 'ao vivo'}
+          </span>
+        )}
+      </header>
+
+      {passo === 'pin' ? (
+        <main className={estilo.coluna}>
+          <h1 className={estilo.titulo}>Modo padrinho</h1>
+          <p className={acesso.apoio}>Digitem o PIN que os noivos passaram.</p>
+          <div className={estilo.caixasPin} data-erro={erroPin ? '' : undefined} aria-label={`${pin.length} de 4 números digitados`}>
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className={estilo.caixaPin} data-cheia={i < pin.length ? '' : undefined}>
+                {i < pin.length ? '•' : ''}
+              </span>
+            ))}
+          </div>
+          <p className={estilo.mensagemPin} role={erroPin ? 'alert' : undefined}>
+            {verificando ? 'Conferindo…' : erroPin ?? ''}
+          </p>
+          <div className={estilo.teclado}>
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'apagar', '0'].map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={estilo.tecla}
+                data-apagar={t === 'apagar' ? '' : undefined}
+                disabled={verificando}
+                aria-label={t === 'apagar' ? 'Apagar' : t}
+                onClick={() => tecla(t)}
+              >
+                {t === 'apagar' ? '⌫' : t}
+              </button>
+            ))}
+          </div>
+        </main>
+      ) : aba === 'hoje' ? (
+        <main className={estilo.coluna}>
+          <h1 className={estilo.titulo}>Hoje</h1>
+          <p className={estilo.totalHoje}>{formatBRL(totalHoje)}</p>
+          <p className={acesso.apoio}>recebidos em dinheiro neste celular</p>
+          {hoje.length === 0 ? (
+            <p className={estilo.vazio}>Nenhuma venda ainda. Boa festa!</p>
+          ) : (
+            <ul className={estilo.historico}>
+              {hoje.map((v, i) => (
+                <li key={i}>
+                  <div>
+                    <p>{v.nome}</p>
+                    <p className={estilo.suave}>
+                      {v.pedacos.map(formatRaffleNumber).join(', ')} · {v.hora}
+                    </p>
+                  </div>
+                  <strong>{formatBRL(v.centavos)}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </main>
+      ) : passo === 'quantidade' ? (
+        <main className={estilo.coluna}>
+          <p className={estilo.valorCada}>{formatBRL(valor)} cada</p>
+          {livres === 0 ? (
+            <h1 className={estilo.titulo}>Todos os pedaços foram vendidos.</h1>
+          ) : (
+            <>
+              <h1 className={estilo.somenteLeitor}>Quantos pedaços</h1>
+              <div className={estilo.seletor}>
+                <button
+                  type="button"
+                  className={estilo.botaoGrande}
+                  aria-label="Um pedaço a menos"
+                  disabled={quantidade <= 1}
+                  onClick={() => setQuantidade((q) => Math.max(1, q - 1))}
+                >
+                  −
+                </button>
+                <p className={estilo.quantidade} aria-live="polite">
+                  {quantidade}
+                  <span className={estilo.somenteLeitor}> {quantidade === 1 ? 'pedaço' : 'pedaços'}, {formatBRL(centavos)}</span>
+                </p>
+                <button
+                  type="button"
+                  className={estilo.botaoGrande}
+                  aria-label="Um pedaço a mais"
+                  disabled={quantidade >= maximo}
+                  onClick={() => setQuantidade((q) => Math.min(maximo, q + 1))}
+                >
+                  +
+                </button>
+              </div>
+              <div className={estilo.atalhos}>
+                {ATALHOS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={estilo.atalho}
+                    disabled={quantidade + n > maximo}
+                    onClick={() => setQuantidade((q) => Math.min(maximo, q + n))}
+                  >
+                    +{n}
+                  </button>
+                ))}
+              </div>
+              <p className={estilo.total}>{formatBRL(centavos)}</p>
+              {livres !== null ? <p className={estilo.suave}>restam {plural(livres)}</p> : null}
+            </>
+          )}
+          <div className={estilo.rodape}>
+            <button
+              type="button"
+              className={estilo.principal}
+              disabled={!livres}
+              onClick={() => {
+                setPasso('nome');
+                window.setTimeout(() => nomeRef.current?.focus(), 50);
+              }}
+            >
+              <span>Continuar</span>
+              <span className={estilo.canhoto}>{plural(quantidade)}</span>
+            </button>
+          </div>
+        </main>
+      ) : passo === 'nome' ? (
+        <main className={estilo.coluna}>
+          <p className={estilo.valorCada}>
+            {plural(quantidade)}, {formatBRL(centavos)}
+          </p>
+          <h1 className={estilo.titulo}>Quem está pagando?</h1>
+          <div className={acesso.campo}>
+            <label htmlFor="padrinho-nome" className={acesso.rotulo}>
+              Nome
+            </label>
+            <input
+              id="padrinho-nome"
+              ref={nomeRef}
+              className={`${acesso.entrada} ${estilo.entradaGrande}`}
+              autoCapitalize="words"
+              enterKeyHint="done"
+              autoComplete="off"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+            />
+          </div>
+          {ultimosNomes.length > 0 ? (
+            <div className={estilo.ultimos}>
+              {ultimosNomes.map((n) => (
+                <button key={n} type="button" className={estilo.atalho} onClick={() => setNome(n)}>
+                  {n}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {erro ? (
+            <p className={acesso.alerta} role="alert">
+              {erro}
+            </p>
+          ) : null}
+          <div className={estilo.rodape}>
+            {!nome.trim() ? <p className={estilo.suave}>Falta o nome.</p> : null}
+            <button
+              type="button"
+              className={estilo.principal}
+              disabled={!nome.trim() || registrando || semConexao}
+              onClick={registrar}
+            >
+              <span>{registrando ? 'Registrando…' : 'Recebi o dinheiro'}</span>
+              <span className={estilo.canhoto}>{formatBRL(centavos)}</span>
+            </button>
+            <button type="button" className={estilo.voltar} onClick={() => setPasso('quantidade')}>
+              Voltar
+            </button>
+          </div>
+        </main>
+      ) : recibo ? (
+        <main className={estilo.coluna} aria-live="polite">
+          <div className={estilo.recibo}>
+            <span className={estilo.check} aria-hidden="true">
+              ✓
+            </span>
+            <h1 className={estilo.titulo}>Registrado!</h1>
+            <p className={estilo.reciboNome}>{recibo.nome}</p>
+            <p className={estilo.reciboPedacos}>{recibo.pedacos.map(formatRaffleNumber).join(', ')}</p>
+            <p className={estilo.total}>{formatBRL(recibo.centavos)}</p>
+            <p className={estilo.suave}>às {recibo.hora}</p>
+          </div>
+          <div className={estilo.rodape}>
+            <button type="button" className={estilo.principal} onClick={novaVenda}>
+              <span>Nova venda</span>
+            </button>
+          </div>
+        </main>
+      ) : null}
+
+      {passo !== 'pin' ? (
+        <nav className={estilo.abas} aria-label="Modo padrinho">
+          <button type="button" aria-current={aba === 'vender' ? 'page' : undefined} onClick={() => setAba('vender')}>
+            Vender
+          </button>
+          <button type="button" aria-current={aba === 'hoje' ? 'page' : undefined} onClick={() => setAba('hoje')}>
+            Hoje {hoje.length > 0 ? `(${hoje.length})` : ''}
+          </button>
+        </nav>
+      ) : null}
+    </div>
+  );
+}

@@ -30,5 +30,10 @@ Regras que valem para todas: fundo noite; dourado só para dinheiro e ação pri
 
 * 19/11/2026: página da festa construída (commit 32da252) e pedido do convidado construído (commit 1367412). Testados no banco de teste: escolha nos três modos, compra, pedido aguardando, pago e expirado; sem rolagem lateral em 375 px. Imagem: festa-e-pedido.png.
 * 19/11/2026: painel dos noivos construído: visão geral (d2dddba), sorteio em três passos com confirmação (4dead58) e "A festa" (da3142e). Testados na conta de teste: saldo e telão com números reais, saque em diálogo modal, PIN 1234 recusado, sorteio com vencedor.
-* Pendentes: telão, padrinho.
+* 19/11/2026: telão em cenas (4cf6d20), testado com sorteio real: roleta, vencedor e confete; e modo padrinho com PIN e teclado próprio, três toques e recibo (commit a seguir), testado com venda gravada no banco.
+* Pendentes e decisões para o cliente:
+  * QR do telão ainda vem de serviço externo (api.qrserver.com); gerar localmente exige instalar uma biblioteca (por exemplo, qrcode).
+  * Padrinho: escolha pedaço a pedaço e "Desfazer" não entraram (a API não desfaz venda). A rota antiga /padrinho, com senha única, continua no visual antigo.
+  * Telão: a API não envia quantidade e valor por compra nos últimos PIX; a lista mostra nome e pedaço.
+  * A rota antiga /telao (sem festa) continua no visual antigo.
 
