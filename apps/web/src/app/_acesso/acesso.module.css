@@ -472,9 +472,9 @@
   animation: entra var(--cg-medio) var(--cg-saida);
 }
 
+/* Só o deslocamento anima: se a animação não rodar, o formulário continua visível */
 @keyframes entra {
   from {
-    opacity: 0;
     transform: translateY(8px);
   }
 }
@@ -622,7 +622,6 @@
 
 @keyframes chega {
   from {
-    opacity: 0;
     transform: translateY(-6px);
   }
 }
