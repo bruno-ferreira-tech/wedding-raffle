@@ -1,0 +1,352 @@
+/* Pedido do convidado. Cores da noite vêm de .pagina (_acesso/acesso.module.css). */
+
+.coluna {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: var(--cg-espaco-2) var(--cg-margem) var(--cg-espaco-16);
+}
+
+.semConexao {
+  padding: var(--cg-espaco-2) var(--cg-margem);
+  background: var(--cg-papel);
+  font-size: var(--cg-texto-sm);
+  text-align: center;
+  color: var(--cg-tinta-suave);
+}
+
+.linhaPedido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cg-espaco-2);
+  padding-top: var(--cg-espaco-4);
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cg-ouro-claro);
+}
+
+.etiqueta::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cg-ouro);
+  animation: pulso 2s ease-in-out infinite;
+}
+
+@keyframes pulso {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-4);
+  padding-top: var(--cg-espaco-6);
+}
+
+.titulo {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+
+.valorGrande {
+  margin: var(--cg-espaco-2) 0;
+  font-size: 2.5rem;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  color: var(--cg-ouro-claro);
+  font-variant-numeric: tabular-nums;
+}
+
+.instrucao {
+  margin-top: calc(-1 * var(--cg-espaco-2));
+  font-size: var(--cg-texto-sm);
+  line-height: 1.5;
+  text-align: center;
+  color: var(--cg-tinta-suave);
+}
+
+.contagem {
+  font-size: var(--cg-texto-sm);
+  text-align: center;
+  color: var(--cg-tinta-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.contagem strong {
+  color: var(--cg-tinta);
+  font-weight: 600;
+}
+
+.contagem[data-urgente],
+.contagem[data-urgente] strong {
+  color: var(--cg-erro);
+}
+
+.qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cg-espaco-2);
+  margin: var(--cg-espaco-2) auto 0;
+}
+
+.qr img {
+  display: block;
+  width: 240px;
+  height: 240px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--cg-papel-claro);
+  image-rendering: pixelated;
+}
+
+.qr figcaption {
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+.codigo {
+  border: 1px solid var(--cg-linha);
+  border-radius: 10px;
+}
+
+.codigo summary {
+  min-height: var(--cg-alvo);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--cg-espaco-4);
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+  cursor: pointer;
+}
+
+.codigo code {
+  display: block;
+  padding: 0 var(--cg-espaco-4) var(--cg-espaco-4);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  word-break: break-all;
+  user-select: all;
+  color: var(--cg-tinta);
+}
+
+.resumo {
+  padding: var(--cg-espaco-4);
+  border: 1px solid var(--cg-linha);
+  border-radius: 10px;
+  background: var(--cg-papel);
+}
+
+.resumo[data-apagado] {
+  opacity: 0.55;
+}
+
+.resumoTopo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.resumoTopo strong {
+  color: var(--cg-ouro-claro);
+  font-weight: 600;
+}
+
+.resumo[data-apagado] .resumoTopo strong {
+  color: var(--cg-tinta-suave);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: var(--cg-espaco-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  padding: 4px 10px;
+  border: 1px solid var(--cg-linha);
+  border-radius: 999px;
+  font-size: var(--cg-texto-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.simular {
+  min-height: var(--cg-alvo);
+  border: 1px solid var(--cg-ouro-claro);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cg-ouro-claro);
+  font: inherit;
+  font-size: var(--cg-texto-sm);
+  cursor: pointer;
+}
+
+/* Selo redondo "Pago": borda dupla e contorno tracejado, carimba uma vez */
+.selo {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin: 6px 0 0 6px;
+  border: 2px solid var(--cg-ouro-claro);
+  border-radius: 50%;
+  outline: 1px dashed rgb(231 205 140 / 0.55);
+  outline-offset: 4px;
+  color: var(--cg-ouro-claro);
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.375rem;
+  transform: rotate(-8deg);
+  animation: carimbo 220ms var(--cg-saida);
+}
+
+.selo[data-apagado] {
+  opacity: 0.5;
+  border-color: var(--cg-tinta-suave);
+  outline-color: rgb(246 248 251 / 0.3);
+  color: var(--cg-tinta-suave);
+  font-size: 1rem;
+}
+
+/* Só o tamanho anima: se a animação não rodar, o selo continua visível */
+@keyframes carimbo {
+  from {
+    transform: rotate(-8deg) scale(1.18);
+  }
+}
+
+/* O canhoto de ingresso */
+.canhoto {
+  border-radius: 12px;
+  background: var(--cg-papel-claro);
+  color: var(--cg-noite);
+  overflow: hidden;
+}
+
+.canhotoTopo {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--cg-espaco-3);
+  padding: var(--cg-espaco-4) var(--cg-espaco-6);
+  border-bottom: 2px dashed var(--cg-ouro);
+  font-size: var(--cg-texto-sm);
+  color: #46526e;
+}
+
+.canhotoCorpo {
+  padding: var(--cg-espaco-6);
+}
+
+.canhotoNome {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.625rem;
+  line-height: 1.1;
+}
+
+.canhoto .chips li {
+  border-color: #c6d0e0;
+}
+
+.canhotoLinha {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: var(--cg-espaco-4);
+  padding-top: var(--cg-espaco-4);
+  border-top: 1px solid #c6d0e0;
+  font-variant-numeric: tabular-nums;
+}
+
+.canhotoLinha strong {
+  font-size: 1.375rem;
+  color: #7e5a17;
+}
+
+.canhotoData {
+  margin-top: var(--cg-espaco-2);
+  font-size: var(--cg-texto-sm);
+  color: #46526e;
+}
+
+.acoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-3);
+  margin-top: var(--cg-espaco-2);
+}
+
+.botaoClaro {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 10px;
+  background: var(--cg-papel-claro);
+  color: var(--cg-noite);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-4);
+  padding-top: var(--cg-espaco-8);
+}
+
+.esqueleto span {
+  display: block;
+  border-radius: 10px;
+  background: var(--cg-papel);
+  animation: respira 1.4s ease-in-out infinite;
+}
+
+@keyframes respira {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.somenteLeitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.codigo summary:focus-visible,
+.simular:focus-visible,
+.botaoClaro:focus-visible {
+  outline: 2px solid var(--cg-ouro-claro);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .etiqueta::before,
+  .esqueleto span,
+  .selo {
+    animation: none;
+  }
+}
