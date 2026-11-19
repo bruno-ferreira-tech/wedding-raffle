@@ -1,21 +1,25 @@
-import { Telao } from '@/app/telao/Telao';
+import { TelaoFesta } from '@/app/_telao/TelaoFesta';
+import estilo from '@/app/_telao/telao.module.css';
 import { fetchPublicEvent } from '@/lib/api';
 
 type Props = {
   params: Promise<{ slug: string }>;
 };
 
-export default async function EventTelaoPage({ params }: Props) {
+// Telão da festa, aberto no notebook ligado ao projetor (guia/telas/telao.md).
+export default async function TelaoDaFesta({ params }: Props) {
   const { slug } = await params;
-
   try {
     const event = await fetchPublicEvent(slug);
-    return <Telao event={event} />;
+    return <TelaoFesta event={event} />;
   } catch {
     return (
-      <main className="min-h-dvh flex items-center justify-center p-6 text-center">
-        <p className="text-muted-foreground">Casamento não encontrado.</p>
-      </main>
+      <div className={estilo.telao}>
+        <section className={estilo.cenaCentro}>
+          <h1 className={estilo.frase}>Não achamos essa festa.</h1>
+          <p className={estilo.apoio}>Confiram o link do telão no painel dos noivos.</p>
+        </section>
+      </div>
     );
   }
 }

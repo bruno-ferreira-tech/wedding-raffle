@@ -1,0 +1,506 @@
+/* Telão da festa. Pensado para 1920x1080 lido a 10 m: em 1080p, 1vw ~ 19 px e 1vh ~ 11 px.
+   Nada abaixo de ~32 px (1,7vw). Fundo noite liso, ouro só para dinheiro e venda. */
+
+.telao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 3.3vw;
+  overflow: hidden;
+  background: var(--cg-noite);
+  color: var(--cg-papel-claro);
+  font-family: var(--cg-fonte-texto);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  cursor: none;
+}
+
+.telao[data-mouse] {
+  cursor: default;
+}
+
+.semConexao {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 auto;
+  padding: 1vh 3.3vw;
+  background: var(--cg-seda);
+  font-size: max(32px, 1.7vw);
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.8);
+}
+
+.cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.casal {
+  font-family: var(--cg-fonte-titulo);
+  font-size: max(40px, 3.3vw);
+  font-weight: 400;
+}
+
+.aoVivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6vw;
+  font-size: max(32px, 1.7vw);
+  font-weight: 500;
+  color: var(--cg-ouro-claro);
+}
+
+.aoVivo::before {
+  content: '';
+  width: 0.7vw;
+  height: 0.7vw;
+  min-width: 12px;
+  min-height: 12px;
+  border-radius: 50%;
+  background: var(--cg-ouro);
+  animation: pulso 4s ease-in-out infinite;
+}
+
+@keyframes pulso {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* A gravata deitada e a fita métrica */
+.gravataBloco {
+  width: 100%;
+  margin-top: 3vh;
+}
+
+.gravata {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2169 / 453;
+}
+
+.gravataSombra,
+.gravataResta {
+  position: absolute;
+  inset: 0;
+}
+
+.gravataSombra {
+  opacity: 0.14;
+  filter: grayscale(1) brightness(1.7);
+}
+
+.gravataResta {
+  transition: clip-path 900ms var(--cg-saida);
+}
+
+.gravataFoto {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(100% * 453 / 2169);
+  height: auto;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.fita {
+  position: relative;
+  height: max(18px, 1.2vw);
+  margin-top: 2vh;
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(90deg, rgb(246 248 251 / 0.3) 0 2px, transparent 2px 0.8vw) bottom / 100% 50% no-repeat,
+    rgb(246 248 251 / 0.06);
+  overflow: hidden;
+}
+
+.fita::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--vendido);
+  background: var(--cg-ouro);
+  transition: width 900ms var(--cg-saida);
+}
+
+/* Aguardando */
+.cenaAguardando {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5vw;
+}
+
+.frase {
+  font-family: var(--cg-fonte-titulo);
+  font-size: max(64px, 5vw);
+  font-weight: 400;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.apoio {
+  margin-top: 2vh;
+  font-size: max(36px, 2.5vw);
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.78);
+}
+
+.premioLinha {
+  margin-top: 3vh;
+  font-size: max(32px, 2.1vw);
+  color: var(--cg-ouro-claro);
+}
+
+.qrBloco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2vh;
+}
+
+.qr {
+  display: inline-block;
+  padding: max(14px, 0.9vw);
+  border-radius: 6px;
+  background: var(--cg-papel-claro);
+  line-height: 0;
+}
+
+.qr img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 21vw;
+  max-height: 37vh;
+}
+
+.url {
+  font-size: max(32px, 1.9vw);
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.85);
+}
+
+/* Vendendo: total à esquerda (60%), QR e PIX à direita (40%) */
+.cenaVendendo {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-rows: 1fr auto;
+  column-gap: 4vw;
+  margin-top: 3vh;
+}
+
+.colunaTotal {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.rotulo {
+  font-size: max(32px, 1.9vw);
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.7);
+}
+
+.total {
+  font-family: var(--cg-fonte-titulo);
+  font-size: max(120px, 10.4vw);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--cg-ouro-claro);
+}
+
+.contagem {
+  margin-top: 1vh;
+  font-size: max(40px, 3.3vw);
+  font-weight: 500;
+}
+
+.aCaminho {
+  margin-top: 2vh;
+  font-size: max(32px, 1.7vw);
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.6);
+}
+
+.colunaLado {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4vh;
+}
+
+.qrLinha {
+  display: flex;
+  align-items: center;
+  gap: 1.6vw;
+}
+
+.qrLinha .qr img {
+  max-width: 12vw;
+}
+
+.entrem {
+  font-size: max(36px, 2.5vw);
+}
+
+.feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgb(246 248 251 / 0.12);
+}
+
+.feed li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.5vw;
+  padding: 1.4vh 0 1.4vh 1vw;
+  border-bottom: 1px solid rgb(246 248 251 / 0.08);
+  border-left: 4px solid transparent;
+  animation: entra 500ms var(--cg-saida);
+}
+
+.feed li[data-novo] {
+  border-left-color: var(--cg-ouro);
+}
+
+/* Só o deslocamento anima: se a animação não rodar, o nome continua legível */
+@keyframes entra {
+  from {
+    transform: translateY(-1.5vh);
+  }
+}
+
+.feedNome {
+  font-size: max(40px, 2.9vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feedPedaco {
+  flex: none;
+  font-size: max(32px, 2.1vw);
+  color: var(--cg-ouro-claro);
+}
+
+.faixaPremio {
+  grid-column: 1 / -1;
+  margin-top: 3vh;
+  padding-top: 2vh;
+  border-top: 1px solid rgb(246 248 251 / 0.12);
+  font-size: max(32px, 2.1vw);
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.8);
+}
+
+/* Fechadas, sorteio, vencedor e final: tudo no centro */
+.cenaCentro {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.cenaCentro .gravataBloco {
+  max-width: 60vw;
+}
+
+.totalFinal {
+  margin-top: 2vh;
+  font-family: var(--cg-fonte-titulo);
+  font-size: max(100px, 8vw);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--cg-ouro-claro);
+}
+
+.listaPremios {
+  margin: 3vh 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: max(36px, 2.9vw);
+  font-weight: 500;
+}
+
+.listaPremios li {
+  display: flex;
+  justify-content: center;
+  gap: 2vw;
+}
+
+.ganhou {
+  color: var(--cg-ouro-claro);
+}
+
+.premioDaVez {
+  margin-top: 1vh;
+  font-family: var(--cg-fonte-titulo);
+  font-size: max(64px, 5vw);
+  font-weight: 400;
+}
+
+.roleta {
+  display: flex;
+  gap: 1.2vw;
+  margin-top: 5vh;
+}
+
+.digito {
+  position: relative;
+  width: 11vw;
+  height: 33vh;
+  border-radius: 4px;
+  background: var(--cg-papel-claro);
+  color: var(--cg-noite);
+  overflow: hidden;
+}
+
+.digitoGira {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 26vh;
+  line-height: 33vh;
+  font-weight: 400;
+  animation: gira 0.6s linear infinite;
+}
+
+.digito[data-travado] .digitoGira {
+  animation: trava 260ms var(--cg-saida);
+  justify-content: center;
+}
+
+.digito[data-travado] {
+  box-shadow: inset 0 -0.6vh 0 var(--cg-ouro);
+}
+
+@keyframes gira {
+  to {
+    transform: translateY(-90%);
+  }
+}
+
+@keyframes trava {
+  from {
+    transform: scale(1.12);
+  }
+}
+
+.vencedor {
+  font-family: var(--cg-fonte-titulo);
+  font-size: max(96px, 11.5vw);
+  font-weight: 400;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.vencedorPedaco {
+  margin-top: 3vh;
+  font-size: max(56px, 5vw);
+  color: var(--cg-ouro-claro);
+}
+
+.avancar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-height: 56px;
+  padding: 0 2vw;
+  border: 1px solid rgb(246 248 251 / 0.3);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cg-papel-claro);
+  font: inherit;
+  font-size: max(24px, 1.3vw);
+  cursor: pointer;
+}
+
+.confete {
+  position: absolute;
+  inset: -10vh 0 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.confete span {
+  position: absolute;
+  top: -4vh;
+  width: 0.9vw;
+  height: 1.6vw;
+  border-radius: 2px;
+  animation: cai 6s var(--cg-saida) forwards;
+}
+
+@keyframes cai {
+  to {
+    transform: translate(var(--desvio), 120vh) rotate(var(--giro));
+    opacity: 0;
+  }
+}
+
+.podio {
+  display: flex;
+  justify-content: center;
+  gap: 4vw;
+  margin: 5vh 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.podio li {
+  display: flex;
+  flex-direction: column;
+  gap: 1vh;
+}
+
+.podioPremio {
+  font-size: max(32px, 2.5vw);
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.75);
+}
+
+.podioNome {
+  font-family: var(--cg-fonte-titulo);
+  font-size: max(48px, 3.8vw);
+  font-weight: 400;
+}
+
+.podioPedaco {
+  font-size: max(32px, 2.5vw);
+  color: var(--cg-ouro-claro);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aoVivo::before,
+  .feed li,
+  .confete span,
+  .digito[data-travado] .digitoGira {
+    animation: none;
+  }
+
+  .digitoGira {
+    animation-duration: 3s;
+  }
+
+  .confete {
+    display: none;
+  }
+
+  .gravataResta,
+  .fita::after {
+    transition: none;
+  }
+}
