@@ -39,6 +39,14 @@ services:
       MERCADO_PAGO_WEBHOOK_SECRET: ${MERCADO_PAGO_WEBHOOK_SECRET:-}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # A imagem roda com NODE_ENV=production; PIX simulado precisa ser explícito.
+      ALLOW_FAKE_PAYMENTS: ${ALLOW_FAKE_PAYMENTS:-true}
+      DEFAULT_EVENT_ID: ${DEFAULT_EVENT_ID:-}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-}
+      PLATFORM_FEE_PERCENT: ${PLATFORM_FEE_PERCENT:-4.9}
+      DB_POOL_MAX: ${DB_POOL_MAX:-20}
+      REALTIME_DRIVER: ${REALTIME_DRIVER:-memory}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
     ports:
       - "3001:3001"
 

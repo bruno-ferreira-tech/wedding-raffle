@@ -1,89 +1,86 @@
-import { Controller, Inject, MessageEvent, Query, Sse } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import {
+  Controller,
+  Inject,
+  Logger,
+  MessageEvent,
+  Query,
+  ServiceUnavailableException,
+  Sse,
+} from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Observable } from 'rxjs';
-import { DB, type Db } from '../db/db.module';
-import { events } from '../db/schema';
+import { EventResolver } from '../common/event-resolver.service';
+import { maxSseConnections } from '../config/env';
 import {
   EVENT_BUS,
+  REALTIME_EVENT_NAMES,
   type EventBus,
   type RealtimeEventName,
+  type RealtimePayloadByEvent,
 } from './bus';
 
 const HEARTBEAT_MS = 15_000;
 
-const SUBSCRIBED_EVENTS: RealtimeEventName[] = [
-  'order.reserved',
-  'sale.completed',
-  'sales.updated',
-  'draw.winner',
-];
-
 @Controller()
+@SkipThrottle()
 export class EventsController {
+  private readonly logger = new Logger('SSE');
+  private openConnections = 0;
+
   constructor(
     @Inject(EVENT_BUS) private readonly bus: EventBus,
-    @Inject(DB) private readonly db: Db,
+    private readonly resolver: EventResolver,
   ) {}
 
+  get connectionCount(): number {
+    return this.openConnections;
+  }
+
+  /**
+   * Stream de eventos de UM casamento. O casamento é resolvido antes de abrir
+   * o stream: slug inexistente responde 404 em vez de receber eventos de
+   * todos os casais, como acontecia antes.
+   */
   @Sse('events')
-  stream(
+  async stream(
     @Query('slug') slug?: string,
     @Query('eventId') eventIdQuery?: string,
-  ): Observable<MessageEvent> {
+  ): Promise<Observable<MessageEvent>> {
+    if (this.openConnections >= maxSseConnections()) {
+      throw new ServiceUnavailableException(
+        'Muitas conexões abertas. Tente de novo.',
+      );
+    }
+
+    const eventId = await this.resolver.resolveId(
+      EventResolver.pick(slug, eventIdQuery),
+    );
+
     return new Observable<MessageEvent>((subscriber) => {
-      subscriber.next({
-        data: { type: 'connected' },
-      } as MessageEvent);
+      this.openConnections += 1;
+      subscriber.next({ data: { type: 'connected', eventId } });
 
-      let targetEventId: number | null = null;
-      if (eventIdQuery && /^\d+$/.test(eventIdQuery)) {
-        targetEventId = Number(eventIdQuery);
-      }
-
-      const initPromise = (async () => {
-        if (!targetEventId && slug) {
-          const [ev] = await this.db
-            .select({ id: events.id })
-            .from(events)
-            .where(eq(events.slug, slug))
-            .limit(1);
-          if (ev) {
-            targetEventId = ev.id;
-          }
-        }
-      })();
-
-      const unsubs = SUBSCRIBED_EVENTS.map((eventName) =>
-        this.bus.on(eventName, (payload: any) => {
-          void initPromise.then(() => {
-            // If targetEventId is configured, only emit events matching that wedding
-            if (
-              targetEventId != null &&
-              payload?.eventId != null &&
-              payload.eventId !== targetEventId
-            ) {
-              return;
-            }
-
-            subscriber.next({
-              data: { type: eventName, ...payload },
-            } as MessageEvent);
-          });
+      const unsubs = REALTIME_EVENT_NAMES.map((name: RealtimeEventName) =>
+        this.bus.on(name, (payload: RealtimePayloadByEvent[typeof name]) => {
+          if (payload.eventId !== eventId) return;
+          subscriber.next({ data: { type: name, ...payload } });
         }),
       );
 
       const heartbeat = setInterval(() => {
-        subscriber.next({
-          data: { type: 'heartbeat' },
-        } as MessageEvent);
+        subscriber.next({ data: { type: 'heartbeat' } });
       }, HEARTBEAT_MS);
+      heartbeat.unref?.();
 
       return () => {
-        for (const off of unsubs) {
-          off();
-        }
+        this.openConnections -= 1;
+        for (const off of unsubs) off();
         clearInterval(heartbeat);
       };
     });
+  }
+
+  logStats(): void {
+    this.logger.log(`conexões SSE abertas: ${this.openConnections}`);
   }
 }

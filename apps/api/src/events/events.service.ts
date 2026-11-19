@@ -1,20 +1,35 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { timingSafeEqual } from 'node:crypto';
 import { and, asc, eq, inArray } from 'drizzle-orm';
+import { AttemptLimiter } from '../common/attempt-limiter';
+import { findPgErrorCode } from '../common/all-exceptions.filter';
 import { DB, type Db } from '../db/db.module';
-import {
-  eventPrizes,
-  events,
-  orders,
-  raffleNumbers,
-} from '../db/schema';
+import { eventPrizes, events, orders, raffleNumbers } from '../db/schema';
 import { EVENT_BUS, type EventBus } from '../realtime/bus';
+import {
+  EventInputError,
+  LIMITS,
+  generatePadrinhoPin,
+  parseOptionalDate,
+  parseOptionalText,
+  parseOptionalUrl,
+  parsePin,
+  parsePixKey,
+  parsePixKeyType,
+  parsePriceCents,
+  parsePrizes,
+  parseThemeId,
+  parseTotalNumbers,
+  requireText,
+} from './event-input';
 import { slugify } from './slug';
 
 export type CreateEventDto = {
@@ -36,97 +51,155 @@ export type CreateEventDto = {
 export type UpdateEventDto = {
   title?: string;
   coupleNames?: string;
-  eventDate?: string;
-  coverImageUrl?: string;
-  welcomeMessage?: string;
+  eventDate?: string | null;
+  coverImageUrl?: string | null;
+  welcomeMessage?: string | null;
   themeId?: string;
   ticketPriceCents?: number;
   padrinhoPin?: string;
-  pixKey?: string;
-  pixKeyType?: string;
+  pixKey?: string | null;
+  pixKeyType?: string | null;
   prizes?: Array<{ prizeIndex: number; label: string }>;
 };
 
+/** Falhas de PIN por (casamento, IP) e por casamento, em 15 minutos. */
+const PIN_WINDOW_MS = 15 * 60_000;
+const PIN_MAX_FAILURES_PER_IP = 8;
+const PIN_MAX_FAILURES_PER_EVENT = 60;
+
+function pinsMatch(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+function wrapInput<T>(fn: () => T): T {
+  try {
+    return fn();
+  } catch (err) {
+    if (err instanceof EventInputError)
+      throw new BadRequestException(err.message);
+    throw err;
+  }
+}
+
 @Injectable()
 export class EventsService {
+  private readonly pinByIp = new AttemptLimiter(
+    PIN_MAX_FAILURES_PER_IP,
+    PIN_WINDOW_MS,
+  );
+  private readonly pinByEvent = new AttemptLimiter(
+    PIN_MAX_FAILURES_PER_EVENT,
+    PIN_WINDOW_MS,
+  );
+
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(EVENT_BUS) private readonly bus: EventBus,
   ) {}
 
   async create(userId: number, dto: CreateEventDto) {
-    const coupleNames = dto.coupleNames?.trim();
-    if (!coupleNames) {
-      throw new BadRequestException('Nome dos noivos é obrigatório.');
-    }
-
-    const title = dto.title?.trim() || `Casamento ${coupleNames}`;
-    let rawSlug = dto.slug?.trim() ? slugify(dto.slug) : slugify(coupleNames);
-    if (!rawSlug) {
-      rawSlug = `casamento-${Date.now().toString(36)}`;
-    }
-
-    // Check slug uniqueness
-    const [existing] = await this.db
-      .select({ id: events.id })
-      .from(events)
-      .where(eq(events.slug, rawSlug))
-      .limit(1);
-
-    const slug = existing ? `${rawSlug}-${Math.random().toString(36).slice(2, 6)}` : rawSlug;
-
-    const totalNumbers = Math.max(50, Math.min(5000, dto.totalNumbers || 1000));
-    const ticketPriceCents = Math.max(100, dto.ticketPriceCents || 2000);
-    const padrinhoPin = dto.padrinhoPin?.trim() || '1234';
-    const themeId = dto.themeId || 'champagne-navy';
-
-    const eventDate = dto.eventDate ? new Date(dto.eventDate) : null;
-
-    const [created] = await this.db
-      .insert(events)
-      .values({
-        userId,
-        slug,
-        title,
-        coupleNames,
-        eventDate,
-        coverImageUrl: dto.coverImageUrl,
-        welcomeMessage: dto.welcomeMessage,
-        themeId,
-        totalNumbers,
-        ticketPriceCents,
-        padrinhoPin,
-        pixKey: dto.pixKey,
-        pixKeyType: dto.pixKeyType,
-        salesStatus: 'open',
-      })
-      .returning();
-
-    // Populate raffle numbers in chunks
-    const numbers = Array.from({ length: totalNumbers }, (_, i) => ({
-      eventId: created.id,
-      id: i + 1,
-      status: 'disponivel' as const,
-    }));
-
-    const CHUNK_SIZE = 500;
-    for (let i = 0; i < numbers.length; i += CHUNK_SIZE) {
-      const chunk = numbers.slice(i, i + CHUNK_SIZE);
-      await this.db.insert(raffleNumbers).values(chunk).onConflictDoNothing();
-    }
-
-    // Add initial prizes if provided
-    if (dto.prizes && dto.prizes.length > 0) {
-      await this.db.insert(eventPrizes).values(
-        dto.prizes.map((p) => ({
-          eventId: created.id,
-          prizeIndex: p.prizeIndex,
-          label: p.label.trim(),
-        })),
+    const input = wrapInput(() => {
+      const coupleNames = requireText(
+        dto?.coupleNames,
+        LIMITS.maxCoupleNames,
+        'Nome dos noivos é obrigatório.',
       );
-    }
+      return {
+        coupleNames,
+        title: requireText(
+          dto.title || `Casamento ${coupleNames}`,
+          LIMITS.maxTitle,
+          'Título inválido.',
+        ),
+        eventDate: parseOptionalDate(dto.eventDate),
+        coverImageUrl: parseOptionalUrl(dto.coverImageUrl),
+        welcomeMessage: parseOptionalText(
+          dto.welcomeMessage,
+          LIMITS.maxWelcome,
+        ),
+        themeId: dto.themeId ? parseThemeId(dto.themeId) : 'champagne-navy',
+        totalNumbers: parseTotalNumbers(dto.totalNumbers),
+        ticketPriceCents: dto.ticketPriceCents
+          ? parsePriceCents(dto.ticketPriceCents)
+          : 2000,
+        // Sem PIN informado, gera um aleatório em vez do antigo "1234".
+        padrinhoPin: dto.padrinhoPin
+          ? parsePin(dto.padrinhoPin)
+          : generatePadrinhoPin(),
+        pixKey: parsePixKey(dto.pixKey),
+        pixKeyType: parsePixKeyType(dto.pixKeyType),
+        prizes: dto.prizes ? parsePrizes(dto.prizes) : [],
+      };
+    });
 
-    return created;
+    let baseSlug = dto.slug?.trim()
+      ? slugify(dto.slug).slice(0, 60)
+      : slugify(input.coupleNames).slice(0, 60);
+    if (!baseSlug) baseSlug = `casamento-${Date.now().toString(36)}`;
+
+    // O slug é único no banco. Se dois casais com o mesmo nome se cadastram
+    // ao mesmo tempo, o segundo recebe sufixo em vez de erro 500.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const slug =
+        attempt === 0
+          ? baseSlug
+          : `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
+      try {
+        return await this.db.transaction(async (tx) => {
+          const [created] = await tx
+            .insert(events)
+            .values({
+              userId,
+              slug,
+              title: input.title,
+              coupleNames: input.coupleNames,
+              eventDate: input.eventDate,
+              coverImageUrl: input.coverImageUrl,
+              welcomeMessage: input.welcomeMessage,
+              themeId: input.themeId,
+              totalNumbers: input.totalNumbers,
+              ticketPriceCents: input.ticketPriceCents,
+              padrinhoPin: input.padrinhoPin,
+              pixKey: input.pixKey,
+              pixKeyType: input.pixKeyType,
+              salesStatus: 'open',
+            })
+            .returning();
+
+          const numbers = Array.from(
+            { length: input.totalNumbers },
+            (_, i) => ({
+              eventId: created.id,
+              id: i + 1,
+              status: 'disponivel' as const,
+            }),
+          );
+          const CHUNK_SIZE = 1000;
+          for (let i = 0; i < numbers.length; i += CHUNK_SIZE) {
+            await tx
+              .insert(raffleNumbers)
+              .values(numbers.slice(i, i + CHUNK_SIZE));
+          }
+
+          if (input.prizes.length > 0) {
+            await tx
+              .insert(eventPrizes)
+              .values(input.prizes.map((p) => ({ eventId: created.id, ...p })));
+          }
+
+          return created;
+        });
+      } catch (err) {
+        if (findPgErrorCode(err) === '23505' && attempt < 4) continue;
+        throw err;
+      }
+    }
+    throw new HttpException(
+      'Não foi possível gerar um endereço único.',
+      HttpStatus.CONFLICT,
+    );
   }
 
   async getPublicBySlug(slug: string) {
@@ -165,7 +238,28 @@ export class EventsService {
     return { ...event, prizes };
   }
 
-  async verifyPadrinhoPin(slug: string, pin: string) {
+  /**
+   * Confere o PIN do padrinho com proteção contra força bruta: depois de
+   * algumas falhas do mesmo IP (ou muitas no mesmo casamento) bloqueia por
+   * alguns minutos com 429.
+   */
+  async verifyPadrinhoPin(slug: string, pin: unknown, clientIp = 'unknown') {
+    const ipKey = `${slug}|${clientIp}`;
+    const waitMs = Math.max(
+      this.pinByIp.retryAfterMs(ipKey),
+      this.pinByEvent.retryAfterMs(slug),
+    );
+    if (waitMs > 0) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.TOO_MANY_REQUESTS,
+          message: `Muitas tentativas de PIN. Tente de novo em ${Math.ceil(waitMs / 60_000)} min.`,
+          retryAfterSeconds: Math.ceil(waitMs / 1000),
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
     const [event] = await this.db
       .select({
         id: events.id,
@@ -181,12 +275,21 @@ export class EventsService {
       throw new NotFoundException('Casamento não encontrado.');
     }
 
-    if (event.padrinhoPin !== pin.trim()) {
+    const provided =
+      typeof pin === 'string'
+        ? pin.trim()
+        : typeof pin === 'number'
+          ? String(pin)
+          : '';
+    if (!provided || !pinsMatch(provided, event.padrinhoPin)) {
+      this.pinByIp.recordFailure(ipKey);
+      this.pinByEvent.recordFailure(slug);
       throw new ForbiddenException('PIN do padrinho incorreto.');
     }
 
+    this.pinByIp.reset(ipKey);
     return {
-      ok: true,
+      ok: true as const,
       eventId: event.id,
       slug: event.slug,
       title: event.title,
@@ -221,82 +324,118 @@ export class EventsService {
     return { ...event, prizes };
   }
 
-  async update(userId: number, eventId: number, dto: UpdateEventDto) {
-    const [existing] = await this.db
-      .select()
+  async assertOwner(userId: number, eventId: number): Promise<void> {
+    const [row] = await this.db
+      .select({ id: events.id })
       .from(events)
       .where(and(eq(events.id, eventId), eq(events.userId, userId)))
       .limit(1);
-
-    if (!existing) {
-      throw new NotFoundException('Evento não encontrado.');
+    if (!row) {
+      throw new NotFoundException('Evento não encontrado ou acesso negado.');
     }
-
-    const [updated] = await this.db
-      .update(events)
-      .set({
-        title: dto.title?.trim() || existing.title,
-        coupleNames: dto.coupleNames?.trim() || existing.coupleNames,
-        eventDate: dto.eventDate ? new Date(dto.eventDate) : existing.eventDate,
-        coverImageUrl: dto.coverImageUrl !== undefined ? dto.coverImageUrl : existing.coverImageUrl,
-        welcomeMessage: dto.welcomeMessage !== undefined ? dto.welcomeMessage : existing.welcomeMessage,
-        themeId: dto.themeId || existing.themeId,
-        ticketPriceCents: dto.ticketPriceCents ? Math.max(100, dto.ticketPriceCents) : existing.ticketPriceCents,
-        padrinhoPin: dto.padrinhoPin?.trim() || existing.padrinhoPin,
-        pixKey: dto.pixKey !== undefined ? dto.pixKey?.trim() : existing.pixKey,
-        pixKeyType: dto.pixKeyType || existing.pixKeyType,
-        updatedAt: new Date(),
-      })
-      .where(eq(events.id, eventId))
-      .returning();
-
-    if (dto.prizes) {
-      await this.db.delete(eventPrizes).where(eq(eventPrizes.eventId, eventId));
-      if (dto.prizes.length > 0) {
-        await this.db.insert(eventPrizes).values(
-          dto.prizes.map((p) => ({
-            eventId,
-            prizeIndex: p.prizeIndex,
-            label: p.label.trim(),
-          })),
-        );
-      }
-    }
-
-    return updated;
   }
 
-  async setSalesStatus(userId: number, eventId: number, status: 'open' | 'closed') {
-    const [existing] = await this.db
-      .select()
-      .from(events)
-      .where(and(eq(events.id, eventId), eq(events.userId, userId)))
-      .limit(1);
+  async update(userId: number, eventId: number, dto: UpdateEventDto) {
+    const patch = wrapInput(() => {
+      const d = dto ?? {};
+      const out: Partial<typeof events.$inferInsert> = {};
+      if (d.title !== undefined)
+        out.title = requireText(d.title, LIMITS.maxTitle, 'Título inválido.');
+      if (d.coupleNames !== undefined)
+        out.coupleNames = requireText(
+          d.coupleNames,
+          LIMITS.maxCoupleNames,
+          'Nome dos noivos é obrigatório.',
+        );
+      if (d.eventDate !== undefined)
+        out.eventDate = parseOptionalDate(d.eventDate);
+      if (d.coverImageUrl !== undefined)
+        out.coverImageUrl = parseOptionalUrl(d.coverImageUrl);
+      if (d.welcomeMessage !== undefined)
+        out.welcomeMessage = parseOptionalText(
+          d.welcomeMessage,
+          LIMITS.maxWelcome,
+        );
+      if (d.themeId !== undefined && d.themeId !== '')
+        out.themeId = parseThemeId(d.themeId);
+      if (d.ticketPriceCents !== undefined && d.ticketPriceCents !== null)
+        out.ticketPriceCents = parsePriceCents(d.ticketPriceCents);
+      if (d.padrinhoPin !== undefined && d.padrinhoPin !== '')
+        out.padrinhoPin = parsePin(d.padrinhoPin);
+      if (d.pixKey !== undefined) out.pixKey = parsePixKey(d.pixKey);
+      if (
+        d.pixKeyType !== undefined &&
+        d.pixKeyType !== null &&
+        d.pixKeyType !== ''
+      )
+        out.pixKeyType = parsePixKeyType(d.pixKeyType);
+      const prizes = d.prizes !== undefined ? parsePrizes(d.prizes) : undefined;
+      return { fields: out, prizes };
+    });
 
-    if (!existing) {
-      throw new NotFoundException('Evento não encontrado.');
+    return this.db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(events)
+        .set({ ...patch.fields, updatedAt: new Date() })
+        .where(and(eq(events.id, eventId), eq(events.userId, userId)))
+        .returning();
+
+      if (!updated) {
+        throw new NotFoundException('Evento não encontrado.');
+      }
+
+      if (patch.prizes) {
+        await tx.delete(eventPrizes).where(eq(eventPrizes.eventId, eventId));
+        if (patch.prizes.length > 0) {
+          await tx
+            .insert(eventPrizes)
+            .values(patch.prizes.map((p) => ({ eventId, ...p })));
+        }
+      }
+
+      return updated;
+    });
+  }
+
+  /** Abre/fecha vendas de um casamento do casal logado. */
+  async setSalesStatus(userId: number, eventId: number, status: unknown) {
+    await this.assertOwner(userId, eventId);
+    return this.setSalesStatusForEvent(eventId, status);
+  }
+
+  /**
+   * Abre/fecha vendas sem checar dono (uso administrativo). Ao fechar, as
+   * reservas pendentes são canceladas e os números voltam para a cartela, tudo
+   * na mesma transação. O UPDATE na linha do evento espera as reservas em
+   * andamento (que seguram FOR SHARE) terminarem, então nenhuma reserva
+   * "escapa" do fechamento.
+   */
+  async setSalesStatusForEvent(eventId: number, status: unknown) {
+    if (status !== 'open' && status !== 'closed') {
+      throw new BadRequestException("status deve ser 'open' ou 'closed'");
     }
 
-    const [updated] = await this.db
-      .update(events)
-      .set({ salesStatus: status, updatedAt: new Date() })
-      .where(eq(events.id, eventId))
-      .returning();
+    const result = await this.db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(events)
+        .set({ salesStatus: status, updatedAt: new Date() })
+        .where(eq(events.id, eventId))
+        .returning({ salesStatus: events.salesStatus });
 
-    if (status === 'closed') {
-      // Cancel open reservations for this event
-      const pendingOrders = await this.db
-        .select()
-        .from(orders)
-        .where(and(eq(orders.eventId, eventId), eq(orders.status, 'pending')));
+      if (!updated) {
+        throw new NotFoundException('Evento não encontrado.');
+      }
 
-      for (const order of pendingOrders) {
-        await this.db.transaction(async (tx) => {
-          await tx
-            .update(orders)
-            .set({ status: 'cancelled' })
-            .where(eq(orders.id, order.id));
+      let cancelledIds: number[] = [];
+      if (status === 'closed') {
+        const cancelled = await tx
+          .update(orders)
+          .set({ status: 'cancelled', statusReason: 'sales_closed' })
+          .where(and(eq(orders.eventId, eventId), eq(orders.status, 'pending')))
+          .returning({ id: orders.id });
+        cancelledIds = cancelled.map((c) => c.id);
 
+        if (cancelledIds.length > 0) {
           await tx
             .update(raffleNumbers)
             .set({
@@ -308,16 +447,26 @@ export class EventsService {
             .where(
               and(
                 eq(raffleNumbers.eventId, eventId),
-                inArray(raffleNumbers.id, order.numberIds),
+                inArray(raffleNumbers.orderId, cancelledIds),
                 eq(raffleNumbers.status, 'reservado'),
               ),
             );
-        });
+        }
       }
+      return { salesStatus: updated.salesStatus, cancelledIds };
+    });
+
+    this.bus.emit('sales.updated', {
+      salesStatus: result.salesStatus,
+      eventId,
+    });
+    if (result.cancelledIds.length > 0) {
+      this.bus.emit('order.released', {
+        eventId,
+        orderIds: result.cancelledIds,
+      });
     }
 
-    this.bus.emit('sales.updated', { salesStatus: status, eventId });
-
-    return { salesStatus: updated.salesStatus };
+    return { salesStatus: result.salesStatus };
   }
 }

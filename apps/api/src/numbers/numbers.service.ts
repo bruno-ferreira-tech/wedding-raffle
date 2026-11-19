@@ -2,10 +2,20 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  OnModuleDestroy,
+  OnModuleInit,
 } from '@nestjs/common';
 import { and, asc, eq, inArray } from 'drizzle-orm';
+import { CoalescingCache } from '../common/coalescing-cache';
+import { serialize, type Serialized } from '../common/serialized';
+import { EventResolver, type EventRef } from '../common/event-resolver.service';
 import { DB, type Db } from '../db/db.module';
-import { events, raffleNumbers } from '../db/schema';
+import { raffleNumbers } from '../db/schema';
+import {
+  EVENT_BUS,
+  REALTIME_EVENT_NAMES,
+  type EventBus,
+} from '../realtime/bus';
 import { parseCheckIds } from './parse-check-ids';
 
 export type NumberCheckResult = {
@@ -18,46 +28,63 @@ export type NumberBoardCell = {
   status: 'disponivel' | 'reservado' | 'pago';
 };
 
+/** Cartela vale 1s; qualquer venda do casamento invalida na hora. */
+const BOARD_TTL_MS = 1_000;
+
 @Injectable()
-export class NumbersService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+export class NumbersService implements OnModuleInit, OnModuleDestroy {
+  private readonly boardCache = new CoalescingCache<
+    Serialized<NumberBoardCell[]>
+  >(BOARD_TTL_MS);
+  private unsubscribers: Array<() => void> = [];
 
-  async resolveEventId(slugOrId?: string | number): Promise<number> {
-    if (!slugOrId) return 1;
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(EVENT_BUS) private readonly bus: EventBus,
+    private readonly resolver: EventResolver,
+  ) {}
 
-    if (typeof slugOrId === 'number' || /^\d+$/.test(String(slugOrId))) {
-      return Number(slugOrId);
-    }
-
-    const [event] = await this.db
-      .select({ id: events.id })
-      .from(events)
-      .where(eq(events.slug, String(slugOrId)))
-      .limit(1);
-
-    return event?.id ?? 1;
+  onModuleInit(): void {
+    this.unsubscribers = REALTIME_EVENT_NAMES.map((name) =>
+      this.bus.on(name, (payload) =>
+        this.boardCache.invalidate(String(payload.eventId)),
+      ),
+    );
   }
 
-  async board(slugOrId?: string | number): Promise<NumberBoardCell[]> {
-    const eventId = await this.resolveEventId(slugOrId);
-    const rows = await this.db
-      .select({
-        id: raffleNumbers.id,
-        status: raffleNumbers.status,
-      })
-      .from(raffleNumbers)
-      .where(eq(raffleNumbers.eventId, eventId))
-      .orderBy(asc(raffleNumbers.id));
+  onModuleDestroy(): void {
+    for (const off of this.unsubscribers) off();
+  }
 
-    return rows.map((r) => ({
-      id: r.id,
-      status: r.status,
-    }));
+  async resolveEventId(slugOrId?: EventRef): Promise<number> {
+    return this.resolver.resolveId(slugOrId);
+  }
+
+  async board(slugOrId?: EventRef): Promise<NumberBoardCell[]> {
+    return (await this.boardSerialized(slugOrId)).value;
+  }
+
+  /** Cartela já em JSON + gzip + ETag, pronta para o controller enviar. */
+  async boardSerialized(
+    slugOrId?: EventRef,
+  ): Promise<Serialized<NumberBoardCell[]>> {
+    const eventId = await this.resolver.resolveId(slugOrId);
+    return this.boardCache.get(String(eventId), async () => {
+      const rows = await this.db
+        .select({
+          id: raffleNumbers.id,
+          status: raffleNumbers.status,
+        })
+        .from(raffleNumbers)
+        .where(eq(raffleNumbers.eventId, eventId))
+        .orderBy(asc(raffleNumbers.id));
+      return serialize(rows);
+    });
   }
 
   async check(
     idsQuery: string | undefined,
-    slugOrId?: string | number,
+    slugOrId?: EventRef,
   ): Promise<NumberCheckResult[]> {
     let ids: number[];
     try {
@@ -68,7 +95,7 @@ export class NumbersService {
       );
     }
 
-    const eventId = await this.resolveEventId(slugOrId);
+    const eventId = await this.resolver.resolveId(slugOrId);
     const rows = await this.db
       .select({
         id: raffleNumbers.id,

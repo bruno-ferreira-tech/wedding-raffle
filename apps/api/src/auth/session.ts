@@ -3,6 +3,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 export type SessionRole = 'padrinho' | 'admin';
 
 export const SESSION_COOKIE_NAME = 'wr_session';
+/** Sessões de padrinho/admin legadas valem 24h. */
+export const ROLE_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 function requireSessionSecret(): string {
   const secret = process.env.SESSION_SECRET;
@@ -25,37 +27,50 @@ function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(aBuf, bBuf);
 }
 
-export function createSessionCookie(role: SessionRole): string {
+/** Formato: role.expiraEm.assinatura. Antes não expirava nunca. */
+export function createSessionCookie(
+  role: SessionRole,
+  now: number = Date.now(),
+): string {
   const secret = requireSessionSecret();
-  return `${role}.${sign(role, secret)}`;
+  const value = `${role}.${now + ROLE_SESSION_TTL_MS}`;
+  return `${value}.${sign(value, secret)}`;
 }
 
-export function verifySessionCookie(cookie: string | undefined): SessionRole | null {
-  if (!cookie) {
-    return null;
-  }
-
+export function verifySessionCookie(
+  cookie: string | undefined,
+  now: number = Date.now(),
+): SessionRole | null {
   const secret = requireSessionSecret();
-  const separator = cookie.indexOf('.');
-  if (separator <= 0) {
+  if (!cookie || cookie.length > 512) {
     return null;
   }
 
-  const role = cookie.slice(0, separator);
-  const signature = cookie.slice(separator + 1);
+  const parts = cookie.split('.');
+  if (parts.length !== 3) {
+    return null;
+  }
+  const [role, expRaw, signature] = parts;
   if (role !== 'padrinho' && role !== 'admin') {
     return null;
   }
 
-  const expected = sign(role, secret);
+  const expected = sign(`${role}.${expRaw}`, secret);
   if (!safeEqual(signature, expected)) {
+    return null;
+  }
+
+  const exp = Number(expRaw);
+  if (!Number.isFinite(exp) || exp <= now) {
     return null;
   }
 
   return role;
 }
 
-export function sessionCookieOptions(): {
+export function sessionCookieOptions(
+  maxAge: number = 7 * 24 * 60 * 60 * 1000,
+): {
   httpOnly: true;
   sameSite: 'lax' | 'none' | 'strict';
   secure: boolean;
@@ -70,8 +85,12 @@ export function sessionCookieOptions(): {
   return {
     httpOnly: true,
     sameSite: sameSiteEnv,
-    secure: forceSecure || (isProd && sameSiteEnv === 'none'),
+    // SameSite=None exige Secure; em produção o padrão é Secure.
+    secure:
+      forceSecure ||
+      sameSiteEnv === 'none' ||
+      (isProd && process.env.COOKIE_SECURE !== 'false'),
     path: '/',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    maxAge,
   };
 }

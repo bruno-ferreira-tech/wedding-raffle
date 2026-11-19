@@ -15,6 +15,20 @@
       "when": 1789438595042,
       "tag": "0001_serious_jocasta",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794970191685,
+      "tag": "0002_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795052975950,
+      "tag": "0003_order_public_token",
+      "breakpoints": true
     }
   ]
 }

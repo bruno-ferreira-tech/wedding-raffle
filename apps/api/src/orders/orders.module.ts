@@ -1,15 +1,14 @@
 import { Module } from '@nestjs/common';
-import { DbModule } from '../db/db.module';
 import { PaymentsModule } from '../payments/payments.module';
-import { RealtimeModule } from '../realtime/realtime.module';
+import { OrdersMaintenance } from './orders-maintenance.service';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 import { WebhooksController } from './webhooks.controller';
 
 @Module({
-  imports: [DbModule, PaymentsModule, RealtimeModule],
+  imports: [PaymentsModule],
   controllers: [OrdersController, WebhooksController],
-  providers: [OrdersService],
+  providers: [OrdersService, OrdersMaintenance],
   exports: [OrdersService],
 })
 export class OrdersModule {}

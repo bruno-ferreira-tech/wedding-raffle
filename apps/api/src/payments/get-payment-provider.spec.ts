@@ -57,9 +57,18 @@ describe('getPaymentProvider', () => {
     expect(() => getPaymentProvider()).toThrow(/STRIPE_SECRET_KEY/);
   });
 
-  it('throws when mercadopago is selected without MERCADOPAGO_ACCESS_TOKEN', () => {
+  it('throws when mercadopago is selected without access token', () => {
     process.env.PAYMENT_PROVIDER = 'mercadopago';
     delete process.env.MERCADOPAGO_ACCESS_TOKEN;
-    expect(() => getPaymentProvider()).toThrow(/MERCADOPAGO_ACCESS_TOKEN/);
+    delete process.env.MERCADO_PAGO_ACCESS_TOKEN;
+    expect(() => getPaymentProvider()).toThrow(/MERCADO_PAGO_ACCESS_TOKEN/);
+  });
+
+  it('aceita MERCADO_PAGO_ACCESS_TOKEN, o nome usado no .env.example', () => {
+    process.env.PAYMENT_PROVIDER = 'mercadopago';
+    delete process.env.MERCADOPAGO_ACCESS_TOKEN;
+    process.env.MERCADO_PAGO_ACCESS_TOKEN = 'mp_test_y';
+    expect(getPaymentProvider()).toBeInstanceOf(MercadoPagoPixPaymentProvider);
+    delete process.env.MERCADO_PAGO_ACCESS_TOKEN;
   });
 });

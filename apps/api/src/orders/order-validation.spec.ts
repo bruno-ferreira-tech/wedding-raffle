@@ -5,9 +5,9 @@ import {
 } from './order-validation';
 
 describe('parseCreateOrderInput', () => {
-  it('accepts a trimmed name and unique ids in 1..2000', () => {
+  it('accepts a trimmed name and unique ids, returned sorted', () => {
     expect(
-      parseCreateOrderInput({ buyerName: '  Ana  ', numberIds: [1, 42, 2000] }),
+      parseCreateOrderInput({ buyerName: '  Ana  ', numberIds: [2000, 1, 42] }),
     ).toEqual({ buyerName: 'Ana', numberIds: [1, 42, 2000] });
   });
 
@@ -37,11 +37,47 @@ describe('parseCreateOrderInput', () => {
       parseCreateOrderInput({ buyerName: 'Ana', numberIds: [0] }),
     ).toThrow(/inválid/i);
     expect(() =>
-      parseCreateOrderInput({ buyerName: 'Ana', numberIds: [2001] }),
+      parseCreateOrderInput({ buyerName: 'Ana', numberIds: [5001] }),
     ).toThrow(/inválid/i);
     expect(() =>
       parseCreateOrderInput({ buyerName: 'Ana', numberIds: [1, 1] }),
     ).toThrow(/duplicad/i);
+  });
+});
+
+describe('limites por casamento', () => {
+  it('respeita o tamanho da cartela do evento', () => {
+    expect(() =>
+      parseCreateOrderInput(
+        { buyerName: 'Ana', numberIds: [301] },
+        { maxNumberId: 300 },
+      ),
+    ).toThrow(/inválid/i);
+    expect(
+      parseCreateOrderInput(
+        { buyerName: 'Ana', numberIds: [300] },
+        { maxNumberId: 300 },
+      ).numberIds,
+    ).toEqual([300]);
+  });
+
+  it('limita a quantidade de números por pedido', () => {
+    const ids = Array.from({ length: 11 }, (_, i) => i + 1);
+    expect(() =>
+      parseCreateOrderInput(
+        { buyerName: 'Ana', numberIds: ids },
+        { maxCount: 10 },
+      ),
+    ).toThrow(/Máximo de 10/);
+  });
+
+  it('limpa caracteres de controle e corta nomes enormes', () => {
+    const out = parseCreateOrderInput({
+      buyerName: 'Ana\u0000\n  Maria' + 'x'.repeat(500),
+      numberIds: [1],
+    });
+    expect(out.buyerName.startsWith('Ana Maria')).toBe(true);
+    expect(out.buyerName.length).toBe(80);
   });
 });
 

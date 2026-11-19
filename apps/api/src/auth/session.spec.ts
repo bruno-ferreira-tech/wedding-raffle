@@ -47,3 +47,21 @@ describe('session', () => {
     expect(() => verifySessionCookie('padrinho.abc')).toThrow(/SESSION_SECRET/);
   });
 });
+
+describe('session expiração', () => {
+  beforeEach(() => {
+    process.env.SESSION_SECRET = 'test-session-secret';
+  });
+
+  it('rejeita cookie vencido', () => {
+    const cookie = createSessionCookie(
+      'admin',
+      Date.now() - 2 * 24 * 60 * 60 * 1000,
+    );
+    expect(verifySessionCookie(cookie)).toBeNull();
+  });
+
+  it('rejeita o formato antigo sem validade', () => {
+    expect(verifySessionCookie('admin.abc')).toBeNull();
+  });
+});

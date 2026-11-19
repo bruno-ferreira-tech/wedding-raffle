@@ -1,4 +1,7 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { EventResolver } from '../common/event-resolver.service';
+import { sendSerialized } from '../common/serialized';
 import { NumbersService } from './numbers.service';
 
 @Controller('numbers')
@@ -6,11 +9,16 @@ export class NumbersController {
   constructor(private readonly numbers: NumbersService) {}
 
   @Get('board')
-  board(
+  async board(
+    @Req() req: Request,
+    @Res() res: Response,
     @Query('slug') slug?: string,
     @Query('eventId') eventId?: string,
-  ) {
-    return this.numbers.board(slug || eventId);
+  ): Promise<void> {
+    const payload = await this.numbers.boardSerialized(
+      EventResolver.pick(slug, eventId),
+    );
+    sendSerialized(req, res, payload);
   }
 
   @Get('check')
@@ -19,6 +27,6 @@ export class NumbersController {
     @Query('slug') slug?: string,
     @Query('eventId') eventId?: string,
   ) {
-    return this.numbers.check(ids, slug || eventId);
+    return this.numbers.check(ids, EventResolver.pick(slug, eventId));
   }
 }
