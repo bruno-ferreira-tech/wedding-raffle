@@ -1,0 +1,142 @@
+/* "A festa" no painel: formulário e a prévia do telão fixa ao lado. */
+
+.grade {
+  display: grid;
+  grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(2rem, 5vw, 5rem);
+  width: 100%;
+  max-width: var(--cg-largura);
+  margin: 0 auto;
+  padding: var(--cg-espaco-4) var(--cg-margem) var(--cg-espaco-16);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-8);
+}
+
+.bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-4);
+  margin: 0;
+  padding: var(--cg-espaco-6) 0 0;
+  border: 0;
+  border-top: 1px solid var(--cg-linha);
+}
+
+.bloco legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--cg-espaco-2);
+}
+
+.texto {
+  height: auto;
+  padding-block: 12px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.outro {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-espaco-3);
+  margin-top: var(--cg-espaco-1);
+}
+
+.outro input {
+  width: 8rem;
+  height: 44px;
+}
+
+.curto {
+  max-width: 10rem;
+}
+
+.premios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.premios li {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--cg-espaco-3);
+}
+
+.premioNumero {
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+.salvar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-2);
+  padding: var(--cg-espaco-4) 0;
+  background: linear-gradient(0deg, var(--cg-noite) 75%, transparent);
+}
+
+.salvo {
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-ouro-claro);
+}
+
+.exemplo {
+  margin-bottom: var(--cg-espaco-4);
+  padding: var(--cg-espaco-2) var(--cg-espaco-3);
+  border: 1px dashed rgb(231 205 140 / 0.4);
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  text-align: center;
+  color: var(--cg-ouro-claro);
+}
+
+.previa {
+  position: sticky;
+  top: var(--cg-espaco-6);
+  padding: var(--cg-espaco-8);
+  border: 1px solid rgb(246 248 251 / 0.08);
+  border-radius: 24px;
+  background: linear-gradient(160deg, var(--cg-seda), #121f44);
+}
+
+@media (max-width: 63.99rem) {
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .previa {
+    position: static;
+    order: -1;
+    padding: var(--cg-espaco-4);
+  }
+}
+
+@media (max-width: 40rem) {
+  .grade {
+    padding-bottom: 6rem;
+  }
+
+  .salvar {
+    bottom: 4rem;
+  }
+
+  .premios li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .premioNumero {
+    grid-column: 1 / -1;
+  }
+}
