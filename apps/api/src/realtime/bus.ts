@@ -3,7 +3,10 @@ export type RealtimeEventName =
   | 'order.released'
   | 'sale.completed'
   | 'sales.updated'
-  | 'draw.winner';
+  | 'draw.winner'
+  | 'challenge.submitted'
+  | 'challenge.approved'
+  | 'challenge.removed';
 
 /** Todo evento carrega eventId: é ele que isola um casamento do outro. */
 export type RealtimePayloadByEvent = {
@@ -18,6 +21,12 @@ export type RealtimePayloadByEvent = {
     buyerName: string;
     eventId: number;
   };
+  /** Foto nova na fila do padrinho; pending é o tamanho da fila. */
+  'challenge.submitted': { pending: number; eventId: number };
+  /** Foto aprovada: o telão busca o mural e mostra. */
+  'challenge.approved': { photoId: number; eventId: number };
+  /** Foto tirada do telão pelo padrinho. */
+  'challenge.removed': { photoId: number; eventId: number };
 };
 
 export const REALTIME_EVENT_NAMES: RealtimeEventName[] = [
@@ -26,6 +35,9 @@ export const REALTIME_EVENT_NAMES: RealtimeEventName[] = [
   'sale.completed',
   'sales.updated',
   'draw.winner',
+  'challenge.submitted',
+  'challenge.approved',
+  'challenge.removed',
 ];
 
 type Handler<E extends RealtimeEventName> = (

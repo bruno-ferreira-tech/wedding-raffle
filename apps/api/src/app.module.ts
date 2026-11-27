@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { AdminModule } from './admin/admin.module';
 import { AppController } from './app.controller';
 import { AuthModule } from './auth/auth.module';
+import { ChallengesModule } from './challenges/challenges.module';
 import { CommonModule } from './common/common.module';
 import { DbModule } from './db/db.module';
 import { EventsModule } from './events/events.module';
@@ -44,6 +45,7 @@ import { StateModule } from './state/state.module';
     AdminModule,
     StateModule,
     PayoutsModule,
+    ChallengesModule,
   ],
   controllers: [AppController, HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

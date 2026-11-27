@@ -42,3 +42,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# fotos dos desafios (dados de convidados, nunca no git)
+**/uploads/

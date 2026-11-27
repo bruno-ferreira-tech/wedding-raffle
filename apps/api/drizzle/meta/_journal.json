@@ -29,6 +29,20 @@
       "when": 1795052975950,
       "tag": "0003_order_public_token",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795398470923,
+      "tag": "0004_desafios",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795746115232,
+      "tag": "0005_moderacao",
+      "breakpoints": true
     }
   ]
 }

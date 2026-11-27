@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { and, count, eq, inArray, lt, notInArray, sql } from 'drizzle-orm';
+import { normalizeBonusCode } from '../challenges/challenge-rules';
+import { ChallengesService } from '../challenges/challenges.service';
 import { EventResolver, type EventRef } from '../common/event-resolver.service';
 import {
   maxNumbersPerOrder,
@@ -17,7 +19,13 @@ import {
   reservationMinutes,
 } from '../config/env';
 import { DB, type Db, type Tx } from '../db/db.module';
-import { drawResults, events, orders, raffleNumbers } from '../db/schema';
+import {
+  bonusCredits,
+  drawResults,
+  events,
+  orders,
+  raffleNumbers,
+} from '../db/schema';
 import { totalCents } from '../domain/money';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payments/types';
 import { EVENT_BUS, type EventBus } from '../realtime/bus';
@@ -39,6 +47,8 @@ export type OrderResponse = {
   expiresAt: string | null;
   paidAt: string | null;
   createdAt: string;
+  /** O pedido levou 1 pedaço bônus de um desafio, sem cobrar. */
+  bonus: boolean;
   /**
    * Segredo para acompanhar o pedido (GET /orders/:id?token=...). Só aparece
    * na resposta de criação ou para quem já apresentou o token.
@@ -86,6 +96,7 @@ export class OrdersService {
     @Inject(PAYMENT_PROVIDER) private readonly payments: PaymentProvider,
     @Inject(EVENT_BUS) private readonly bus: EventBus,
     private readonly resolver: EventResolver,
+    private readonly challenges: ChallengesService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -99,8 +110,11 @@ export class OrdersService {
     );
     const event = await this.loadSalesInfo(eventId);
     const input = this.parseInput(body, event.totalNumbers);
+    const bonusCode = await this.parseBonusCode(body, eventId, input.numberIds);
 
-    const amount = totalCents(input.numberIds.length, event.ticketPriceCents);
+    // Com bônus, um dos pedaços sai de graça.
+    const paidCount = input.numberIds.length - (bonusCode ? 1 : 0);
+    const amount = totalCents(paidCount, event.ticketPriceCents);
     const feeCents = this.computeFee(amount);
     const now = new Date();
     const expiresAt = reservationExpiresAt(now, reservationMinutes());
@@ -108,6 +122,20 @@ export class OrdersService {
     const orderRow = await this.db.transaction(async (tx) => {
       await this.assertSalesOpen(tx, eventId);
       await this.releaseExpiredHolding(tx, eventId, input.numberIds, now);
+
+      let bonusCreditId: number | null = null;
+      if (bonusCode) {
+        const check = await this.challenges.findUsableBonus(
+          tx,
+          eventId,
+          bonusCode,
+          true,
+        );
+        if (!check.valid || !check.creditId) {
+          throw new ConflictException('Esse bônus já foi usado.');
+        }
+        bonusCreditId = check.creditId;
+      }
 
       const [created] = await tx
         .insert(orders)
@@ -121,10 +149,18 @@ export class OrdersService {
           numberIds: input.numberIds,
           expiresAt,
           publicToken: generateOrderToken(),
+          bonusCreditId,
         })
         .returning();
 
       await this.claimNumbers(tx, eventId, input, created.id, 'reservado', now);
+
+      if (bonusCreditId) {
+        await tx
+          .update(bonusCredits)
+          .set({ status: 'reservado', orderId: created.id })
+          .where(eq(bonusCredits.id, bonusCreditId));
+      }
       return created;
     });
 
@@ -487,6 +523,50 @@ export class OrdersService {
   // Internos
   // ---------------------------------------------------------------------------
 
+  /**
+   * Código de bônus opcional. Confere antes da transação para calcular o
+   * valor; a transação confere de novo com a linha travada.
+   */
+  private async parseBonusCode(
+    body: Record<string, unknown>,
+    eventId: number,
+    numberIds: number[],
+  ): Promise<string | null> {
+    if (
+      body.bonusCode === undefined ||
+      body.bonusCode === null ||
+      body.bonusCode === ''
+    ) {
+      return null;
+    }
+    const code = normalizeBonusCode(body.bonusCode);
+    if (!code) {
+      throw new BadRequestException('Código de bônus inválido.');
+    }
+    if (numberIds.length < 2) {
+      throw new BadRequestException(
+        'O bônus vale junto com uma compra: escolha pelo menos 2 pedaços.',
+      );
+    }
+    const check = await this.challenges.findUsableBonus(this.db, eventId, code);
+    if (!check.valid) {
+      throw new ConflictException('Esse bônus não existe ou já foi usado.');
+    }
+    return code;
+  }
+
+  private async markBonusUsed(
+    tx: Tx,
+    order: OrderRow,
+    at: Date,
+  ): Promise<void> {
+    if (!order.bonusCreditId) return;
+    await tx
+      .update(bonusCredits)
+      .set({ status: 'usado', orderId: order.id, usedAt: at })
+      .where(eq(bonusCredits.id, order.bonusCreditId));
+  }
+
   private parseInput(
     body: Record<string, unknown>,
     totalNumbers: number,
@@ -670,6 +750,7 @@ export class OrdersService {
         );
       }
 
+      await this.markBonusUsed(tx, row, paidAt);
       return row;
     });
 
@@ -738,6 +819,9 @@ export class OrdersService {
         if (claimed.length !== order.numberIds.length) {
           throw new LatePaymentNotRecoverable('late_payment_numbers_taken');
         }
+        // O dinheiro entrou com o desconto do bônus: o bônus fica usado mesmo
+        // que, no intervalo, outro pedido tenha reservado o mesmo código.
+        await this.markBonusUsed(tx, row, paidAt);
         return row;
       });
 
@@ -890,6 +974,7 @@ export class OrdersService {
       expiresAt: order.expiresAt ? order.expiresAt.toISOString() : null,
       paidAt: order.paidAt ? order.paidAt.toISOString() : null,
       createdAt: order.createdAt.toISOString(),
+      bonus: order.bonusCreditId !== null,
       ...(opts.includeToken && order.publicToken
         ? { publicToken: order.publicToken }
         : {}),

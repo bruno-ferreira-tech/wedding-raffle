@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   integer,
   pgEnum,
@@ -41,6 +42,18 @@ export const orderSourceEnum = pgEnum('order_source', [
 
 export const salesStatusEnum = pgEnum('sales_status', ['open', 'closed']);
 
+export const moderationModeEnum = pgEnum('moderation_mode', [
+  'padrinho',
+  'ia_padrinho',
+  'ia',
+]);
+export const aiDecisionEnum = pgEnum('ai_decision', ['aprovar', 'barrar']);
+export const aiChallengeEnum = pgEnum('ai_challenge', [
+  'cumpre',
+  'nao_cumpre',
+  'nao_da_para_saber',
+]);
+
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
   email: text('email').notNull().unique(),
@@ -70,6 +83,12 @@ export const events = pgTable(
     pixKeyType: text('pix_key_type'),
     pixKey: text('pix_key'),
     salesStatus: salesStatusEnum('sales_status').notNull().default('open'),
+    // Desafios: teto de pedaços bônus, em % do total de pedaços da gravata.
+    bonusCapPercent: integer('bonus_cap_percent').notNull().default(5),
+    // Quem decide as fotos dos desafios: padrinho, IA + padrinho, ou só IA.
+    moderationMode: moderationModeEnum('moderation_mode')
+      .notNull()
+      .default('ia_padrinho'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
@@ -153,6 +172,8 @@ export const orders = pgTable(
     // Segredo do pedido para o convidado acompanhar; o id é sequencial e
     // adivinhável, o token não.
     publicToken: text('public_token'),
+    // Pedaço bônus de um desafio: o pedido leva 1 número a mais sem cobrar.
+    bonusCreditId: integer('bonus_credit_id'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     paidAt: timestamp('paid_at'),
   },
@@ -200,4 +221,118 @@ export const drawResults = pgTable(
       table.numberId,
     ),
   ],
+);
+
+// ---------------------------------------------------------------------------
+// Desafios da festa (apps/web/guia/telas/desafios.md)
+// ---------------------------------------------------------------------------
+
+export const challengePhotoStatusEnum = pgEnum('challenge_photo_status', [
+  'pendente',
+  'aprovada',
+  'recusada',
+  // A IA barrou; o padrinho pode liberar.
+  'barrada',
+]);
+
+/**
+ * livre: pode ser usado; reservado: preso a um pedido pendente (volta a valer
+ * se o pedido não for pago); usado: o pedido foi pago.
+ */
+export const bonusStatusEnum = pgEnum('bonus_status', [
+  'livre',
+  'reservado',
+  'usado',
+]);
+
+export const challenges = pgTable(
+  'challenges',
+  {
+    id: serial('id').primaryKey(),
+    eventId: integer('event_id')
+      .references(() => events.id)
+      .notNull(),
+    text: text('text').notNull(),
+    active: boolean('active').notNull().default(true),
+    position: integer('position').notNull().default(0),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (table) => [index('challenges_event_idx').on(table.eventId)],
+);
+
+export const challengePhotos = pgTable(
+  'challenge_photos',
+  {
+    id: serial('id').primaryKey(),
+    eventId: integer('event_id')
+      .references(() => events.id)
+      .notNull(),
+    challengeId: integer('challenge_id')
+      .references(() => challenges.id)
+      .notNull(),
+    guestName: text('guest_name').notNull(),
+    // Identificador aleatório guardado no celular do convidado: 1 bônus por
+    // celular em cada desafio. Não é identidade forte, só freio.
+    deviceId: text('device_id').notNull(),
+    fileKey: text('file_key').notNull(),
+    contentType: text('content_type').notNull(),
+    status: challengePhotoStatusEnum('status').notNull().default('pendente'),
+    // Segredo do convidado para acompanhar a própria foto.
+    publicToken: text('public_token').notNull(),
+    // Segredo da URL da imagem (telão e padrinho).
+    viewToken: text('view_token').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    decidedAt: timestamp('decided_at'),
+    // Leitura da IA (null = ainda não leu ou não conseguiu ler).
+    aiDecision: aiDecisionEnum('ai_decision'),
+    aiReason: text('ai_reason'),
+    aiChallenge: aiChallengeEnum('ai_challenge'),
+    aiCheckedAt: timestamp('ai_checked_at'),
+  },
+  (table) => [
+    index('challenge_photos_event_status_idx').on(table.eventId, table.status),
+    uniqueIndex('challenge_photos_public_token_uq').on(table.publicToken),
+  ],
+);
+
+export const bonusCredits = pgTable(
+  'bonus_credits',
+  {
+    id: serial('id').primaryKey(),
+    eventId: integer('event_id')
+      .references(() => events.id)
+      .notNull(),
+    photoId: integer('photo_id')
+      .references(() => challengePhotos.id)
+      .notNull(),
+    code: text('code').notNull(),
+    status: bonusStatusEnum('status').notNull().default('livre'),
+    orderId: integer('order_id'),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    usedAt: timestamp('used_at'),
+  },
+  (table) => [
+    uniqueIndex('bonus_credits_photo_uq').on(table.photoId),
+    uniqueIndex('bonus_credits_event_code_uq').on(table.eventId, table.code),
+  ],
+);
+
+/**
+ * Quando o padrinho discorda da IA. Sem foto: só o motivo da IA e a decisão
+ * dele, para reescrever os critérios entre uma festa e outra.
+ */
+export const moderationFeedback = pgTable(
+  'moderation_feedback',
+  {
+    id: serial('id').primaryKey(),
+    eventId: integer('event_id')
+      .references(() => events.id)
+      .notNull(),
+    challengeText: text('challenge_text').notNull(),
+    aiDecision: aiDecisionEnum('ai_decision').notNull(),
+    aiReason: text('ai_reason'),
+    padrinhoDecision: text('padrinho_decision').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (table) => [index('moderation_feedback_event_idx').on(table.eventId)],
 );

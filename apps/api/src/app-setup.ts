@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
-import type { NextFunction, Request, Response } from 'express';
+import { json, type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { trustProxy } from './config/env';
@@ -61,6 +61,12 @@ export function configureApp(app: NestExpressApplication): void {
     next();
   });
 
+  // A foto do desafio chega em base64 (até 5 MB de imagem, ~6,7 MB em texto).
+  // Só essa rota tem o limite maior; as outras seguem em 100 kB.
+  app.use(
+    /^\/events\/by-slug\/[^/]+\/challenges\/photos$/,
+    json({ limit: '7mb' }),
+  );
   app.useBodyParser('json', { limit: '100kb' });
   app.useBodyParser('urlencoded', { limit: '100kb', extended: false });
   app.use(cookieParser());
