@@ -20,9 +20,9 @@ const hanken = Hanken_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Corta-Gravata · a rifa do casamento no PIX",
+  title: "Corta-Gravata · a gravata do noivo no PIX",
   description:
-    "Cada pedaço da gravata vira um número da rifa. Os convidados pagam no PIX, acompanham no telão e o dinheiro vai para a conta dos noivos.",
+    "Cada pedaço da gravata do noivo vira um número no sorteio. Os convidados pagam no PIX, acompanham no telão e o dinheiro vai para a conta dos noivos.",
 };
 
 export default function RootLayout({
