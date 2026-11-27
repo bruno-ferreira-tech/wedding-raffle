@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
 import {
   ApiError,
+  checkBonusCode,
   createOrder,
   fetchNumberBoard,
   fetchState,
@@ -18,6 +19,7 @@ import { formatBRL, formatRaffleNumber, totalCents } from '@/lib/money';
 import { parseRealtimeEvent } from '@/lib/sse';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
 import acesso from '../_acesso/acesso.module.css';
+import { guardarBonus, guardarNome, meusBonus, nomeGuardado, normalizarCodigo, totalComBonus } from './desafios';
 import estilo from './festa.module.css';
 import {
   ATALHOS_DE_QUANTIDADE,
@@ -69,6 +71,44 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState('');
   const [enviando, iniciar] = useTransition();
+  // Pedaço bônus ganho num desafio (guardado neste celular ou digitado)
+  const [bonus, setBonus] = useState<string | null>(null);
+  const [digitandoCodigo, setDigitandoCodigo] = useState(false);
+  const [codigo, setCodigo] = useState('');
+  const [respostaCodigo, setRespostaCodigo] = useState<string | null>(null);
+
+  useEffect(() => {
+    const guardado = nomeGuardado(slug);
+    if (guardado) setNome((n) => n || guardado);
+    // Confere os bônus deste celular: o primeiro que ainda vale entra na compra
+    let cancelado = false;
+    (async () => {
+      const validos: string[] = [];
+      for (const c of meusBonus(slug)) {
+        const r = await checkBonusCode(slug, c).catch(() => null);
+        if (r === null || r.valid) validos.push(c);
+      }
+      if (cancelado) return;
+      guardarBonus(slug, validos);
+      setBonus(validos[0] ?? null);
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [slug]);
+
+  async function usarCodigo() {
+    const c = normalizarCodigo(codigo);
+    if (!c) return setRespostaCodigo('O código tem 6 letras.');
+    const r = await checkBonusCode(slug, c).catch(() => null);
+    if (!r) return setRespostaCodigo('Sem conexão. Tentem de novo.');
+    if (!r.valid) return setRespostaCodigo('Esse código não vale mais.');
+    guardarBonus(slug, [c, ...meusBonus(slug)]);
+    setBonus(c);
+    setDigitandoCodigo(false);
+    setCodigo('');
+    setRespostaCodigo(null);
+  }
   const escolhidosRef = useRef<number[]>([]);
   useEffect(() => {
     escolhidosRef.current = escolhidos;
@@ -187,9 +227,17 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
     }
     iniciar(async () => {
       try {
-        const pedido = await createOrder({ buyerName: nome.trim(), numberIds: escolhidos, slug });
+        const usarBonus = bonus && escolhidos.length >= 2 ? bonus : undefined;
+        const pedido = await createOrder({ buyerName: nome.trim(), numberIds: escolhidos, slug, bonusCode: usarBonus });
+        guardarNome(slug, nome);
         router.push(`/e/${slug}/pedido/${pedido.id}`);
       } catch (err) {
+        if (bonus && err instanceof ApiError && err.status === 409 && /bônus/i.test(err.message)) {
+          guardarBonus(slug, meusBonus(slug).filter((c) => c !== bonus));
+          setBonus(null);
+          setErro('Esse bônus já foi usado. O total voltou ao preço normal; toquem em pagar de novo.');
+          return;
+        }
         setErro(err instanceof ApiError || err instanceof Error ? err.message : 'Não foi possível gerar o PIX agora.');
         void carregar().catch(() => undefined);
       }
@@ -249,6 +297,15 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
           </p>
         </section>
 
+        {!fechadas ? (
+          <Link href={`/e/${slug}/desafios`} className={estilo.cartaoDesafios}>
+            <span className={estilo.cartaoDesafiosTitulo}>Desafios da festa</span>
+            <span className={estilo.cartaoDesafiosTexto}>
+              Tirem uma foto, apareçam no telão e ganhem 1 pedaço bônus.
+            </span>
+          </Link>
+        ) : null}
+
         {semTempoReal && !falhaCarga ? (
           <button type="button" className={estilo.faixaAviso} onClick={tentar}>
             Sem conexão em tempo real. Toquem para atualizar a gravata.
@@ -287,7 +344,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
             <h2 id="escolha-titulo" className={estilo.secaoTitulo}>
               Escolham seus pedaços
             </h2>
-            <div className={acesso.segmentos} role="group" aria-label="Como escolher">
+            <div className={`${acesso.segmentos} ${estilo.modos}`} role="group" aria-label="Como escolher">
               {MODOS.map((m) => (
                 <button
                   key={m.id}
@@ -482,6 +539,36 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
                   }}
                 />
               </div>
+              {bonus ? (
+                <p className={estilo.bonusLinha}>
+                  {escolhidos.length >= 2
+                    ? `+1 pedaço bônus do desafio: 1 dos ${escolhidos.length} sai de graça.`
+                    : 'Vocês têm 1 pedaço bônus: com 2 pedaços ou mais, 1 sai de graça.'}
+                </p>
+              ) : digitandoCodigo ? (
+                <div className={estilo.codigoBonus}>
+                  <input
+                    className={acesso.entrada}
+                    aria-label="Código do pedaço bônus"
+                    placeholder="Código de 6 letras"
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    value={codigo}
+                    onChange={(e) => {
+                      setCodigo(e.target.value);
+                      setRespostaCodigo(null);
+                    }}
+                  />
+                  <button type="button" className={acesso.botao} onClick={() => void usarCodigo()}>
+                    Usar
+                  </button>
+                  {respostaCodigo ? <p className={acesso.dica}>{respostaCodigo}</p> : null}
+                </div>
+              ) : (
+                <button type="button" className={estilo.linkCodigo} onClick={() => setDigitandoCodigo(true)}>
+                  Tenho um código de pedaço bônus
+                </button>
+              )}
             </div>
           ) : null}
           {erro ? (
@@ -492,7 +579,10 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
           <div className={estilo.gavetaBarra}>
             <button type="button" className={estilo.resumo} onClick={() => setGavetaAberta((a) => !a)}>
               <strong>{plural(escolhidos.length)}</strong>
-              <span>{formatBRL(totalCents(escolhidos.length, valor))}</span>
+              <span>
+                {formatBRL(totalComBonus(escolhidos.length, valor, !!bonus).centavos)}
+                {bonus && escolhidos.length >= 2 ? ' · 1 bônus' : ''}
+              </span>
             </button>
             <button type="submit" className={`${acesso.botao} ${estilo.pagar}`} disabled={enviando}>
               {enviando ? 'Gerando o PIX…' : 'Pagar com PIX'}

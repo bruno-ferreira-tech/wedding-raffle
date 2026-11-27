@@ -598,3 +598,75 @@
     transition: none;
   }
 }
+
+/* Entrada dos desafios, logo abaixo da gravata */
+.cartaoDesafios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-1);
+  padding: var(--cg-espaco-4);
+  border: 1px dashed rgb(231 205 140 / 0.55);
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.cartaoDesafiosTitulo {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.375rem;
+  color: var(--cg-ouro-claro);
+}
+
+.cartaoDesafiosTitulo::after {
+  content: ' →';
+}
+
+.cartaoDesafiosTexto {
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+.cartaoDesafios:focus-visible,
+.linkCodigo:focus-visible {
+  outline: 2px solid var(--cg-ouro-claro);
+  outline-offset: 2px;
+}
+
+/* Pedaço bônus na gaveta */
+.bonusLinha {
+  font-size: var(--cg-texto-sm);
+  font-weight: 600;
+  color: var(--cg-ouro-claro);
+}
+
+.codigoBonus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--cg-espaco-2);
+}
+
+.codigoBonus p {
+  grid-column: 1 / -1;
+}
+
+.linkCodigo {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cg-tinta-suave);
+  font: inherit;
+  font-size: var(--cg-texto-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+
+/* Modos de escolher: no celular estreito o texto quebra em duas linhas em vez de cortar */
+.modos button {
+  padding: 4px 6px;
+  line-height: 1.15;
+  white-space: normal;
+  text-wrap: balance;
+}

@@ -178,7 +178,10 @@ export function PedidoConvidado({
                 <h1 id="pedido-titulo" ref={titulo} tabIndex={-1} className={estilo.titulo}>
                   Falta só o PIX.
                 </h1>
-                <p className={acesso.apoio}>Pagamento de {plural(n)}.</p>
+                <p className={acesso.apoio}>
+                  Pagamento de {plural(n)}
+                  {pedido.bonus ? ', com 1 de graça pelo bônus do desafio' : ''}.
+                </p>
                 <p className={estilo.valorGrande}>{formatBRL(pedido.totalCents)}</p>
 
                 <button type="button" className={acesso.botao} onClick={copiar} disabled={!pedido.pixCopyPaste}>

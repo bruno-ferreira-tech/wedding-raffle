@@ -177,6 +177,11 @@ export function Telao({ event }: TelaoProps = {}) {
           });
           void refreshState();
           break;
+        // Fotos dos desafios: esta tela antiga não mostra.
+        case 'challenge.submitted':
+        case 'challenge.approved':
+        case 'challenge.removed':
+          break;
         default: {
           const _exhaustive: never = event;
           return _exhaustive;

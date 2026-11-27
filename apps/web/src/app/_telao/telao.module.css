@@ -483,6 +483,118 @@
   color: var(--cg-ouro-claro);
 }
 
+/* Desafio cumprido: a foto grande à esquerda, quem mandou e o desafio à direita */
+.cenaFoto {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 4vw;
+  margin-top: 3vh;
+}
+
+.fotoMoldura {
+  display: grid;
+  place-items: center;
+  height: 74vh;
+  animation: fotoEntra 900ms var(--cg-saida);
+}
+
+.fotoImagem {
+  max-width: 100%;
+  max-height: 100%;
+  border: max(4px, 0.3vw) solid var(--cg-papel-claro);
+  border-radius: 6px;
+  box-shadow: 0 2vh 6vh rgb(0 0 0 / 0.45);
+  object-fit: contain;
+  transform: rotate(-1.2deg);
+}
+
+/* Só o deslocamento anima: se a animação não rodar, a foto continua na tela */
+@keyframes fotoEntra {
+  from {
+    transform: translateY(4vh) scale(0.97);
+  }
+}
+
+.fotoTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2vh;
+  animation: fotoEntra 900ms 120ms var(--cg-saida) backwards;
+}
+
+.fotoRotulo {
+  font-size: max(32px, 1.9vw);
+  font-weight: 500;
+  color: var(--cg-ouro-claro);
+}
+
+.fotoDesafio {
+  font-family: var(--cg-fonte-titulo);
+  font-size: max(48px, 3.3vw);
+  font-weight: 400;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.fotoNome {
+  font-size: max(40px, 2.9vw);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fotoConvite {
+  display: flex;
+  align-items: center;
+  gap: 1.4vw;
+  margin-top: 3vh;
+  font-size: max(28px, 1.5vw);
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.8);
+}
+
+.fotoConvite .url {
+  display: block;
+  margin-top: 0.6vh;
+  font-size: max(24px, 1.3vw);
+}
+
+.fotoConvite .qr img {
+  max-width: 8vw;
+}
+
+/* Quanto tempo a foto ainda fica: uma linha dourada que esvazia */
+.fotoTempo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1.5vh;
+  height: 4px;
+  background: var(--cg-ouro);
+  transform-origin: left;
+  animation: fotoTempo linear forwards;
+}
+
+@keyframes fotoTempo {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fotoMoldura,
+  .fotoTexto,
+  .fotoTempo {
+    animation: none;
+  }
+
+  .fotoTempo {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aoVivo::before,
   .feed li,

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import {
   ApiError,
   fetchNumberBoard,
+  fetchPadrinhoPhotos,
   getEventsUrl,
   padrinhoMarkPaid,
   verifyPadrinhoPin,
@@ -16,6 +17,7 @@ import { parseRealtimeEvent } from '@/lib/sse';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
 import acesso from '../_acesso/acesso.module.css';
 import { livresFora, sortearPedacos } from '../_festa/escolha';
+import { FotosPadrinho } from './FotosPadrinho';
 import estilo from './padrinho.module.css';
 
 /*
@@ -37,7 +39,9 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
   const chaveHoje = `padrinho-hoje-${slug}`;
 
   const [passo, setPasso] = useState<Passo>('pin');
-  const [aba, setAba] = useState<'vender' | 'hoje'>('vender');
+  const [aba, setAba] = useState<'vender' | 'fotos' | 'hoje'>('vender');
+  const [pendentes, setPendentes] = useState(0);
+  const [versaoFotos, setVersaoFotos] = useState(0);
   const [pin, setPin] = useState('');
   const [erroPin, setErroPin] = useState<string | null>(null);
   const [verificando, setVerificando] = useState(false);
@@ -87,9 +91,29 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
       if (dado && (dado.type === 'sale.completed' || dado.type === 'order.reserved' || dado.type === 'sales.updated')) {
         void carregar().catch(() => undefined);
       }
+      // Fotos dos desafios: o contador da aba e a lista acompanham ao vivo
+      if (dado?.type === 'challenge.submitted') setPendentes(dado.pending);
+      if (dado?.type === 'challenge.submitted' || dado?.type === 'challenge.approved' || dado?.type === 'challenge.removed') {
+        setVersaoFotos((v) => v + 1);
+      }
     };
     return () => es.close();
   }, [passo, carregar, slug]);
+
+  // Quantas fotos esperam, para o contador da aba já aparecer depois do PIN
+  const passouDoPin = passo !== 'pin';
+  useEffect(() => {
+    if (!passouDoPin || !pin) return;
+    fetchPadrinhoPhotos(slug, pin)
+      .then((d) => setPendentes(d.pending))
+      .catch(() => undefined);
+  }, [passouDoPin, pin, slug]);
+
+  const pedirPinDeNovo = useCallback(() => {
+    setPin('');
+    setErroPin('Digitem o PIN de novo para continuar.');
+    setPasso('pin');
+  }, []);
 
   // PIN: confirma sozinho no quarto dígito
   async function verificar(completo: string) {
@@ -218,6 +242,14 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
             ))}
           </div>
         </main>
+      ) : aba === 'fotos' ? (
+        <FotosPadrinho
+          slug={slug}
+          pin={pin}
+          versao={versaoFotos}
+          onPendentes={setPendentes}
+          onPinInvalido={pedirPinDeNovo}
+        />
       ) : aba === 'hoje' ? (
         <main className={estilo.coluna}>
           <h1 className={estilo.titulo}>Hoje</h1>
@@ -380,6 +412,14 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
         <nav className={estilo.abas} aria-label="Modo padrinho">
           <button type="button" aria-current={aba === 'vender' ? 'page' : undefined} onClick={() => setAba('vender')}>
             Vender
+          </button>
+          <button type="button" aria-current={aba === 'fotos' ? 'page' : undefined} onClick={() => setAba('fotos')}>
+            Fotos
+            {pendentes > 0 ? (
+              <span className={estilo.selo} aria-label={`${pendentes} esperando`}>
+                {pendentes}
+              </span>
+            ) : null}
           </button>
           <button type="button" aria-current={aba === 'hoje' ? 'page' : undefined} onClick={() => setAba('hoje')}>
             Hoje {hoje.length > 0 ? `(${hoje.length})` : ''}

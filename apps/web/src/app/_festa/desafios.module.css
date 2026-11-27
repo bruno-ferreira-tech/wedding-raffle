@@ -1,0 +1,212 @@
+/* Desafios do convidado. Celular, uma mão, fundo noite (cores de .pagina em _acesso). */
+
+.coluna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-4);
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: var(--cg-espaco-4) var(--cg-margem) var(--cg-espaco-16);
+}
+
+.titulo {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 2.25rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cg-alvo);
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.escondido {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.suave {
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+/* Lista de desafios: cada um é um cartão que abre a câmera */
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desafio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cg-espaco-1);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--cg-espaco-4);
+  border: 1px solid rgb(246 248 251 / 0.14);
+  border-radius: 14px;
+  background: var(--campo);
+  color: var(--cg-tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--cg-rapido) var(--cg-saida),
+    transform var(--cg-rapido) var(--cg-saida);
+}
+
+.desafio:active {
+  transform: scale(0.99);
+}
+
+.desafio:disabled {
+  cursor: default;
+}
+
+.desafioTexto {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.situacao {
+  font-size: var(--cg-texto-sm);
+  font-weight: 600;
+  color: var(--cg-ouro-claro);
+}
+
+.desafio[data-situacao='enviar'] .situacao::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--cg-ouro);
+  vertical-align: 1px;
+}
+
+.desafio[data-situacao='analise'] .situacao {
+  color: var(--cg-tinta-suave);
+}
+
+.desafio[data-situacao='telao'] {
+  border-color: rgb(231 205 140 / 0.5);
+}
+
+.desafio[data-situacao='telao'] .situacao::before {
+  content: '✓ ';
+}
+
+.desafio[data-situacao='recusada'] .situacao {
+  color: var(--cg-erro-claro);
+}
+
+/* O bônus ganho */
+.bonus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-2);
+  padding: var(--cg-espaco-4);
+  border: 1px dashed rgb(231 205 140 / 0.55);
+  border-radius: 14px;
+}
+
+.bonusTitulo {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.5rem;
+  color: var(--cg-ouro-claro);
+}
+
+.bonusTexto {
+  font-size: var(--cg-texto-sm);
+  line-height: 1.5;
+  color: var(--cg-tinta-suave);
+}
+
+.codigo {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  color: var(--cg-tinta);
+}
+
+/* Antes de mandar: a foto e o nome */
+.rotulo {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.previa {
+  display: block;
+  width: 100%;
+  max-height: 52svh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #0a142b;
+}
+
+.consentimento {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--cg-tinta-suave);
+}
+
+.acoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-2);
+}
+
+.secundario {
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  color: var(--cg-tinta-suave);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+
+.secundario:disabled {
+  opacity: 0.5;
+}
+
+.vazio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-3);
+  margin-top: var(--cg-espaco-6);
+  color: var(--cg-tinta-suave);
+}
+
+.desafio:focus-visible,
+.secundario:focus-visible,
+.voltar:focus-visible {
+  outline: 2px solid var(--cg-ouro-claro);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desafio,
+  .desafio:active {
+    transition: none;
+    transform: none;
+  }
+}

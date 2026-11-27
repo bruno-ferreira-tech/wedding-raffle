@@ -7,11 +7,12 @@ import { SimboloFaixas } from '../_landing/AberturaMesa';
 import acesso from '../_acesso/acesso.module.css';
 import estilo from './painel.module.css';
 
-type Aba = 'geral' | 'festa' | 'sorteio';
+type Aba = 'geral' | 'festa' | 'desafios' | 'sorteio';
 
 const ABAS: { id: Aba; nome: string; href: string }[] = [
   { id: 'geral', nome: 'Visão geral', href: '/dashboard' },
   { id: 'festa', nome: 'A festa', href: '/dashboard/configurar' },
+  { id: 'desafios', nome: 'Desafios', href: '/dashboard/desafios' },
   { id: 'sorteio', nome: 'Sorteio', href: '/dashboard/sorteio' },
 ];
 

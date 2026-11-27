@@ -351,7 +351,7 @@
   right: 0;
   bottom: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   height: calc(56px + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--cg-linha);
@@ -365,6 +365,23 @@
   font: inherit;
   font-weight: 500;
   cursor: pointer;
+}
+
+/* Contador de fotos esperando na aba "Fotos" */
+.selo {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--cg-ouro-claro);
+  color: var(--cg-noite);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 1px;
 }
 
 .abas button[aria-current='page'] {

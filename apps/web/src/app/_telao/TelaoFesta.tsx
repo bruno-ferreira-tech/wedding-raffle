@@ -2,9 +2,31 @@
 
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchState, getEventsUrl, type DrawResult, type EventPublicData, type StateSnapshot } from '@/lib/api';
+import {
+  fetchChallengeWall,
+  fetchState,
+  getEventsUrl,
+  photoSrc,
+  type DrawResult,
+  type EventPublicData,
+  type StateSnapshot,
+  type WallPhoto,
+} from '@/lib/api';
 import { formatBRL, formatRaffleNumber } from '@/lib/money';
 import { parseRealtimeEvent } from '@/lib/sse';
+import {
+  FOTO_MS,
+  MURAL_OCIOSO_MS,
+  abrir,
+  interromper,
+  muralVazio,
+  proxima,
+  puxarDoMural,
+  receber,
+  remover,
+  terminar,
+  type Mural,
+} from './mural';
 import estilo from './telao.module.css';
 
 /*
@@ -62,6 +84,28 @@ export function TelaoFesta({ event }: { event: EventPublicData }) {
   const [mouse, setMouse] = useState(false);
   const espera = useRef<number>(0);
   const vistos = useRef<Set<string>>(new Set());
+  // Fotos dos desafios
+  const [mural, setMural] = useState<Mural>(muralVazio);
+  const [fotos, setFotos] = useState<Record<number, WallPhoto>>({});
+  const muralAberto = useRef(false);
+
+  const lerMural = useCallback(async () => {
+    const lista = await fetchChallengeWall(slug);
+    setFotos(Object.fromEntries(lista.map((f) => [f.id, f])));
+    const ids = lista.map((f) => f.id);
+    if (!muralAberto.current) {
+      muralAberto.current = true;
+      setMural(abrir(ids));
+      return;
+    }
+    // Carrega as novas antes de mostrar, para não aparecerem pela metade
+    for (const f of lista) new window.Image().src = photoSrc(f.imageUrl);
+    setMural((m) => receber(m, ids));
+  }, [slug]);
+
+  useEffect(() => {
+    void lerMural().catch(() => undefined);
+  }, [lerMural]);
 
   const ler = useCallback(async () => {
     const est = await fetchState({ slug });
@@ -109,11 +153,17 @@ export function TelaoFesta({ event }: { event: EventPublicData }) {
         });
         agendar();
       } else if (dado.type === 'sale.completed' || dado.type === 'order.reserved' || dado.type === 'sales.updated') {
+        // Venda nova tem prioridade sobre a foto
+        if (dado.type === 'sale.completed') setMural((m) => interromper(m, Date.now()));
         agendar();
+      } else if (dado.type === 'challenge.approved') {
+        void lerMural().catch(() => undefined);
+      } else if (dado.type === 'challenge.removed') {
+        setMural((m) => remover(m, dado.photoId));
       }
     };
     return () => es.close();
-  }, [agendar, slug]);
+  }, [agendar, lerMural, slug]);
 
   useEffect(() => {
     if (!semConexao) return;
@@ -172,6 +222,31 @@ export function TelaoFesta({ event }: { event: EventPublicData }) {
   const resultados = estado?.drawResults ?? [];
   const premios = event.prizes;
   const acabou = fechadas && premios.length > 0 && resultados.length >= premios.length && !sorteio;
+  // Fotos só entre as vendas: nunca no sorteio nem na tela final
+  const podeMostrarFoto = !!estado && !sorteio && !acabou;
+  const fotoAtual = podeMostrarFoto && mural.atual ? fotos[mural.atual.id] : undefined;
+  const idsMural = Object.keys(fotos).map(Number);
+  const temFila = mural.fila.length > 0;
+  const atualId = mural.atual?.id ?? null;
+
+  // Próxima foto da fila
+  useEffect(() => {
+    if (podeMostrarFoto && atualId === null && temFila) setMural((m) => proxima(m, Date.now()));
+  }, [podeMostrarFoto, atualId, temFila]);
+
+  // Cada foto fica 8 s
+  useEffect(() => {
+    if (atualId === null) return;
+    const id = window.setTimeout(() => setMural((m) => terminar(m, Date.now())), FOTO_MS);
+    return () => window.clearTimeout(id);
+  }, [atualId]);
+
+  // Telão parado: de vez em quando volta uma foto antiga
+  useEffect(() => {
+    if (!podeMostrarFoto || atualId !== null || temFila || idsMural.length === 0) return;
+    const id = window.setTimeout(() => setMural((m) => puxarDoMural(m, idsMural, Date.now())), MURAL_OCIOSO_MS);
+    return () => window.clearTimeout(id);
+  }, [podeMostrarFoto, atualId, temFila, idsMural.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cabecalho = (
     <header className={estilo.cabecalho}>
@@ -196,7 +271,33 @@ export function TelaoFesta({ event }: { event: EventPublicData }) {
 
   let cena: React.ReactNode;
 
-  if (sorteio) {
+  if (fotoAtual) {
+    cena = (
+      <section className={estilo.cenaFoto} aria-live="polite" key={fotoAtual.id}>
+        <div className={estilo.fotoMoldura}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={photoSrc(fotoAtual.imageUrl)}
+            alt={`Foto de ${fotoAtual.guestName}: ${fotoAtual.challengeText}`}
+            className={estilo.fotoImagem}
+          />
+        </div>
+        <div className={estilo.fotoTexto}>
+          <p className={estilo.fotoRotulo}>Desafio cumprido</p>
+          <p className={estilo.fotoDesafio}>{fotoAtual.challengeText}</p>
+          <h1 className={estilo.fotoNome}>{fotoAtual.guestName}</h1>
+          <div className={estilo.fotoConvite}>
+            <QrFesta url={urlFesta} tamanho={160} />
+            <p>
+              Mandem a de vocês pelo celular
+              <span className={estilo.url}>{urlCurta}</span>
+            </p>
+          </div>
+        </div>
+        <span className={estilo.fotoTempo} style={{ animationDuration: `${FOTO_MS}ms` }} aria-hidden="true" />
+      </section>
+    );
+  } else if (sorteio) {
     const digitos = formatRaffleNumber(sorteio.resultado.numberId).padStart(DIGITOS, '0').split('');
     cena =
       sorteio.fase === 'roleta' ? (
