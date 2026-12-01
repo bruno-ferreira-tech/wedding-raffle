@@ -1,7 +1,6 @@
 'use client';
 
-import Image from 'next/image';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   fetchChallengeWall,
   fetchState,
@@ -9,6 +8,7 @@ import {
   photoSrc,
   type DrawResult,
   type EventPublicData,
+  type RecentSale,
   type StateSnapshot,
   type WallPhoto,
 } from '@/lib/api';
@@ -30,21 +30,76 @@ import {
 import estilo from './telao.module.css';
 
 /*
- * Telão da festa (guia/telas/telao.md e escolhas.md), lido a 5 a 15 m num projetor 1920x1080.
- * Cenas: aguardando, vendendo, vendas fechadas, sorteio (roleta de dígitos), vencedor, final
- * e sem conexão. Fundo noite liso; ouro só para dinheiro e venda; nada abaixo de ~32 px a 1080p.
- * Tamanhos em vw/vh para escalar com a tela.
+ * Telão da festa, versão tipográfica (guia/telas/telao-tipografico.md e telao-referencias.md).
+ * Palco de 1920x1080 escalado inteiro para a tela. O fundo é a seda da gravata com as listras
+ * douradas; cada PIX vira uma faixa de papel de convite que cruza a tela com o nome e, ao sair,
+ * é cortada na diagonal.
  */
 
 type Sorteio = { fase: 'roleta' | 'vencedor'; resultado: DrawResult; travados: number };
 
+/** Um pedido pago: os pedaços dele mudam de estado no mesmo instante. */
+type Corte = { chave: string; nome: string; pedacos: number };
+
+const PALCO_L = 1920;
+const PALCO_A = 1080;
 const DIGITOS = 4;
 const TRAVA_MS = 700;
 const VENCEDOR_MS = 60000;
+const MOMENTO_MS = 6500;
+const CORTE_MS = 5600;
+
+/** Agrupa as vendas recentes em cortes (um por pedido), do mais novo para o mais antigo. */
+function agruparCortes(vendas: RecentSale[]): Corte[] {
+  const cortes: Corte[] = [];
+  for (const v of vendas) {
+    const chave = `${v.updatedAt.slice(0, 19)}|${v.buyerName}`;
+    const ultimo = cortes[cortes.length - 1];
+    if (ultimo && ultimo.chave === chave) ultimo.pedacos += 1;
+    else cortes.push({ chave, nome: v.buyerName, pedacos: 1 });
+  }
+  return cortes;
+}
+
+/** Tamanho do nome em px para caber na faixa, em no máximo duas linhas. */
+function tamanhoNome(nome: string, maximo: number): number {
+  const n = nome.length;
+  if (n <= 14) return maximo;
+  if (n <= 20) return Math.round(maximo * 0.85);
+  if (n <= 28) return Math.round(maximo * 0.66);
+  return Math.round(maximo * 0.52);
+}
+
+/** Nome curto para a lista: "Rafael Monteiro" vira "Rafael M."; nomes curtos ficam inteiros. */
+function nomeCurto(nome: string): string {
+  const partes = nome.trim().split(/\s+/);
+  if (nome.length <= 12 || partes.length < 2) return nome;
+  return `${partes[0]} ${partes[partes.length - 1][0].toUpperCase()}.`;
+}
+
+function movimentoReduzido(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** "Bruno & Carol" com o "&" em itálico dourado, como em convite. */
+function Casal({ nomes }: { nomes: string }) {
+  const partes = nomes.split(/\s+(?:&|e)\s+/);
+  if (partes.length !== 2) return <>{nomes}</>;
+  return (
+    <>
+      {partes[0]} <span className={estilo.e}>&amp;</span> {partes[1]}
+    </>
+  );
+}
+
+/** Filetes dourados com um losango no meio. */
+function Ornamento({ claro = false }: { claro?: boolean }) {
+  return <span className={estilo.ornamento} data-claro={claro ? '' : undefined} aria-hidden="true" />;
+}
 
 /** QR da festa. Hoje vem de um serviço externo; trocar por geração local exige instalar uma biblioteca. */
 function QrFesta({ url, tamanho }: { url: string; tamanho: number }) {
-  const src = `https://api.qrserver.com/v1/create-qr-code/?size=${tamanho * 2}x${tamanho * 2}&margin=0&data=${encodeURIComponent(url)}`;
+  const src = `https://api.qrserver.com/v1/create-qr-code/?size=${tamanho * 2}x${tamanho * 2}&margin=0&color=0b1730&data=${encodeURIComponent(url)}`;
   return (
     <span className={estilo.qr}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -53,23 +108,62 @@ function QrFesta({ url, tamanho }: { url: string; tamanho: number }) {
   );
 }
 
-function Confete() {
-  const pecas = Array.from({ length: 70 }, (_, i) => i);
-  const cores = ['var(--cg-papel-claro)', 'var(--cg-ouro-claro)', 'var(--cg-ouro)', '#2a3f7a'];
+/** Total em reais que conta até o valor novo, escrevendo direto no texto (sem re-render). */
+function Total({ cents, className }: { cents: number; className: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const atual = useRef(cents);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const de = atual.current;
+    atual.current = cents;
+    if (de === cents || movimentoReduzido()) {
+      el.textContent = formatBRL(cents);
+      return;
+    }
+    const inicio = performance.now();
+    let id = 0;
+    const passo = (agora: number) => {
+      const t = Math.min(1, (agora - inicio) / 1400);
+      const suave = 1 - Math.pow(1 - t, 3);
+      el.textContent = formatBRL(Math.round(de + (cents - de) * suave));
+      if (t < 1) id = requestAnimationFrame(passo);
+    };
+    id = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(id);
+  }, [cents]);
   return (
-    <div className={estilo.confete} aria-hidden="true">
-      {pecas.map((i) => (
-        <span
-          key={i}
-          style={{
-            left: `${(i * 37) % 100}%`,
-            background: cores[i % cores.length],
-            animationDelay: `${(i % 14) * 0.12}s`,
-            ['--giro' as string]: `${(i % 2 ? 1 : -1) * (180 + (i % 5) * 90)}deg`,
-            ['--desvio' as string]: `${((i % 7) - 3) * 3}vw`,
-          }}
-        />
-      ))}
+    <span ref={ref} className={className}>
+      {formatBRL(cents)}
+    </span>
+  );
+}
+
+/**
+ * A faixa de papel de convite que cruza a tela. É desenhada duas vezes, cada metade recortada
+ * na diagonal; quando `cortada`, as metades se afastam como se a tesoura tivesse passado.
+ */
+function Faixa({ rotulo, nome, apoio, cortada }: { rotulo: string; nome: string; apoio: React.ReactNode; cortada: boolean }) {
+  const miolo = (
+    <div className={estilo.faixaMiolo}>
+      <Ornamento claro />
+      <p className={estilo.faixaRotulo}>{rotulo}</p>
+      <p className={estilo.faixaNome} style={{ fontSize: tamanhoNome(nome, 200) }}>
+        {nome}
+      </p>
+      <p className={estilo.faixaApoio}>{apoio}</p>
+      <Ornamento claro />
+    </div>
+  );
+  return (
+    <div className={estilo.faixa} data-cortada={cortada ? '' : undefined} role="status" aria-live="assertive">
+      <div className={estilo.faixaMetade} data-lado="a">
+        {miolo}
+      </div>
+      <div className={estilo.faixaMetade} data-lado="b" aria-hidden="true">
+        {miolo}
+      </div>
+      <span className={estilo.faixaRisco} aria-hidden="true" />
     </div>
   );
 }
@@ -80,14 +174,24 @@ export function TelaoFesta({ event }: { event: EventPublicData }) {
   const [semConexao, setSemConexao] = useState(false);
   const [ultimaLeitura, setUltimaLeitura] = useState<Date | null>(null);
   const [sorteio, setSorteio] = useState<Sorteio | null>(null);
-  const [novo, setNovo] = useState<string | null>(null);
+  const [momento, setMomento] = useState<(Corte & { cortada: boolean }) | null>(null);
   const [mouse, setMouse] = useState(false);
+  const [escala, setEscala] = useState(1);
   const espera = useRef<number>(0);
-  const vistos = useRef<Set<string>>(new Set());
+  const tempos = useRef<number[]>([]);
+  const vistos = useRef<Set<string> | null>(null);
   // Fotos dos desafios
   const [mural, setMural] = useState<Mural>(muralVazio);
   const [fotos, setFotos] = useState<Record<number, WallPhoto>>({});
   const muralAberto = useRef(false);
+
+  // O palco de 1920x1080 cabe inteiro na janela
+  useLayoutEffect(() => {
+    const medir = () => setEscala(Math.min(window.innerWidth / PALCO_L, window.innerHeight / PALCO_A));
+    medir();
+    window.addEventListener('resize', medir);
+    return () => window.removeEventListener('resize', medir);
+  }, []);
 
   const lerMural = useCallback(async () => {
     const lista = await fetchChallengeWall(slug);
@@ -112,13 +216,19 @@ export function TelaoFesta({ event }: { event: EventPublicData }) {
     setEstado(est);
     setUltimaLeitura(new Date());
     setSemConexao(false);
-    // A venda mais nova ganha destaque por 3 s
-    const chave = est.recentSales[0] ? `${est.recentSales[0].numberId}-${est.recentSales[0].updatedAt}` : null;
-    if (chave && vistos.current.size > 0 && !vistos.current.has(chave)) {
-      setNovo(chave);
-      window.setTimeout(() => setNovo(null), 3000);
+    // O corte mais novo vira o momento da tela; a primeira leitura só marca o que já existia
+    const grupos = agruparCortes(est.recentSales);
+    const novo = grupos[0];
+    if (vistos.current && novo && !vistos.current.has(novo.chave)) {
+      tempos.current.forEach((t) => window.clearTimeout(t));
+      setMomento({ ...novo, cortada: false });
+      tempos.current = [
+        window.setTimeout(() => setMomento((m) => (m ? { ...m, cortada: true } : m)), CORTE_MS),
+        window.setTimeout(() => setMomento(null), MOMENTO_MS),
+      ];
     }
-    est.recentSales.forEach((v) => vistos.current.add(`${v.numberId}-${v.updatedAt}`));
+    vistos.current ??= new Set();
+    for (const g of grupos) vistos.current.add(g.chave);
   }, [slug]);
 
   // Agrupa vendas que chegam juntas: uma leitura a cada 1,5 s no máximo
@@ -130,6 +240,8 @@ export function TelaoFesta({ event }: { event: EventPublicData }) {
   useEffect(() => {
     void ler().catch(() => setSemConexao(true));
   }, [ler]);
+
+  useEffect(() => () => tempos.current.forEach((t) => window.clearTimeout(t)), []);
 
   // Tempo real; se cair, tenta ler de novo a cada 5 s com o último valor na tela
   useEffect(() => {
@@ -217,13 +329,13 @@ export function TelaoFesta({ event }: { event: EventPublicData }) {
   const urlCurta = urlFesta.replace(/^https?:\/\//, '');
   const total = event.totalNumbers;
   const vendidos = estado?.counts.pago ?? 0;
-  const resta = total ? 1 - vendidos / total : 1;
   const fechadas = estado?.salesStatus === 'closed';
   const resultados = estado?.drawResults ?? [];
   const premios = event.prizes;
   const acabou = fechadas && premios.length > 0 && resultados.length >= premios.length && !sorteio;
-  // Fotos só entre as vendas: nunca no sorteio nem na tela final
-  const podeMostrarFoto = !!estado && !sorteio && !acabou;
+  const ultimosCortes = estado ? agruparCortes(estado.recentSales).slice(0, 3) : [];
+  // Fotos só entre as vendas: nunca no sorteio, no momento do corte nem na tela final
+  const podeMostrarFoto = !!estado && !sorteio && !acabou && !momento;
   const fotoAtual = podeMostrarFoto && mural.atual ? fotos[mural.atual.id] : undefined;
   const idsMural = Object.keys(fotos).map(Number);
   const temFila = mural.fila.length > 0;
@@ -248,32 +360,15 @@ export function TelaoFesta({ event }: { event: EventPublicData }) {
     return () => window.clearTimeout(id);
   }, [podeMostrarFoto, atualId, temFila, idsMural.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const cabecalho = (
-    <header className={estilo.cabecalho}>
-      <span className={estilo.casal}>{event.coupleNames}</span>
-      <span className={estilo.aoVivo}>ao vivo</span>
-    </header>
-  );
+  const pedacosTexto = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'pedaço' : 'pedaços'}`;
 
-  const gravata = (
-    <div className={estilo.gravataBloco} aria-hidden="true">
-      <div className={estilo.gravata}>
-        <div className={estilo.gravataSombra}>
-          <Image src="/landing/gravata.webp" alt="" width={453} height={2169} sizes="30vw" priority className={estilo.gravataFoto} />
-        </div>
-        <div className={estilo.gravataResta} style={{ clipPath: `inset(0 ${((1 - resta) * 86).toFixed(2)}% 0 0)` }}>
-          <Image src="/landing/gravata.webp" alt="" width={453} height={2169} sizes="30vw" priority className={estilo.gravataFoto} />
-        </div>
-      </div>
-      <div className={estilo.fita} style={{ ['--vendido' as string]: `${(1 - resta) * 100}%` }} />
-    </div>
-  );
-
+  // ---------- A cena de fundo (o que fica quando nada acontece) ----------
   let cena: React.ReactNode;
+  let faixa: React.ReactNode = null;
 
   if (fotoAtual) {
     cena = (
-      <section className={estilo.cenaFoto} aria-live="polite" key={fotoAtual.id}>
+      <section className={estilo.cenaFoto} key={fotoAtual.id} aria-live="polite">
         <div className={estilo.fotoMoldura}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -282,161 +377,205 @@ export function TelaoFesta({ event }: { event: EventPublicData }) {
             className={estilo.fotoImagem}
           />
         </div>
-        <div className={estilo.fotoTexto}>
-          <p className={estilo.fotoRotulo}>Desafio cumprido</p>
-          <p className={estilo.fotoDesafio}>{fotoAtual.challengeText}</p>
-          <h1 className={estilo.fotoNome}>{fotoAtual.guestName}</h1>
-          <div className={estilo.fotoConvite}>
-            <QrFesta url={urlFesta} tamanho={160} />
-            <p>
-              Mandem a de vocês pelo celular
-              <span className={estilo.url}>{urlCurta}</span>
-            </p>
-          </div>
+        <div className={estilo.fotoLegenda}>
+          <p className={estilo.rotulo}>desafio cumprido · {fotoAtual.challengeText}</p>
+          <p className={estilo.fotoNome}>{fotoAtual.guestName}</p>
         </div>
         <span className={estilo.fotoTempo} style={{ animationDuration: `${FOTO_MS}ms` }} aria-hidden="true" />
       </section>
     );
-  } else if (sorteio) {
+  } else if (sorteio?.fase === 'roleta') {
     const digitos = formatRaffleNumber(sorteio.resultado.numberId).padStart(DIGITOS, '0').split('');
-    cena =
-      sorteio.fase === 'roleta' ? (
-        <section className={estilo.cenaCentro} aria-live="polite">
-          <p className={estilo.apoio}>
-            Sorteando {premios.length > 1 ? `o prêmio ${sorteio.resultado.prizeIndex + 1} de ${premios.length}` : 'o prêmio'}
-          </p>
-          <h1 className={estilo.premioDaVez}>{sorteio.resultado.prizeLabel}</h1>
-          <div className={estilo.roleta} aria-label="Sorteando o pedaço">
-            {digitos.map((d, i) => (
-              <span key={i} className={estilo.digito} data-travado={i < sorteio.travados ? '' : undefined}>
-                <span className={estilo.digitoGira} aria-hidden={i >= sorteio.travados}>
-                  {i < sorteio.travados ? d : '0123456789'.split('').map((n) => <span key={n}>{n}</span>)}
-                </span>
+    cena = (
+      <section className={estilo.centro} aria-live="polite">
+        <p className={estilo.rotulo}>
+          {/* prizeIndex da API começa em 1 */}
+          sorteando {premios.length > 1 ? `o prêmio ${sorteio.resultado.prizeIndex} de ${premios.length}` : 'o prêmio'}
+        </p>
+        <h1 className={estilo.premioDaVez}>{sorteio.resultado.prizeLabel}</h1>
+        <div className={estilo.roleta} aria-label="Sorteando o pedaço">
+          {digitos.map((d, i) => (
+            <span key={i} className={estilo.digito} data-travado={i < sorteio.travados ? '' : undefined}>
+              <span className={estilo.digitoGira} aria-hidden={i >= sorteio.travados}>
+                {i < sorteio.travados ? d : '0123456789'.split('').map((n) => <span key={n}>{n}</span>)}
               </span>
-            ))}
-          </div>
-        </section>
-      ) : (
-        <section className={estilo.cenaCentro} aria-live="assertive" onClick={() => setSorteio(null)}>
-          <Confete />
-          <p className={estilo.apoio}>{sorteio.resultado.prizeLabel}</p>
-          <h1 className={estilo.vencedor}>{sorteio.resultado.buyerName}</h1>
-          <p className={estilo.vencedorPedaco}>pedaço {formatRaffleNumber(sorteio.resultado.numberId)}</p>
-          {mouse ? (
-            <button type="button" className={estilo.avancar} onClick={() => setSorteio(null)}>
-              Avançar
-            </button>
-          ) : null}
-        </section>
-      );
+            </span>
+          ))}
+        </div>
+      </section>
+    );
   } else if (!estado) {
     cena = (
-      <section className={estilo.cenaCentro}>
-        <h1 className={estilo.frase}>Abrindo o telão…</h1>
+      <section className={estilo.centro}>
+        <h1 className={estilo.casalGrande}>
+          <Casal nomes={event.coupleNames} />
+        </h1>
+        <Ornamento />
+        <p className={estilo.frase}>abrindo o telão…</p>
       </section>
     );
   } else if (acabou) {
     cena = (
-      <section className={estilo.cenaCentro}>
-        <h1 className={estilo.frase}>Obrigado.</h1>
-        <p className={estilo.totalFinal}>{formatBRL(estado.arrecadadoCents)}</p>
-        <ol className={estilo.podio}>
-          {resultados.map((r) => (
-            <li key={`${r.prizeIndex}-${r.numberId}`}>
-              <span className={estilo.podioPremio}>{r.prizeLabel}</span>
-              <span className={estilo.podioNome}>{r.buyerName}</span>
-              <span className={estilo.podioPedaco}>pedaço {formatRaffleNumber(r.numberId)}</span>
-            </li>
+      <section className={estilo.centro}>
+        <h1 className={estilo.obrigado}>Obrigado.</h1>
+        <p className={estilo.rotulo}>arrecadado no corte da gravata de {event.coupleNames}</p>
+        <Total cents={estado.arrecadadoCents} className={estilo.totalMedio} />
+        <Ornamento />
+        <ol className={estilo.linhaNomes}>
+          {resultados.map((r, i) => (
+            <Fragment key={`${r.prizeIndex}-${r.numberId}`}>
+              {i > 0 ? <li className={estilo.losango} aria-hidden="true" /> : null}
+              <li>
+                <span className={estilo.linhaNome}>{r.buyerName}</span>
+                <span className={estilo.linhaApoio}>{r.prizeLabel}</span>
+              </li>
+            </Fragment>
           ))}
         </ol>
       </section>
     );
   } else if (fechadas) {
     cena = (
-      <section className={estilo.cenaCentro}>
-        <h1 className={estilo.frase}>Vendas encerradas.</h1>
-        <p className={estilo.totalFinal}>{formatBRL(estado.arrecadadoCents)}</p>
-        <p className={estilo.apoio}>{vendidos.toLocaleString('pt-BR')} pedaços concorrendo ao prêmio.</p>
+      <section className={estilo.centro}>
+        <p className={estilo.rotulo}>vendas encerradas · o sorteio vai começar</p>
+        <Total cents={estado.arrecadadoCents} className={estilo.total} />
+        <Ornamento />
+        <p className={estilo.contagem}>{pedacosTexto(vendidos)} concorrendo</p>
         {premios.length > 0 ? (
-          <ul className={estilo.listaPremios}>
+          <ul className={estilo.linhaNomes} data-espaco="">
             {premios.map((p, i) => {
-              const r = resultados.find((x) => x.prizeIndex === i);
+              const r = resultados.find((x) => x.prizeIndex === i + 1);
               return (
-                <li key={i}>
-                  <span>{p.label}</span>
-                  {r ? <span className={estilo.ganhou}>{r.buyerName}</span> : null}
-                </li>
+                <Fragment key={i}>
+                  {i > 0 ? <li className={estilo.losango} aria-hidden="true" /> : null}
+                  <li>
+                    <span className={estilo.linhaNome}>{p.label}</span>
+                    {r ? <span className={estilo.linhaApoio}>{r.buyerName}</span> : null}
+                  </li>
+                </Fragment>
               );
             })}
           </ul>
         ) : null}
-        {gravata}
       </section>
     );
   } else if (vendidos === 0) {
     cena = (
-      <section className={estilo.cenaAguardando}>
-        <div>
-          <h1 className={estilo.frase}>O corte da gravata vai começar.</h1>
-          <p className={estilo.apoio}>Apontem a câmera e escolham seus pedaços.</p>
-          {premios[0] ? <p className={estilo.premioLinha}>Prêmio: {premios[0].label}</p> : null}
-          {gravata}
-        </div>
-        <div className={estilo.qrBloco}>
-          <QrFesta url={urlFesta} tamanho={400} />
-          <p className={estilo.url}>{urlCurta}</p>
+      <section className={estilo.centro}>
+        <h1 className={estilo.casalGrande}>
+          <Casal nomes={event.coupleNames} />
+        </h1>
+        <Ornamento />
+        <p className={estilo.frase}>O corte da gravata vai começar.</p>
+        <div className={estilo.qrCentral}>
+          <QrFesta url={urlFesta} tamanho={260} />
+          <p className={estilo.qrTexto}>
+            Apontem a câmera
+            <span className={estilo.url}>{urlCurta}</span>
+          </p>
         </div>
       </section>
     );
   } else {
     cena = (
-      <section className={estilo.cenaVendendo}>
-        <div className={estilo.colunaTotal}>
-          <p className={estilo.rotulo}>Arrecadado na festa</p>
-          <p className={estilo.total}>{formatBRL(estado.arrecadadoCents)}</p>
+      <section className={estilo.repouso}>
+        <div className={estilo.centroRepouso}>
+          <p className={estilo.rotulo}>arrecadado no corte da gravata</p>
+          <Total cents={estado.arrecadadoCents} className={estilo.total} />
+          <Ornamento />
           <p className={estilo.contagem}>
-            {vendidos.toLocaleString('pt-BR')} de {total.toLocaleString('pt-BR')} pedaços
+            {vendidos.toLocaleString('pt-BR')} de {total.toLocaleString('pt-BR')} pedaços cortados
+            {estado.counts.reservado > 0 ? <span className={estilo.aCaminho}> · {estado.counts.reservado} PIX a caminho</span> : null}
           </p>
-          {gravata}
-          {estado.counts.reservado > 0 ? <p className={estilo.aCaminho}>{estado.counts.reservado} PIX a caminho</p> : null}
         </div>
-        <div className={estilo.colunaLado}>
-          <div className={estilo.qrLinha}>
-            <QrFesta url={urlFesta} tamanho={220} />
-            <div>
-              <p className={estilo.entrem}>Entrem pelo celular</p>
-              <p className={estilo.url}>{urlCurta}</p>
-            </div>
+        <footer className={estilo.rodape}>
+          <div>
+            <p className={estilo.rotuloPequeno}>últimos cortes</p>
+            <ul className={estilo.linhaNomes} data-esquerda="">
+              {ultimosCortes.map((c, i) => (
+                <Fragment key={c.chave}>
+                  {i > 0 ? <li className={estilo.losango} aria-hidden="true" /> : null}
+                  <li>
+                    <span className={estilo.linhaNome}>{nomeCurto(c.nome)}</span>
+                    <span className={estilo.linhaApoio}>{pedacosTexto(c.pedacos)}</span>
+                  </li>
+                </Fragment>
+              ))}
+            </ul>
           </div>
-          <ul className={estilo.feed} aria-label="Últimos PIX">
-            {estado.recentSales.slice(0, 5).map((v) => {
-              const chave = `${v.numberId}-${v.updatedAt}`;
-              return (
-                <li key={chave} data-novo={chave === novo ? '' : undefined}>
-                  <span className={estilo.feedNome}>{v.buyerName}</span>
-                  <span className={estilo.feedPedaco}>pedaço {formatRaffleNumber(v.numberId)}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-        {premios[0] ? <p className={estilo.faixaPremio}>Prêmio do sorteio: {premios[0].label}</p> : null}
+          <div className={estilo.qrCanto}>
+            <p className={estilo.qrTexto}>
+              Cortem também
+              <span className={estilo.url}>{urlCurta}</span>
+            </p>
+            <QrFesta url={urlFesta} tamanho={168} />
+          </div>
+        </footer>
       </section>
     );
   }
 
+  if (sorteio?.fase === 'vencedor') {
+    cena = null;
+    faixa = (
+      <div onClick={() => setSorteio(null)}>
+        <Faixa
+          rotulo={`ganhou ${sorteio.resultado.prizeLabel}`}
+          nome={sorteio.resultado.buyerName}
+          apoio={<>pedaço <b>{formatRaffleNumber(sorteio.resultado.numberId)}</b></>}
+          cortada={false}
+        />
+        {mouse ? (
+          <button type="button" className={estilo.avancar} onClick={() => setSorteio(null)}>
+            Avançar
+          </button>
+        ) : null}
+      </div>
+    );
+  } else if (momento && !sorteio) {
+    faixa = (
+      <Faixa
+        key={momento.chave}
+        rotulo="acabou de cortar a gravata"
+        nome={momento.nome}
+        apoio={
+          <>
+            {pedacosTexto(momento.pedacos)} · <b>{formatBRL(momento.pedacos * event.ticketPriceCents)}</b>
+          </>
+        }
+        cortada={momento.cortada}
+      />
+    );
+  }
+
+  const destaque = !!faixa;
+  const mostrarCabecalho = !fotoAtual && !sorteio && !!estado && vendidos > 0 && !acabou;
+
   return (
     <div className={estilo.telao} data-mouse={mouse ? '' : undefined}>
-      {semConexao ? (
-        <p className={estilo.semConexao}>
-          Sem conexão, tentando de novo.
-          {ultimaLeitura
-            ? ` Dados de ${ultimaLeitura.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.`
-            : ''}
-        </p>
-      ) : null}
-      {sorteio ? null : cabecalho}
-      {cena}
+      <div className={estilo.palco} style={{ ['--escala' as string]: escala }} data-destaque={destaque ? '' : undefined}>
+        <div className={estilo.seda} aria-hidden="true" />
+        <div className={estilo.listras} aria-hidden="true" />
+        <div className={estilo.grao} aria-hidden="true" />
+        {mostrarCabecalho ? (
+          <header className={estilo.cabecalho}>
+            <span className={estilo.casalPequeno}>
+              <Casal nomes={event.coupleNames} />
+            </span>
+            <span className={estilo.aoVivo}>ao vivo</span>
+          </header>
+        ) : null}
+        <div className={estilo.cena}>{cena}</div>
+        {faixa}
+        {semConexao ? (
+          <p className={estilo.semConexao}>
+            Sem conexão, tentando de novo.
+            {ultimaLeitura
+              ? ` Dados de ${ultimaLeitura.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.`
+              : ''}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

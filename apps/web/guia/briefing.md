@@ -60,6 +60,8 @@ Os números do painel são de uma festa de exemplo, não de um casal real.
 * Fita, gravata deitada em papel azul (17/11): "genérica, com cara de IA".
 * Fita refeita (17/11): logo fraco, textos espalhados, régua sem sentido, frase mandando tocar na gravata em vez de um sinal visual.
 * Abertura sem 3D com foto de banco, noite e Bodoni (17/11): não agradou.
+* Telão em painéis, total à esquerda e lista à direita (30/11): "ridículo". Era um painel de números; a compra virava uma linha de tabela.
+* Telão com a gravata pendurada, recortes de gravata e tesoura sobre o salão (30/11): "ridículo, muito amador". Recortes colados sem luz nem apoio parecem clip art; composição imagem à esquerda e texto à direita; tamanhos escolhidos sem referência medida. Próximo: caminho tipográfico de transmissão ao vivo, com parâmetros medidos em referências (guia/telas/telao-referencias.md).
 
 ## Restrições
 Next.js 15, React 19, Tailwind 4, `gsap` já instalado. Celular primeiro. Paleta do `DESIGN.md`: azul marinho e dourado. Taxa de 4,9% por número pago. Sem prova social inventada.
