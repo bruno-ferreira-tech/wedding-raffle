@@ -1,0 +1,102 @@
+/* Peças da linguagem do telão (guia/telas/telao-tipografico.md) para as telas do app:
+   ornamento de convite, "&" em itálico dourado, sobrescrito em Bodoni itálico e
+   o papel de convite, a superfície clara onde fica a ação principal da tela. */
+
+/* Filetes dourados com um losango no meio */
+.ornamento {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--largura-ornamento, 180px);
+  max-width: 100%;
+  height: 10px;
+  margin: 0 auto;
+}
+
+.ornamento::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--cg-ouro);
+  mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 44%, transparent 46%, transparent 54%, #000 56%, #000 86%, transparent 100%);
+}
+
+.ornamento::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  background: var(--cg-ouro);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+/* O "&" dos nomes, em itálico dourado e menor */
+.e {
+  margin: 0 0.06em;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 0.66em;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--cg-ouro-claro);
+}
+
+/* Rótulo de convite: Bodoni itálico, caixa normal */
+.sobrescrito {
+  margin: 0;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.1875rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.3;
+  color: rgb(246 248 251 / 0.74);
+}
+
+/* Papel de convite: claro, com filete duplo dourado por dentro */
+.papel {
+  --cg-tinta: var(--cg-noite);
+  --cg-tinta-suave: #46526e;
+  --cg-linha: rgb(11 23 48 / 0.14);
+  --cg-ouro-texto: #7e5a17;
+  --cg-ouro-claro: #7e5a17;
+  --cg-papel: #e6ebf3;
+  --campo: #ffffff;
+
+  position: relative;
+  padding: 28px 20px 24px;
+  border-radius: 4px;
+  background: var(--cg-papel-claro);
+  color: var(--cg-noite);
+  color-scheme: light;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.38);
+}
+
+.papel::before,
+.papel::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid rgb(201 154 63 / 0.7);
+  border-radius: 2px;
+}
+
+.papel::before {
+  inset: 8px;
+}
+
+.papel::after {
+  inset: 12px;
+  opacity: 0.45;
+}
+
+.papel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.papel .sobrescrito {
+  color: #46526e;
+}

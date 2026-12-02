@@ -11,6 +11,7 @@ import {
 import { formatBRL, formatRaffleNumber } from '@/lib/money';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
 import acesso from '../_acesso/acesso.module.css';
+import { Ornamento, convite } from '../_convite/Convite';
 import estilo from './pedido.module.css';
 
 /*
@@ -182,7 +183,10 @@ export function PedidoConvidado({
                   Pagamento de {plural(n)}
                   {pedido.bonus ? ', com 1 de graça pelo bônus do desafio' : ''}.
                 </p>
+                <div className={`${convite.papel} ${estilo.cartaoPix}`}>
+                <p className={convite.sobrescrito}>valor do PIX</p>
                 <p className={estilo.valorGrande}>{formatBRL(pedido.totalCents)}</p>
+                <Ornamento largura={120} />
 
                 <button type="button" className={acesso.botao} onClick={copiar} disabled={!pedido.pixCopyPaste}>
                   {copiado ? 'Código copiado ✓' : 'Copiar código PIX'}
@@ -210,6 +214,7 @@ export function PedidoConvidado({
                     <code>{pedido.pixCopyPaste}</code>
                   </details>
                 ) : null}
+                </div>
 
                 <Resumo pedido={pedido} />
 
@@ -232,11 +237,12 @@ export function PedidoConvidado({
                 <p className={acesso.apoio}>Seus pedaços já concorrem ao sorteio do prêmio.</p>
 
                 {/* O canhoto: o comprovante tem a forma de um ingresso picotado */}
-                <article className={estilo.canhoto} aria-label="Comprovante">
+                <article className={`${convite.papel} ${estilo.canhoto}`} aria-label="Comprovante">
                   <div className={estilo.canhotoTopo}>
                     <span>Pedido {pedido.id}</span>
                     <span>{coupleNames ?? 'Corta-Gravata'}</span>
                   </div>
+                  <Ornamento largura={140} />
                   <div className={estilo.canhotoCorpo}>
                     <p className={estilo.canhotoNome}>{pedido.buyerName}</p>
                     <ul className={estilo.chips}>

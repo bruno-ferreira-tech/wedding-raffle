@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
@@ -18,6 +17,7 @@ import {
 import { formatBRL, formatRaffleNumber, totalCents } from '@/lib/money';
 import { parseRealtimeEvent } from '@/lib/sse';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
+import { Casal, Ornamento, convite } from '../_convite/Convite';
 import acesso from '../_acesso/acesso.module.css';
 import { guardarBonus, guardarNome, meusBonus, nomeGuardado, normalizarCodigo, totalComBonus } from './desafios';
 import estilo from './festa.module.css';
@@ -259,52 +259,35 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
       </header>
 
       <main className={estilo.coluna} data-com-gaveta={escolhidos.length > 0 ? '' : undefined}>
-        {/* Topo: o casal, a gravata e a fita do que já foi vendido */}
+        {/* Topo: o convite da festa e a faixa de seda que encurta a cada pedaço vendido */}
         <section className={estilo.topo} aria-labelledby="festa-titulo">
+          <p className={convite.sobrescrito}>o corte da gravata de</p>
           <h1 id="festa-titulo" className={estilo.casal}>
-            {event.coupleNames}
+            <Casal nomes={event.coupleNames} />
           </h1>
           {event.eventDate ? (
             <p className={estilo.data}>
               {new Date(event.eventDate).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}
             </p>
           ) : null}
+          <Ornamento largura={170} className={estilo.ornamentoTopo} />
           {event.welcomeMessage ? <p className={estilo.mensagem}>{event.welcomeMessage}</p> : null}
 
-          <div className={estilo.gravata} aria-hidden="true">
-            <div className={estilo.gravataSombra}>
-              <Image src="/landing/gravata.webp" alt="" width={453} height={2169} sizes="10vw" priority className={estilo.gravataFoto} />
-            </div>
-            <div className={estilo.gravataResta} style={{ clipPath: `inset(0 ${((1 - resta) * 86).toFixed(2)}% 0 0)` }}>
-              <Image src="/landing/gravata.webp" alt="" width={453} height={2169} sizes="10vw" priority className={estilo.gravataFoto} />
-            </div>
+          <div className={estilo.fitaSeda} role="img" aria-label={`${vendidos} de ${total} pedaços cortados`}>
+            <span className={estilo.sedaResta} style={{ ['--resta' as string]: `${(Math.max(0.3, resta) * 100).toFixed(2)}%` }} />
           </div>
-          <div
-            className={estilo.fita}
-            role="img"
-            aria-label={`${vendidos} de ${total} pedaços vendidos`}
-            style={{ ['--vendido' as string]: `${(total ? vendidos / total : 0) * 100}%` }}
-          />
           <p className={estilo.fitaTexto}>
             <span>
-              {vendidos.toLocaleString('pt-BR')} de {total.toLocaleString('pt-BR')} pedaços vendidos
+              {vendidos.toLocaleString('pt-BR')} de {total.toLocaleString('pt-BR')} pedaços cortados
             </span>
             <span className={estilo.valor}>{formatBRL(valor)} cada</span>
           </p>
           <p className={estilo.fatos}>
-            Cada pedaço pago concorre ao sorteio de prêmio na festa.
-            {event.prizes.length > 0 ? ` Prêmio${event.prizes.length > 1 ? 's' : ''}: ${event.prizes.map((p) => p.label).join(', ')}.` : ''}
+            Cada pedaço pago concorre ao sorteio na festa
+            {event.prizes.length > 0 ? `: ${event.prizes.map((p) => p.label).join(', ')}.` : '.'}
           </p>
         </section>
 
-        {!fechadas ? (
-          <Link href={`/e/${slug}/desafios`} className={estilo.cartaoDesafios}>
-            <span className={estilo.cartaoDesafiosTitulo}>Desafios da festa</span>
-            <span className={estilo.cartaoDesafiosTexto}>
-              Tirem uma foto, apareçam no telão e ganhem 1 pedaço bônus.
-            </span>
-          </Link>
-        ) : null}
 
         {semTempoReal && !falhaCarga ? (
           <button type="button" className={estilo.faixaAviso} onClick={tentar}>
@@ -340,7 +323,8 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
             </p>
           </section>
         ) : (
-          <section className={estilo.escolha} aria-labelledby="escolha-titulo">
+          <section className={`${convite.papel} ${estilo.escolha}`} aria-labelledby="escolha-titulo">
+            <Ornamento largura={120} />
             <h2 id="escolha-titulo" className={estilo.secaoTitulo}>
               Escolham seus pedaços
             </h2>
@@ -399,7 +383,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
                 </div>
                 {livres !== null && livres < 10 ? <p className={acesso.dica}>Restam só {plural(livres)}.</p> : null}
                 <button type="button" className={estilo.botaoSecundario} onClick={escolherAuto}>
-                  Sortear {plural(quantidade)} para nós
+                  Separar {plural(quantidade)}
                 </button>
               </div>
             ) : null}
@@ -491,6 +475,14 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
           {aviso}
         </p>
         {aviso ? <p className={estilo.avisoVisivel}>{aviso}</p> : null}
+        {!fechadas ? (
+          <Link href={`/e/${slug}/desafios`} className={estilo.cartaoDesafios}>
+            <span className={estilo.cartaoDesafiosTitulo}>Desafios da festa</span>
+            <span className={estilo.cartaoDesafiosTexto}>
+              Tirem uma foto, apareçam no telão e ganhem 1 pedaço bônus.
+            </span>
+          </Link>
+        ) : null}
       </main>
 
       {/* Gaveta fixa: o que já é de vocês, o nome e o PIX */}
