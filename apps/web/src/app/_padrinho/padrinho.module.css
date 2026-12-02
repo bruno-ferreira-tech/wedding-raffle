@@ -6,9 +6,9 @@
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: var(--cg-espaco-3);
-  min-height: 56px;
+  min-height: 60px;
   padding: 0 var(--cg-margem);
-  border-bottom: 1px solid var(--cg-linha);
+  border-bottom: 1px solid rgb(231 205 140 / 0.22);
 }
 
 .casal {
@@ -58,31 +58,39 @@
 
 .titulo {
   font-family: var(--cg-fonte-titulo);
-  font-size: 2rem;
-  font-weight: 400;
-  line-height: 1.1;
+  font-size: 2.25rem;
+  font-weight: 500;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+/* Blocos da coluna ocupam a largura toda (o campo do nome não encolhe) */
+.coluna > div {
+  width: 100%;
 }
 
 /* PIN */
 .caixasPin {
   display: flex;
+  justify-content: center;
   gap: 12px;
   margin-top: var(--cg-espaco-4);
 }
 
+/* PIN como linhas de preencher num convite: só o traço dourado embaixo */
 .caixaPin {
   display: grid;
   place-items: center;
-  width: 64px;
+  width: 56px;
   height: 72px;
-  border: 1px solid var(--cg-linha);
-  border-radius: 10px;
-  background: var(--campo);
-  font-size: 2rem;
+  border-bottom: 2px solid rgb(246 248 251 / 0.25);
+  font-family: var(--cg-fonte-titulo);
+  font-size: 2.5rem;
+  font-weight: 600;
 }
 
 .caixaPin[data-cheia] {
-  border-color: var(--cg-ouro-claro);
+  border-bottom-color: var(--cg-ouro);
 }
 
 .caixasPin[data-erro] .caixaPin {
@@ -110,12 +118,12 @@
 
 .tecla {
   height: 72px;
-  border: 1px solid var(--cg-linha);
-  border-radius: 12px;
-  background: var(--campo);
+  border: 1px solid rgb(246 248 251 / 0.1);
+  border-radius: 16px;
+  background: rgb(246 248 251 / 0.04);
   color: var(--cg-tinta);
   font: inherit;
-  font-size: 1.75rem;
+  font-size: 1.875rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -127,14 +135,17 @@
 }
 
 .tecla:active {
-  background: var(--cg-papel);
+  border-color: var(--cg-ouro);
+  background: rgb(201 154 63 / 0.18);
 }
 
 /* Quantidade */
 .valorCada {
-  font-size: var(--cg-texto-md);
-  font-weight: 600;
-  color: var(--cg-ouro-claro);
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.1875rem;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--cg-tinta-suave);
   font-variant-numeric: tabular-nums;
 }
 
@@ -147,11 +158,11 @@
 }
 
 .botaoGrande {
-  width: 88px;
-  height: 88px;
-  border: 1px solid var(--cg-linha);
-  border-radius: 16px;
-  background: var(--campo);
+  width: 80px;
+  height: 80px;
+  border: 1.5px solid rgb(201 154 63 / 0.75);
+  border-radius: 50%;
+  background: transparent;
   color: var(--cg-tinta);
   font: inherit;
   font-size: 2.5rem;
@@ -167,7 +178,8 @@
 
 .quantidade {
   min-width: 2ch;
-  font-size: 6rem;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 6.5rem;
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -183,7 +195,7 @@
 }
 
 .atalho {
-  min-width: 88px;
+  min-width: 80px;
   min-height: 56px;
   padding: 0 var(--cg-espaco-4);
   border: 1px solid var(--cg-linha);
@@ -198,7 +210,8 @@
 .total {
   margin-top: var(--cg-espaco-4);
   font-family: var(--cg-fonte-titulo);
-  font-size: 2.5rem;
+  font-size: 2.75rem;
+  font-weight: 600;
   line-height: 1;
   color: var(--cg-ouro-claro);
   font-variant-numeric: lining-nums tabular-nums;
@@ -230,11 +243,11 @@
   align-items: stretch;
   min-height: 64px;
   border: 0;
-  border-radius: 12px;
-  background: var(--cg-ouro-claro);
+  border-radius: 14px;
+  background: var(--cg-ouro);
   color: var(--cg-noite);
   font: inherit;
-  font-size: 1.125rem;
+  font-size: 1.1875rem;
   font-weight: 600;
   cursor: pointer;
   overflow: hidden;
@@ -249,7 +262,7 @@
   display: grid;
   place-items: center;
   padding: 0 var(--cg-espaco-4);
-  border-left: 2px dashed var(--cg-ouro);
+  border-left: 2px dashed rgb(11 23 48 / 0.35);
   font-size: var(--cg-texto-sm);
   font-variant-numeric: tabular-nums;
 }
@@ -275,44 +288,73 @@
   font-size: 1.125rem;
 }
 
-/* Recibo */
+/* Recibo: papel de convite com filete duplo dourado, como o comprovante do convidado */
 .recibo {
+  --cg-tinta-suave: #46526e;
+  --cg-ouro-claro: #7e5a17;
+
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--cg-espaco-2);
   width: 100%;
-  padding: var(--cg-espaco-8) var(--cg-espaco-6);
-  border: 1px solid rgb(231 205 140 / 0.4);
-  border-radius: 16px;
+  padding: 40px 26px 34px;
+  border-radius: 4px;
+  background: var(--cg-papel-claro);
+  color: var(--cg-noite);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.38);
+}
+
+.recibo::before,
+.recibo::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid rgb(201 154 63 / 0.7);
+  border-radius: 2px;
+}
+
+.recibo::before {
+  inset: 8px;
+}
+
+.recibo::after {
+  inset: 12px;
+  opacity: 0.45;
 }
 
 .check {
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
+  border: 1.5px solid var(--cg-ouro);
   border-radius: 50%;
-  background: var(--cg-ouro-claro);
-  color: var(--cg-noite);
-  font-size: 2.25rem;
+  background: transparent;
+  color: #7e5a17;
+  font-size: 2rem;
   font-weight: 700;
 }
 
 .reciboNome {
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.75rem;
+  font-weight: 500;
 }
 
 .reciboPedacos {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
+  color: #46526e;
 }
 
 /* Hoje */
 .totalHoje {
   font-family: var(--cg-fonte-titulo);
-  font-size: 2.5rem;
+  font-size: 3.25rem;
+  font-weight: 600;
+  line-height: 1;
   color: var(--cg-ouro-claro);
 }
 
@@ -354,8 +396,8 @@
   grid-template-columns: repeat(3, 1fr);
   height: calc(56px + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid var(--cg-linha);
-  background: #101e3e;
+  border-top: 1px solid rgb(231 205 140 / 0.3);
+  background: linear-gradient(180deg, #172a5a, #0e1b3c);
 }
 
 .abas button {
