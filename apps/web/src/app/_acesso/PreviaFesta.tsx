@@ -1,17 +1,19 @@
 'use client';
 
-import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
+import { Casal, Ornamento } from '../_convite/Convite';
 import estilo from './acesso.module.css';
 
 /*
- * Prévia da festa ao lado do formulário (referência 6 do 21st.dev: o produto funcionando ao lado).
- * É o telão da festa em miniatura: nome do casal, a gravata (foto real) encolhendo,
- * o total e os últimos PIX. Usa o valor e o tamanho que o casal escolhe no formulário.
+ * Prévia da festa ao lado do formulário: o telão em miniatura, na mesma linguagem do telão de
+ * verdade (guia/telas/telao-tipografico.md). Seda com listras douradas, o total em Bodoni e, a
+ * cada PIX simulado, a faixa de papel de convite cruzando a tela com o nome de quem cortou.
+ * Usa o valor e o tamanho que o casal escolhe no formulário.
  */
 
 const CONVIDADOS = ['Tia Beatriz', 'Primo Felipe', 'Madrinha Júlia', 'Seu Antônio', 'Vó Nair', 'Carol', 'Padrinho Lucas'];
-const INTERVALO = 2600;
+const INTERVALO = 3200;
+const FAIXA_MS = 2000;
 
 type Compra = { id: number; nome: string; pedacos: number };
 
@@ -21,11 +23,8 @@ const real = (reais: number) =>
 export function PreviaFesta({ casal, valor, tamanho }: { casal?: string; valor: number; tamanho: number }) {
   const inicial = Math.round(tamanho * 0.22);
   const [vendidos, setVendidos] = useState(inicial);
-  const [compras, setCompras] = useState<Compra[]>([
-    { id: 2, nome: 'Padrinho Lucas', pedacos: 2 },
-    { id: 1, nome: 'Tia Beatriz', pedacos: 3 },
-  ]);
-  const proximo = useRef(3);
+  const [faixa, setFaixa] = useState<Compra | null>(null);
+  const proximo = useRef(1);
   const vendidosAgora = useRef(inicial);
 
   // Novo tamanho: a festa de exemplo recomeça com 22% vendido
@@ -38,6 +37,7 @@ export function PreviaFesta({ casal, valor, tamanho }: { casal?: string; valor: 
   // PIX simulados chegando, devagar; parados com movimento reduzido
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let some = 0;
     const id = window.setInterval(() => {
       if (document.hidden) return;
       const pedacos = 1 + Math.floor(Math.random() * 3);
@@ -46,53 +46,47 @@ export function PreviaFesta({ casal, valor, tamanho }: { casal?: string; valor: 
       vendidosAgora.current = novo;
       setVendidos(novo);
       const nome = CONVIDADOS[Math.floor(Math.random() * CONVIDADOS.length)];
-      setCompras((lista) => [{ id: proximo.current++, nome, pedacos }, ...lista].slice(0, 3));
+      setFaixa({ id: proximo.current++, nome, pedacos });
+      window.clearTimeout(some);
+      some = window.setTimeout(() => setFaixa(null), FAIXA_MS);
     }, INTERVALO);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearInterval(id);
+      window.clearTimeout(some);
+    };
   }, [tamanho]);
 
-  const resta = Math.max(0, 1 - vendidos / tamanho);
-  const nome = casal?.trim() || 'Marina e Bruno';
+  const nome = casal?.trim() || 'Marina & Bruno';
 
   return (
     <figure className={estilo.previa} aria-label="Prévia do telão da festa de vocês">
-      <div className={estilo.tela}>
+      <div className={estilo.tela} data-destaque={faixa ? '' : undefined}>
         <div className={estilo.telaTopo}>
-          <span>{nome}</span>
+          <span>
+            <Casal nomes={nome} />
+          </span>
           <span className={estilo.aoVivo}>ao vivo</span>
         </div>
 
-        {/* A gravata deitada, encolhendo pela ponta a cada pedaço vendido */}
-        <div className={estilo.telaGravata} aria-hidden="true">
-          <div className={estilo.telaGravataSombra}>
-            <Image src="/landing/gravata.webp" alt="" width={453} height={2169} sizes="10vw" className={estilo.telaGravataFoto} />
-          </div>
-          <div className={estilo.telaGravataResta} style={{ clipPath: `inset(0 ${((1 - resta) * 86).toFixed(2)}% 0 0)` }}>
-            <Image src="/landing/gravata.webp" alt="" width={453} height={2169} sizes="10vw" className={estilo.telaGravataFoto} />
-          </div>
-        </div>
-
-        <div className={estilo.telaNumeros}>
-          <div>
-            <p className={estilo.telaRotulo}>Arrecadado na festa</p>
-            <p className={estilo.telaTotal}>{real(vendidos * valor)}</p>
-          </div>
+        <div className={estilo.telaCentro}>
+          <p className={estilo.telaRotulo}>arrecadado no corte da gravata</p>
+          <p className={estilo.telaTotal}>{real(vendidos * valor)}</p>
+          <Ornamento largura={110} />
           <p className={estilo.telaContagem}>
-            {vendidos.toLocaleString('pt-BR')} de {tamanho.toLocaleString('pt-BR')} pedaços
+            {vendidos.toLocaleString('pt-BR')} de {tamanho.toLocaleString('pt-BR')} pedaços cortados
           </p>
         </div>
 
-        <ul className={estilo.telaCompras}>
-          {compras.map((c) => (
-            <li key={c.id}>
-              <span>{c.nome}</span>
-              <span className={estilo.telaQtd}>
-                {c.pedacos} {c.pedacos === 1 ? 'pedaço' : 'pedaços'}
-              </span>
-              <span className={estilo.telaValor}>{real(c.pedacos * valor)}</span>
-            </li>
-          ))}
-        </ul>
+        {/* A faixa de convite que cruza o telão a cada PIX */}
+        {faixa ? (
+          <div key={faixa.id} className={estilo.telaFaixa} aria-hidden="true">
+            <p className={estilo.telaFaixaRotulo}>acabou de cortar a gravata</p>
+            <p className={estilo.telaFaixaNome}>{faixa.nome}</p>
+            <p className={estilo.telaFaixaApoio}>
+              {faixa.pedacos} {faixa.pedacos === 1 ? 'pedaço' : 'pedaços'} · <b>{real(faixa.pedacos * valor)}</b>
+            </p>
+          </div>
+        ) : null}
       </div>
       <figcaption className={estilo.previaLegenda}>
         É isto que os convidados veem no telão da festa. Se todos os pedaços forem vendidos, entram{' '}

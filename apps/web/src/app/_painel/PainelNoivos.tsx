@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useRef, useState, useTransition } from 'react';
@@ -24,6 +23,7 @@ import {
 import { formatBRL, formatRaffleNumber } from '@/lib/money';
 import { parseRealtimeEvent } from '@/lib/sse';
 import acesso from '../_acesso/acesso.module.css';
+import { Casal, Ornamento, convite } from '../_convite/Convite';
 import { TAMANHOS, VALORES_SUGERIDOS, erroDoPin } from '../_acesso/regras';
 import estilo from './painel.module.css';
 import { BarraPainel } from './BarraPainel';
@@ -157,7 +157,6 @@ export function PainelNoivos() {
 
   const total = festa.totalNumbers;
   const vendidos = estado.counts.pago;
-  const resta = total ? 1 - vendidos / total : 1;
   const origem = typeof window !== 'undefined' ? window.location.origin : '';
   const links = [
     { id: 'convidados', nome: 'Para os convidados', descricao: 'O QR Code das mesas abre este link.', url: `${origem}/e/${festa.slug}` },
@@ -171,8 +170,10 @@ export function PainelNoivos() {
       <main className={estilo.conteudo}>
         <div className={estilo.cabecalho}>
           <div>
-            <p className={estilo.ola}>Olá, {usuario?.name}</p>
-            <h1 className={estilo.titulo}>{festa.coupleNames}</h1>
+            <p className={convite.sobrescrito}>Olá, {usuario?.name}. O corte da gravata de</p>
+            <h1 className={estilo.titulo}>
+              <Casal nomes={festa.coupleNames} />
+            </h1>
           </div>
           <span className={estilo.situacao} data-fechada={festa.salesStatus === 'closed' ? '' : undefined}>
             {festa.salesStatus === 'closed' ? 'Vendas fechadas para o sorteio' : 'Vendas abertas'}
@@ -186,21 +187,12 @@ export function PainelNoivos() {
               <span>{festa.coupleNames}</span>
               <span className={estilo.aoVivo}>ao vivo</span>
             </div>
-            <div className={estilo.telaGravata} aria-hidden="true">
-              <div className={estilo.telaGravataSombra}>
-                <Image src="/landing/gravata.webp" alt="" width={453} height={2169} sizes="10vw" className={estilo.telaGravataFoto} />
-              </div>
-              <div className={estilo.telaGravataResta} style={{ clipPath: `inset(0 ${((1 - resta) * 86).toFixed(2)}% 0 0)` }}>
-                <Image src="/landing/gravata.webp" alt="" width={453} height={2169} sizes="10vw" className={estilo.telaGravataFoto} />
-              </div>
-            </div>
-            <div className={estilo.telaNumeros}>
-              <div>
-                <p className={estilo.rotulo}>Arrecadado na festa</p>
-                <p className={estilo.telaTotal}>{formatBRL(estado.arrecadadoCents)}</p>
-              </div>
+            <div className={estilo.telaCentro}>
+              <p className={estilo.telaRotulo}>arrecadado no corte da gravata</p>
+              <p className={estilo.telaTotal}>{formatBRL(estado.arrecadadoCents)}</p>
+              <Ornamento largura={150} />
               <p className={estilo.telaContagem}>
-                {vendidos.toLocaleString('pt-BR')} de {total.toLocaleString('pt-BR')} pedaços
+                {vendidos.toLocaleString('pt-BR')} de {total.toLocaleString('pt-BR')} pedaços cortados
               </p>
             </div>
             {estado.recentSales.length > 0 ? (
@@ -218,9 +210,9 @@ export function PainelNoivos() {
           </figure>
 
           {/* A carteira */}
-          <section className={estilo.carteira} aria-labelledby="carteira-titulo">
-            <p id="carteira-titulo" className={estilo.rotulo}>
-              Saldo para sacar
+          <section className={`${convite.papel} ${estilo.carteira}`} aria-labelledby="carteira-titulo">
+            <p id="carteira-titulo" className={convite.sobrescrito}>
+              saldo para sacar
             </p>
             <p className={estilo.saldo}>{formatBRL(saldo.availableBalanceCents)}</p>
             <Saque festa={festa} saldo={saldo} aoSacar={() => void carregar()} />

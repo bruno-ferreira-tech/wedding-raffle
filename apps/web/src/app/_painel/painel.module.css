@@ -24,7 +24,9 @@
 
 .nav a[aria-current='page'] {
   color: var(--cg-tinta);
-  background: var(--cg-papel);
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--cg-ouro);
+  border-radius: 0;
 }
 
 .conteudo {
@@ -61,8 +63,8 @@
 .titulo {
   margin-top: var(--cg-espaco-1);
   font-family: var(--cg-fonte-titulo);
-  font-size: clamp(2rem, 1.6rem + 1.6vw, 3rem);
-  font-weight: 400;
+  font-size: clamp(2.25rem, 1.7rem + 2vw, 3.5rem);
+  font-weight: 500;
   line-height: 1.05;
   letter-spacing: -0.02em;
 }
@@ -100,24 +102,51 @@
   margin: 0 auto;
 }
 
-.tela,
-.carteira {
+/* O telão em miniatura: a mesma cena do telão (seda, listras, total em Bodoni) */
+.tela {
+  position: relative;
   margin: 0;
   padding: var(--cg-espaco-6);
-  border: 1px solid rgb(246 248 251 / 0.08);
-  border-radius: 18px;
-}
-
-.tela {
-  background: linear-gradient(160deg, var(--cg-seda), #121f44);
+  overflow: hidden;
+  border: 1px solid rgb(231 205 140 / 0.22);
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(
+      -35deg,
+      transparent 0 90px,
+      rgb(201 154 63 / 0.16) 90px 91.5px,
+      transparent 91.5px 96px,
+      rgb(201 154 63 / 0.16) 96px 96.5px,
+      transparent 96.5px 110px
+    ),
+    radial-gradient(ellipse 75% 80% at 50% 45%, #22376f 0%, #172a5a 45%, var(--cg-noite) 100%);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
   font-variant-numeric: tabular-nums;
 }
 
+.telaCentro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: var(--cg-espaco-8) 0 var(--cg-espaco-6);
+  text-align: center;
+}
+
+.telaRotulo {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.0625rem;
+  font-style: italic;
+  color: rgb(246 248 251 / 0.75);
+}
+
+/* A carteira: papel de convite */
 .carteira {
+  align-self: start;
   display: flex;
   flex-direction: column;
   gap: var(--cg-espaco-4);
-  background: var(--campo);
+  padding: 32px 28px 26px;
 }
 
 .telaTopo {
@@ -191,13 +220,15 @@
 }
 
 .rotulo {
-  font-size: 0.8125rem;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.0625rem;
+  font-style: italic;
   color: var(--cg-tinta-suave);
 }
 
 .telaTotal {
-  margin-top: 2px;
-  font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem);
+  font-family: var(--cg-fonte-titulo);
+  font-size: clamp(3rem, 2rem + 3vw, 4.5rem);
   font-weight: 600;
   line-height: 1;
   color: var(--cg-ouro-claro);
@@ -222,7 +253,14 @@
   gap: var(--cg-espaco-3);
   padding: 10px 0;
   border-bottom: 1px solid rgb(246 248 251 / 0.08);
-  font-size: var(--cg-texto-sm);
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.compras li .suave {
+  font-family: var(--cg-fonte-texto);
+  font-weight: 400;
 }
 
 .compras li:last-child {
@@ -242,10 +280,12 @@
 }
 
 .saldo {
-  font-size: clamp(2.25rem, 1.6rem + 2vw, 3rem);
+  margin-top: -6px;
+  font-family: var(--cg-fonte-titulo);
+  font-size: clamp(2.75rem, 2rem + 2.4vw, 3.75rem);
   font-weight: 600;
   line-height: 1;
-  color: var(--cg-ouro-claro);
+  color: var(--cg-ouro-texto);
   font-variant-numeric: tabular-nums;
 }
 
@@ -276,16 +316,18 @@
   margin-top: var(--cg-espaco-6);
 }
 
+/* Números do dia: entre filetes dourados, sem caixas */
 .numeros > div {
-  padding: var(--cg-espaco-4) var(--cg-espaco-6);
-  border: 1px solid var(--cg-linha);
-  border-radius: 14px;
+  padding: var(--cg-espaco-4) var(--cg-espaco-2);
+  border-top: 1px solid rgb(231 205 140 / 0.35);
+  text-align: center;
 }
 
 .numero {
   margin: 4px 0;
   font-family: var(--cg-fonte-titulo);
-  font-size: 2rem;
+  font-size: 2.75rem;
+  font-weight: 500;
   line-height: 1.1;
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -301,8 +343,8 @@
 
 .secaoTitulo {
   font-family: var(--cg-fonte-titulo);
-  font-size: 1.5rem;
-  font-weight: 400;
+  font-size: 1.75rem;
+  font-weight: 500;
   line-height: 1.15;
 }
 
@@ -321,17 +363,14 @@
   flex-direction: column;
   justify-content: space-between;
   gap: var(--cg-espaco-4);
-  padding: var(--cg-espaco-4) var(--cg-espaco-6);
-  border: 1px solid var(--cg-linha);
-  border-radius: 14px;
-}
-
-.link[data-principal] {
-  border-color: rgb(231 205 140 / 0.45);
+  padding: var(--cg-espaco-4) 0 0;
+  border-top: 1px solid rgb(231 205 140 / 0.35);
 }
 
 .linkNome {
-  font-weight: 600;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.25rem;
+  font-weight: 500;
 }
 
 .url {
@@ -424,9 +463,9 @@
 .dialogo {
   width: min(100% - 2rem, 30rem);
   padding: 0;
-  border: 1px solid rgb(246 248 251 / 0.12);
-  border-radius: 18px;
-  background: #101e3e;
+  border: 1px solid rgb(231 205 140 / 0.35);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #182b5c, #0e1b3c);
   color: var(--cg-tinta);
 }
 
@@ -460,7 +499,8 @@
 
 .saldoDialogo {
   margin-top: -8px;
-  font-size: 2rem;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 2.5rem;
   font-weight: 600;
   color: var(--cg-ouro-claro);
   font-variant-numeric: tabular-nums;
@@ -492,6 +532,11 @@
 }
 
 @media (max-width: 63.99rem) {
+  /* No celular o saldo vem antes do telão em miniatura */
+  .carteira {
+    order: -1;
+  }
+
   .grade,
   .duasColunas {
     grid-template-columns: minmax(0, 1fr);
@@ -514,8 +559,8 @@
     grid-template-columns: repeat(5, 1fr);
     gap: 0;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-    border-top: 1px solid rgb(246 248 251 / 0.1);
-    background: #101e3e;
+    border-top: 1px solid rgb(231 205 140 / 0.3);
+    background: linear-gradient(180deg, #172a5a, #0e1b3c);
   }
 
   .nav a,
@@ -538,11 +583,12 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--cg-espaco-3);
-    padding: var(--cg-espaco-3) var(--cg-espaco-4);
+    padding: var(--cg-espaco-3) 0;
+    text-align: left;
   }
 
   .numero {
-    font-size: 1.5rem;
+    font-size: 1.75rem;
   }
 }
 

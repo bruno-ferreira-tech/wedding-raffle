@@ -24,7 +24,7 @@
   margin: 0;
   padding: var(--cg-espaco-6) 0 0;
   border: 0;
-  border-top: 1px solid var(--cg-linha);
+  border-top: 1px solid rgb(231 205 140 / 0.3);
 }
 
 .bloco legend {
@@ -94,21 +94,17 @@
 
 .exemplo {
   margin-bottom: var(--cg-espaco-4);
-  padding: var(--cg-espaco-2) var(--cg-espaco-3);
-  border: 1px dashed rgb(231 205 140 / 0.4);
-  border-radius: 8px;
-  font-size: 0.8125rem;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1rem;
+  font-style: italic;
   text-align: center;
-  color: var(--cg-ouro-claro);
+  color: var(--cg-tinta-suave);
 }
 
 .previa {
   position: sticky;
   top: var(--cg-espaco-6);
-  padding: var(--cg-espaco-8);
-  border: 1px solid rgb(246 248 251 / 0.08);
-  border-radius: 24px;
-  background: linear-gradient(160deg, var(--cg-seda), #121f44);
+  padding-top: var(--cg-espaco-8);
 }
 
 @media (max-width: 63.99rem) {
@@ -119,7 +115,7 @@
   .previa {
     position: static;
     order: -1;
-    padding: var(--cg-espaco-4);
+    padding: 0;
   }
 }
 
