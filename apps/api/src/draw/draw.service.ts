@@ -7,7 +7,6 @@ import {
 } from '@nestjs/common';
 import { randomInt } from 'node:crypto';
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { EventResolver } from '../common/event-resolver.service';
 import { DB, type Db } from '../db/db.module';
 import { drawResults, eventPrizes, raffleNumbers } from '../db/schema';
 import { eligiblePool, pickWinner } from '../domain/draw';
@@ -27,17 +26,7 @@ export class DrawService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(EVENT_BUS) private readonly bus: EventBus,
-    private readonly resolver: EventResolver,
   ) {}
-
-  /** Compatibilidade com /admin/draw: aceita slug ou eventId no corpo. */
-  async drawNext(rawBody: unknown): Promise<DrawWinnerResponse> {
-    const body = (rawBody ?? {}) as Record<string, unknown>;
-    const eventId = await this.resolver.resolveId(
-      EventResolver.pick(body.slug, body.eventId),
-    );
-    return this.drawForEvent(eventId, body.prizeLabel);
-  }
 
   /**
    * Sorteia o próximo prêmio. Roda inteiro numa transação com a linha do

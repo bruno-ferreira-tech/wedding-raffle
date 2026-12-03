@@ -574,17 +574,9 @@ export function listEventPayouts(id: number): Promise<Payout[]> {
   return apiFetch<Payout[]>(`/dashboard/events/${id}/payouts`);
 }
 
-// Legacy admin/padrinho backward compatibility
+// Legacy padrinho backward compatibility
 export function loginPadrinho(password: string): Promise<{ ok: true }> {
   return apiFetch<{ ok: true }>('/auth/padrinho', {
-    method: 'POST',
-    body: JSON.stringify({ password }),
-    withCredentials: true,
-  });
-}
-
-export function loginAdmin(password: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>('/auth/admin', {
     method: 'POST',
     body: JSON.stringify({ password }),
     withCredentials: true,
@@ -598,26 +590,6 @@ export function markPaid(input: {
   return apiFetch<OrderResponse>('/padrinho/mark-paid', {
     method: 'POST',
     body: JSON.stringify(input),
-    withCredentials: true,
-  });
-}
-
-export function setSalesStatus(
-  status: SalesStatus,
-): Promise<{ salesStatus: SalesStatus }> {
-  return apiFetch<{ salesStatus: SalesStatus }>('/admin/sales', {
-    method: 'POST',
-    body: JSON.stringify({ status }),
-    withCredentials: true,
-  });
-}
-
-export function drawNext(input?: {
-  prizeLabel?: string;
-}): Promise<DrawResult> {
-  return apiFetch<DrawResult>('/admin/draw', {
-    method: 'POST',
-    body: JSON.stringify(input?.prizeLabel ? { prizeLabel: input.prizeLabel } : {}),
     withCredentials: true,
   });
 }

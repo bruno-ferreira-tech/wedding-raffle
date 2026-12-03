@@ -35,7 +35,7 @@ Teste de carga numa máquina de desenvolvimento (API e gerador de carga na mesma
 
 - Limite por IP (generoso, porque o Wi-Fi do salão compartilha IP): 3.000/min geral; 20/min em login e cadastro; 120/min em compra; 10/min em saque.
 - PIN do padrinho: 8 falhas por IP em 15 min bloqueiam com 429; PIN gerado com 6 dígitos quando o casal não define.
-- Sessões assinadas com validade (7 dias para os noivos, 24 h para padrinho/admin). Senhas com scrypt assíncrono.
+- Sessões assinadas com validade (7 dias para os noivos, 24 h para o padrinho). Senhas com scrypt assíncrono.
 - Slug ou id inexistente responde 404; nenhum dado de um casamento vaza para outro (inclusive no SSE).
 - `confirm-fake` não existe em produção.
 - Saque só vai para a chave PIX cadastrada no casamento. Chave diferente no corpo do pedido dá 400; casamento sem chave cadastrada não saca.

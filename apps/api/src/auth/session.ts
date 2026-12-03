@@ -1,9 +1,9 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-export type SessionRole = 'padrinho' | 'admin';
+export type SessionRole = 'padrinho';
 
 export const SESSION_COOKIE_NAME = 'wr_session';
-/** Sessões de padrinho/admin legadas valem 24h. */
+/** Sessões de padrinho legadas valem 24h. */
 export const ROLE_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 function requireSessionSecret(): string {
@@ -51,7 +51,7 @@ export function verifySessionCookie(
     return null;
   }
   const [role, expRaw, signature] = parts;
-  if (role !== 'padrinho' && role !== 'admin') {
+  if (role !== 'padrinho') {
     return null;
   }
 

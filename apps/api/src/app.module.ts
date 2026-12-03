@@ -3,7 +3,6 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { join } from 'node:path';
-import { AdminModule } from './admin/admin.module';
 import { AppController } from './app.controller';
 import { AuthModule } from './auth/auth.module';
 import { ChallengesModule } from './challenges/challenges.module';
@@ -42,7 +41,6 @@ import { StateModule } from './state/state.module';
     OrdersModule,
     NumbersModule,
     PadrinhoModule,
-    AdminModule,
     StateModule,
     PayoutsModule,
     ChallengesModule,

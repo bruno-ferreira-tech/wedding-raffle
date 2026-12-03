@@ -90,8 +90,8 @@ export function requireOrderToken(): boolean {
 }
 
 /**
- * Evento usado pelas rotas legadas que não informam slug (/telao, /padrinho,
- * /admin). Em desenvolvimento cai no evento 1 do seed; em produção só existe
+ * Evento usado pelas rotas legadas que não informam slug (/telao e
+ * /padrinho). Em desenvolvimento cai no evento 1 do seed; em produção só existe
  * se for configurado explicitamente.
  */
 export function defaultEventId(): number | null {

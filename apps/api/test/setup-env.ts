@@ -5,7 +5,6 @@
 process.env.NODE_ENV = 'test';
 process.env.SESSION_SECRET = 'segredo-dos-testes-e2e-com-mais-de-32-caracteres';
 process.env.PAYMENT_PROVIDER = 'fake';
-process.env.ADMIN_PASSWORD = 'admin-e2e';
 process.env.PADRINHO_PASSWORD = 'padrinho-e2e';
 // Os testes simulam convidados em IPs diferentes via X-Forwarded-For.
 process.env.TRUST_PROXY = 'true';

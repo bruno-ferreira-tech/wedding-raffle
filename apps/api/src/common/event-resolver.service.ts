@@ -18,7 +18,7 @@ export type EventRef = string | number | null | undefined;
  * que não existe, a resposta é 404. Nunca cai silenciosamente no evento 1,
  * que era o comportamento antigo e misturava dados de casais diferentes.
  *
- * Só quando nada é informado (rotas legadas /telao, /padrinho, /admin) é que
+ * Só quando nada é informado (rotas legadas /telao e /padrinho) é que
  * se usa DEFAULT_EVENT_ID.
  */
 @Injectable()

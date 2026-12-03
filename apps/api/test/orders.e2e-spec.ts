@@ -131,13 +131,13 @@ describe('Pedidos sob concorrência', () => {
     expect(Math.abs(diff - 15 * 60_000)).toBeLessThan(5_000);
   });
 
-  it('compra com vendas fechadas dá 409 e /admin exige login', async () => {
+  it('compra com vendas fechadas dá 409 e o /admin antigo não existe mais', async () => {
     const admin = await fetch(`${t.base}/admin/sales`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ status: 'closed' }),
     });
-    expect(admin.status).toBe(401);
+    expect(admin.status).toBe(404);
 
     await t.sql`update events set sales_status='closed' where id=1`;
     const r = await api('POST', '/orders', {

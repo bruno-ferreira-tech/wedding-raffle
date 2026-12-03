@@ -33,7 +33,6 @@ nano .env
 ```
 
 Preencha as variáveis em `.env`:
-* `ADMIN_PASSWORD`: Senha forte dos noivos.
 * `PADRINHO_PASSWORD`: Senha fácil dos padrinhos.
 * `SESSION_SECRET`: Uma string aleatória longa (mínimo 32 caracteres).
 * `PAYMENT_PROVIDER`: `mercadopago`, `stripe` ou `fake`.
@@ -80,7 +79,6 @@ Recarregue o Caddy: `sudo systemctl reload caddy`.
 4. Start Command: `npm run start:prod --workspace=@wedding/api`
 5. Variáveis de Ambiente no Painel:
    * `DATABASE_URL` = sua URL do Neon/Supabase
-   * `ADMIN_PASSWORD` = senha master
    * `PADRINHO_PASSWORD` = senha padrinhos
    * `SESSION_SECRET` = chave aleatória de 32+ caracteres
    * `PAYMENT_PROVIDER` = `mercadopago` ou `stripe`
@@ -122,11 +120,11 @@ Para que os pagamentos PIX sejam confirmados automaticamente no telão:
 
 ## ✅ Checklist do Dia do Evento
 
-1. [ ] Acessar `/admin` com a `ADMIN_PASSWORD` e checar se o contador marca **2000 números disponíveis**.
+1. [ ] Entrar no painel dos noivos (`/login`, depois `/dashboard`) e checar se a festa marca **2000 pedaços** e o valor certo.
 2. [ ] Testar uma compra real de R$ 20,00 no PIX e verificar se o número muda para `pago` e aparece no feed do `/telao`.
 3. [ ] Abrir `/padrinho` no celular dos padrinhos com a `PADRINHO_PASSWORD` e simular uma venda presencial.
 4. [ ] Conectar o notebook do projetor na rota `/telao` em tela cheia (`F11`).
-5. [ ] Na hora do sorteio: entrar no `/admin`, clicar em **Encerrar vendas** e sortear os prêmios na sequência!
+5. [ ] Na hora do sorteio: no painel dos noivos, em `/dashboard/sorteio`, fechar as vendas e sortear os prêmios na sequência.
 
 ---
 

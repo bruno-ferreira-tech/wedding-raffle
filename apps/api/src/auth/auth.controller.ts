@@ -27,7 +27,7 @@ type LoginBody = {
 };
 
 function requireEnvPassword(
-  name: 'PADRINHO_PASSWORD' | 'ADMIN_PASSWORD',
+  name: 'PADRINHO_PASSWORD',
 ): string {
   const value = process.env[name];
   if (!value) {
@@ -113,15 +113,6 @@ export class AuthController {
       requireEnvPassword('PADRINHO_PASSWORD'),
       res,
     );
-  }
-
-  @Post('admin')
-  @Throttle(AUTH_LIMIT)
-  loginAdmin(
-    @Body() body: LoginBody,
-    @Res({ passthrough: true }) res: Response,
-  ): { ok: true } {
-    return this.login(body, 'admin', requireEnvPassword('ADMIN_PASSWORD'), res);
   }
 
   private login(
