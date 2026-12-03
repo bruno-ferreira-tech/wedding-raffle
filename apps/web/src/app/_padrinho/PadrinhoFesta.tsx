@@ -22,7 +22,7 @@ import estilo from './padrinho.module.css';
 
 /*
  * Modo padrinho (guia/telas/padrinho.md e escolhas.md): no celular, no salão, com uma mão.
- * PIN com teclado próprio; depois três toques: quantos pedaços, quem pagou, "Recebi o dinheiro".
+ * PIN num campo de verdade (abre o teclado numérico do celular; no notebook, digita direto); depois três toques: quantos pedaços, quem pagou, "Recebi o dinheiro".
  * Os pedaços são escolhidos entre os livres. Recibo na hora e a aba "Hoje" com as vendas
  * deste celular. Fundo noite e linguagem das telas de acesso.
  */
@@ -134,14 +134,21 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
     }
   }
 
-  function tecla(t: string) {
+  // O campo do PIN: só números, até 4; confere sozinho no quarto dígito
+  const campoPin = useRef<HTMLInputElement>(null);
+  const [pinFocado, setPinFocado] = useState(false);
+  function digitarPin(texto: string) {
     if (verificando) return;
-    if (t === 'apagar') return setPin((p) => p.slice(0, -1));
-    if (pin.length >= 4) return;
-    const novo = pin + t;
+    const novo = texto.replace(/\D/g, '').slice(0, 4);
     setPin(novo);
     if (novo.length === 4) void verificar(novo);
   }
+
+  // No notebook (mouse), o campo já abre focado para digitar direto; no celular espera o toque,
+  // para o teclado não cobrir a tela antes de a pessoa ver o que é
+  useEffect(() => {
+    if (passo === 'pin' && window.matchMedia('(pointer: fine)').matches) campoPin.current?.focus();
+  }, [passo]);
 
   const livres = celulas ? livresFora(celulas, []).length : null;
   const maximo = Math.max(0, Math.min(50, livres ?? 50));
@@ -197,7 +204,7 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
   const totalHoje = hoje.reduce((s, v) => s + v.centavos, 0);
 
   return (
-    <div className={acesso.pagina}>
+    <div className={`${acesso.pagina} ${estilo.pagina}`}>
       <header className={estilo.barra}>
         <Link href="/" className={acesso.marca} aria-label="Corta-Gravata, página inicial">
           <SimboloFaixas className={acesso.simbolo} />
@@ -216,31 +223,39 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
         <main className={estilo.coluna}>
           <h1 className={estilo.titulo}>Modo padrinho</h1>
           <p className={acesso.apoio}>Digitem o PIN que os noivos passaram.</p>
-          <div className={estilo.caixasPin} data-erro={erroPin ? '' : undefined} aria-label={`${pin.length} de 4 números digitados`}>
+          {/* Um campo só, por cima das quatro linhas: tocar abre o teclado numérico do celular */}
+          <label className={estilo.caixasPin} data-erro={erroPin ? '' : undefined}>
+            <span className={estilo.somenteLeitor}>PIN de 4 números</span>
             {[0, 1, 2, 3].map((i) => (
-              <span key={i} className={estilo.caixaPin} data-cheia={i < pin.length ? '' : undefined}>
+              <span
+                key={i}
+                className={estilo.caixaPin}
+                data-cheia={i < pin.length ? '' : undefined}
+                data-atual={pinFocado && i === Math.min(pin.length, 3) ? '' : undefined}
+                aria-hidden="true"
+              >
                 {i < pin.length ? '•' : ''}
               </span>
             ))}
-          </div>
+            <input
+              ref={campoPin}
+              className={estilo.campoPin}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="one-time-code"
+              enterKeyHint="done"
+              maxLength={4}
+              value={pin}
+              disabled={verificando}
+              onChange={(e) => digitarPin(e.target.value)}
+              onFocus={() => setPinFocado(true)}
+              onBlur={() => setPinFocado(false)}
+            />
+          </label>
           <p className={estilo.mensagemPin} role={erroPin ? 'alert' : undefined}>
-            {verificando ? 'Conferindo…' : erroPin ?? ''}
+            {verificando ? 'Conferindo…' : erroPin ?? (pinFocado ? '' : 'Toquem nas linhas para digitar.')}
           </p>
-          <div className={estilo.teclado}>
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'apagar', '0'].map((t) => (
-              <button
-                key={t}
-                type="button"
-                className={estilo.tecla}
-                data-apagar={t === 'apagar' ? '' : undefined}
-                disabled={verificando}
-                aria-label={t === 'apagar' ? 'Apagar' : t}
-                onClick={() => tecla(t)}
-              >
-                {t === 'apagar' ? '⌫' : t}
-              </button>
-            ))}
-          </div>
         </main>
       ) : aba === 'fotos' ? (
         <FotosPadrinho

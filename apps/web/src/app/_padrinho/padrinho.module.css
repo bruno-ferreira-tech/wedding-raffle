@@ -1,7 +1,15 @@
 /* Modo padrinho: celular, salão escuro, uma mão. Alvos de 56 px ou mais.
    Cores da noite vêm de .pagina (_acesso/acesso.module.css). */
 
+/* No notebook o modo padrinho fica numa coluna de celular no centro, em vez de esticar */
+.pagina {
+  --coluna-padrinho: 28rem;
+}
+
 .barra {
+  width: 100%;
+  max-width: var(--coluna-padrinho);
+  margin: 0 auto;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -65,14 +73,16 @@
 }
 
 /* Blocos da coluna ocupam a largura toda (o campo do nome não encolhe) */
-.coluna > div {
+.coluna > div:not(.rodape) {
   width: 100%;
 }
 
 /* PIN */
 .caixasPin {
+  position: relative;
   display: flex;
   justify-content: center;
+  cursor: text;
   gap: 12px;
   margin-top: var(--cg-espaco-4);
 }
@@ -93,6 +103,34 @@
   border-bottom-color: var(--cg-ouro);
 }
 
+/* A linha onde entra o próximo número, enquanto o campo está focado */
+.caixaPin[data-atual] {
+  border-bottom-color: var(--cg-ouro-claro);
+  box-shadow: 0 2px 0 var(--cg-ouro-claro);
+}
+
+/* O campo de verdade fica por cima das linhas, invisível: o toque abre o teclado do aparelho.
+   16 px de fonte para o iPhone não dar zoom. */
+.campoPin {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  letter-spacing: 3em;
+  outline: none;
+  cursor: text;
+}
+
+.campoPin::selection {
+  background: transparent;
+}
+
 .caixasPin[data-erro] .caixaPin {
   border-color: var(--cg-erro);
 }
@@ -100,43 +138,11 @@
 .mensagemPin {
   min-height: 1.5em;
   font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+.caixasPin[data-erro] + .mensagemPin {
   color: var(--cg-erro);
-}
-
-.teclado {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  width: min(100%, 28rem);
-  margin: 0 auto;
-  padding: var(--cg-espaco-3) var(--cg-margem) calc(var(--cg-espaco-4) + env(safe-area-inset-bottom));
-}
-
-.tecla {
-  height: 72px;
-  border: 1px solid rgb(246 248 251 / 0.1);
-  border-radius: 16px;
-  background: rgb(246 248 251 / 0.04);
-  color: var(--cg-tinta);
-  font: inherit;
-  font-size: 1.875rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-
-.tecla[data-apagar] {
-  background: transparent;
-  font-size: 1.5rem;
-}
-
-.tecla:active {
-  border-color: var(--cg-ouro);
-  background: rgb(201 154 63 / 0.18);
 }
 
 /* Quantidade */
@@ -170,8 +176,7 @@
 }
 
 .botaoGrande:disabled,
-.atalho:disabled,
-.tecla:disabled {
+.atalho:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
@@ -392,6 +397,8 @@
   left: 0;
   right: 0;
   bottom: 0;
+  width: min(100%, var(--coluna-padrinho));
+  margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   height: calc(56px + env(safe-area-inset-bottom));
@@ -440,7 +447,6 @@
   white-space: nowrap;
 }
 
-.tecla:focus-visible,
 .botaoGrande:focus-visible,
 .atalho:focus-visible,
 .principal:focus-visible,
@@ -448,4 +454,18 @@
 .abas button:focus-visible {
   outline: 2px solid var(--cg-ouro-claro);
   outline-offset: 2px;
+}
+
+/* Notebook: a coluna ganha bordas laterais finas, como um celular de pé no meio da tela */
+@media (min-width: 40rem) {
+  .barra,
+  .coluna,
+  .abas {
+    border-right: 1px solid rgb(231 205 140 / 0.12);
+    border-left: 1px solid rgb(231 205 140 / 0.12);
+  }
+
+  .coluna {
+    min-height: calc(100svh - 60px);
+  }
 }
