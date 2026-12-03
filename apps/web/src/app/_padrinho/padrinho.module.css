@@ -1,14 +1,24 @@
 /* Modo padrinho: celular, salão escuro, uma mão. Alvos de 56 px ou mais.
    Cores da noite vêm de .pagina (_acesso/acesso.module.css). */
 
-/* No notebook o modo padrinho fica numa coluna de celular no centro, em vez de esticar */
+/* Largura das peças fixas no celular (rodapé e abas) */
 .pagina {
   --coluna-padrinho: 28rem;
+}
+
+/* No celular a mesa não existe: a venda ocupa a tela e o caixa do dia fica na aba "Hoje" */
+.mesa {
+  display: contents;
+}
+
+.ladoHoje {
+  display: none;
 }
 
 .barra {
   width: 100%;
   max-width: var(--coluna-padrinho);
+  max-width: 100%;
   margin: 0 auto;
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -456,16 +466,109 @@
   outline-offset: 2px;
 }
 
-/* Notebook: a coluna ganha bordas laterais finas, como um celular de pé no meio da tela */
-@media (min-width: 40rem) {
-  .barra,
-  .coluna,
-  .abas {
-    border-right: 1px solid rgb(231 205 140 / 0.12);
-    border-left: 1px solid rgb(231 205 140 / 0.12);
+/* ---------- Notebook: um caixa de festa, com a venda e o dia lado a lado ---------- */
+@media (min-width: 64rem) {
+  .barra {
+    padding: 0 40px;
   }
 
-  .coluna {
-    min-height: calc(100svh - 60px);
+  /* As abas sobem para o cabeçalho; "Hoje" some porque o caixa do dia fica à vista */
+  .abas {
+    top: 0;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    width: auto;
+    height: 60px;
+    padding: 0;
+    display: flex;
+    gap: 8px;
+    border: 0;
+    background: none;
+    transform: translateX(-50%);
+  }
+
+  .abas button {
+    padding: 0 22px;
+    font-size: 1rem;
+  }
+
+  .abas button[data-aba='hoje'] {
+    display: none;
+  }
+
+  .abas button[aria-current='page'] {
+    box-shadow: inset 0 -2px 0 var(--cg-ouro);
+  }
+
+  .mesa {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    align-items: start;
+    gap: 40px;
+    width: 100%;
+    max-width: 76rem;
+    margin: 0 auto;
+    padding: 48px 40px 64px;
+  }
+
+  /* O painel da venda: largo, com o botão logo abaixo do conteúdo (sem rodapé fixo) */
+  .mesa > .coluna {
+    justify-content: center;
+    max-width: none;
+    min-height: 600px;
+    margin: 0;
+    padding: 48px 64px;
+    border: 1px solid rgb(231 205 140 / 0.22);
+    border-radius: 6px;
+    background: rgb(11 23 48 / 0.35);
+  }
+
+  .mesa .rodape {
+    position: static;
+    width: 100%;
+    max-width: 30rem;
+    margin: 32px auto 0;
+    padding: 0;
+    background: none;
+  }
+
+  .mesa .recibo {
+    max-width: 34rem;
+  }
+
+  .mesa .coluna > div:not(.rodape) {
+    max-width: 34rem;
+  }
+
+  .ladoHoje {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 40px 32px 32px;
+    text-align: center;
+  }
+
+  .ladoHoje .historico {
+    margin-top: 20px;
+  }
+
+  .ladoHoje .historico li {
+    min-height: 56px;
+  }
+
+  /* PIN e as abas "Hoje" e "Fotos" no notebook: um cartão no centro, não uma tira de celular */
+  .pagina > .coluna {
+    max-width: 34rem;
+    margin: 72px auto 0;
+    padding: 56px 48px;
+    border: 1px solid rgb(231 205 140 / 0.22);
+    border-radius: 6px;
+    background: rgb(11 23 48 / 0.35);
+  }
+
+  .quantidade {
+    font-size: 8rem;
   }
 }

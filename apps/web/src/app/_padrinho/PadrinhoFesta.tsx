@@ -16,6 +16,7 @@ import { formatBRL, formatRaffleNumber } from '@/lib/money';
 import { parseRealtimeEvent } from '@/lib/sse';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
 import acesso from '../_acesso/acesso.module.css';
+import { convite } from '../_convite/Convite';
 import { livresFora, sortearPedacos } from '../_festa/escolha';
 import { FotosPadrinho } from './FotosPadrinho';
 import estilo from './padrinho.module.css';
@@ -203,6 +204,30 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
 
   const totalHoje = hoje.reduce((s, v) => s + v.centavos, 0);
 
+  const conteudoHoje = (
+    <>
+      <p className={estilo.totalHoje}>{formatBRL(totalHoje)}</p>
+      <p className={acesso.apoio}>recebidos em dinheiro neste aparelho</p>
+      {hoje.length === 0 ? (
+        <p className={estilo.vazio}>Nenhuma venda ainda. Boa festa!</p>
+      ) : (
+        <ul className={estilo.historico}>
+          {hoje.map((v, i) => (
+            <li key={i}>
+              <div>
+                <p>{v.nome}</p>
+                <p className={estilo.suave}>
+                  {v.pedacos.map(formatRaffleNumber).join(', ')} · {v.hora}
+                </p>
+              </div>
+              <strong>{formatBRL(v.centavos)}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+
   return (
     <div className={`${acesso.pagina} ${estilo.pagina}`}>
       <header className={estilo.barra}>
@@ -254,7 +279,7 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
             />
           </label>
           <p className={estilo.mensagemPin} role={erroPin ? 'alert' : undefined}>
-            {verificando ? 'Conferindo…' : erroPin ?? (pinFocado ? '' : 'Toquem nas linhas para digitar.')}
+            {verificando ? 'Conferindo…' : erroPin ?? (pinFocado ? '' : 'Toquem nas linhas ou digitem o PIN.')}
           </p>
         </main>
       ) : aba === 'fotos' ? (
@@ -268,27 +293,12 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
       ) : aba === 'hoje' ? (
         <main className={estilo.coluna}>
           <h1 className={estilo.titulo}>Hoje</h1>
-          <p className={estilo.totalHoje}>{formatBRL(totalHoje)}</p>
-          <p className={acesso.apoio}>recebidos em dinheiro neste celular</p>
-          {hoje.length === 0 ? (
-            <p className={estilo.vazio}>Nenhuma venda ainda. Boa festa!</p>
-          ) : (
-            <ul className={estilo.historico}>
-              {hoje.map((v, i) => (
-                <li key={i}>
-                  <div>
-                    <p>{v.nome}</p>
-                    <p className={estilo.suave}>
-                      {v.pedacos.map(formatRaffleNumber).join(', ')} · {v.hora}
-                    </p>
-                  </div>
-                  <strong>{formatBRL(v.centavos)}</strong>
-                </li>
-              ))}
-            </ul>
-          )}
+          {conteudoHoje}
         </main>
-      ) : passo === 'quantidade' ? (
+      ) : (
+        // No notebook a venda ganha ao lado o caixa do dia, sempre à vista (no celular fica na aba "Hoje")
+        <div className={estilo.mesa}>
+          {passo === 'quantidade' ? (
         <main className={estilo.coluna}>
           <p className={estilo.valorCada}>{formatBRL(valor)} cada</p>
           {livres === 0 ? (
@@ -352,7 +362,7 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
             </button>
           </div>
         </main>
-      ) : passo === 'nome' ? (
+          ) : passo === 'nome' ? (
         <main className={estilo.coluna}>
           <p className={estilo.valorCada}>
             {plural(quantidade)}, {formatBRL(centavos)}
@@ -403,7 +413,7 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
             </button>
           </div>
         </main>
-      ) : recibo ? (
+          ) : recibo ? (
         <main className={estilo.coluna} aria-live="polite">
           <div className={estilo.recibo}>
             <span className={estilo.check} aria-hidden="true">
@@ -421,7 +431,13 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
             </button>
           </div>
         </main>
-      ) : null}
+          ) : null}
+          <aside className={`${convite.papel} ${estilo.ladoHoje}`} aria-label="Vendas de hoje">
+            <p className={convite.sobrescrito}>recebido em dinheiro hoje</p>
+            {conteudoHoje}
+          </aside>
+        </div>
+      )}
 
       {passo !== 'pin' ? (
         <nav className={estilo.abas} aria-label="Modo padrinho">
@@ -436,7 +452,7 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
               </span>
             ) : null}
           </button>
-          <button type="button" aria-current={aba === 'hoje' ? 'page' : undefined} onClick={() => setAba('hoje')}>
+          <button type="button" data-aba="hoje" aria-current={aba === 'hoje' ? 'page' : undefined} onClick={() => setAba('hoje')}>
             Hoje {hoje.length > 0 ? `(${hoje.length})` : ''}
           </button>
         </nav>
