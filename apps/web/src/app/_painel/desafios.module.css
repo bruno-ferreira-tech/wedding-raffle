@@ -16,6 +16,13 @@
   gap: var(--cg-espaco-3);
 }
 
+/* O selo fica numa linha própria, embaixo do texto do desafio */
+.item .selo {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: -4px;
+}
+
 .item[data-desligado] input[type='text'],
 .item[data-desligado] > input {
   color: var(--cg-tinta-suave);
@@ -203,5 +210,114 @@
   .chave span::after,
   .modo {
     transition: none;
+  }
+}
+
+/* ---------- Foto de vocês dois ---------- */
+
+/* Selo dos desafios que usam a foto: itálico de convite com um losango dourado */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 0.9375rem;
+  font-style: italic;
+  color: var(--cg-ouro-claro);
+  white-space: nowrap;
+}
+
+.selo::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--cg-ouro);
+  transform: rotate(45deg);
+}
+
+.fotoNoivos {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--cg-espaco-6);
+}
+
+/* A foto num papel de convite, como um retrato emoldurado */
+.fotoQuadro {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  padding: 8px;
+  border-radius: 3px;
+  background: var(--cg-papel-claro);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+  transform: rotate(-2deg);
+}
+
+.fotoQuadro::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgb(201 154 63 / 0.6);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.fotoQuadro img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fotoQuadro span {
+  padding: 0 10px;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 0.9375rem;
+  font-style: italic;
+  text-align: center;
+  color: #46526e;
+}
+
+.fotoAcoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-3);
+}
+
+.fotoDica {
+  font-size: var(--cg-texto-sm);
+  line-height: 1.5;
+  color: var(--cg-tinta-suave);
+}
+
+.aceite {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cg-espaco-3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--cg-tinta-suave);
+  cursor: pointer;
+}
+
+.aceite input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--cg-ouro);
+}
+
+.fotoBotoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cg-espaco-2);
+}
+
+@media (max-width: 30rem) {
+  .fotoNoivos {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--cg-espaco-4);
   }
 }

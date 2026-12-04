@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { FinishReason, GoogleGenAI } from '@google/genai';
 import {
+  REFERENCE_LABEL,
   SYSTEM_INSTRUCTION,
   VERDICT_JSON_SCHEMA,
   buildUserPrompt,
@@ -12,6 +13,8 @@ export type ModerationInput = {
   bytes: Buffer;
   contentType: string;
   challengeText: string;
+  /** Foto dos noivos, quando o desafio fala deles e a festa cadastrou uma. */
+  reference?: { bytes: Buffer; contentType: string };
 };
 
 /**
@@ -65,7 +68,22 @@ export class GeminiModerator implements PhotoModerator {
           {
             role: 'user',
             parts: [
-              { text: buildUserPrompt(input.challengeText) },
+              // A referência dos noivos vem antes, identificada, para não ser
+              // confundida com a foto do convidado
+              ...(input.reference
+                ? [
+                    { text: REFERENCE_LABEL },
+                    {
+                      inlineData: {
+                        mimeType: input.reference.contentType,
+                        data: input.reference.bytes.toString('base64'),
+                      },
+                    },
+                  ]
+                : []),
+              {
+                text: buildUserPrompt(input.challengeText, !!input.reference),
+              },
               {
                 inlineData: {
                   mimeType: input.contentType,
@@ -80,7 +98,9 @@ export class GeminiModerator implements PhotoModerator {
           responseMimeType: 'application/json',
           responseJsonSchema: VERDICT_JSON_SCHEMA,
           temperature: 0,
-          maxOutputTokens: 300,
+          // Folga para modelos que raciocinam antes (o 3.5-flash gasta ~300
+          // tokens pensando); com 300 a resposta saía cortada.
+          maxOutputTokens: 2048,
           abortSignal: controller.signal,
         },
       });
@@ -119,7 +139,7 @@ export class GeminiModerator implements PhotoModerator {
 
 /**
  * Para testes e desenvolvimento, sem chamar a IA. Decide pelo conteúdo do
- * arquivo: "BARRAR" barra, "NAOCUMPRE" não cumpre, "FALHA" simula a IA fora do
+ * arquivo: "BARRAR" barra, "DUVIDA" fica em dúvida, "NAOCUMPRE" não cumpre, "FALHA" simula a IA fora do
  * ar; o resto aprova.
  */
 export class FakeModerator implements PhotoModerator {
@@ -131,6 +151,13 @@ export class FakeModerator implements PhotoModerator {
       return Promise.resolve({
         decision: 'barrar',
         reason: 'Simulação: barrada.',
+        challenge: 'cumpre',
+      });
+    }
+    if (text.includes('DUVIDA')) {
+      return Promise.resolve({
+        decision: 'duvida',
+        reason: 'Simulação: dúvida.',
         challenge: 'cumpre',
       });
     }

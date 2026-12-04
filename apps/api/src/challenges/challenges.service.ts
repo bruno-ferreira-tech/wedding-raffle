@@ -19,6 +19,7 @@ import {
   eq,
   gt,
   inArray,
+  isNotNull,
   lt,
   ne,
   sql,
@@ -39,19 +40,24 @@ import {
   bonusCap,
   bonusUsable,
   generateBonusCode,
+  isDuplicate,
   normalizeBonusCode,
   parseBonusCapPercent,
   parseChallengeList,
+  parseImageData,
   parsePhotoUpload,
 } from './challenge-rules';
+import { usesCouplePhoto } from './couple-reference';
 import {
   disagreesWithAi,
   effectiveMode,
   outcomeFor,
   parseModerationMode,
+  type AiDecision,
   type ModerationMode,
   type PadrinhoAction,
 } from './moderation-rules';
+import { imageHash } from './photo-hash';
 import { PHOTO_MODERATOR, type PhotoModerator } from './photo-moderator';
 import {
   PHOTO_STORAGE,
@@ -198,6 +204,30 @@ export class ChallengesService implements OnModuleInit, OnApplicationShutdown {
       );
     }
 
+    // A mesma foto (ou quase) já entrou nesta festa? Recusa antes de guardar.
+    const hash = await imageHash(input.bytes);
+    if (hash) {
+      const known = await this.db
+        .select({ hash: challengePhotos.imageHash })
+        .from(challengePhotos)
+        .where(
+          and(
+            eq(challengePhotos.eventId, eventId),
+            isNotNull(challengePhotos.imageHash),
+          ),
+        );
+      if (
+        isDuplicate(
+          hash,
+          known.map((k) => k.hash as string),
+        )
+      ) {
+        throw new ConflictException(
+          'Essa foto já foi enviada nesta festa. Tirem uma foto nova.',
+        );
+      }
+    }
+
     const fileKey = `${eventId}/${token()}.${extensionFor(input.contentType)}`;
     await this.storage.put(fileKey, input.bytes);
 
@@ -212,6 +242,8 @@ export class ChallengesService implements OnModuleInit, OnApplicationShutdown {
           deviceId: input.deviceId,
           fileKey,
           contentType: input.contentType,
+          source: input.source,
+          imageHash: hash,
           publicToken: token(),
           viewToken: token(),
         })
@@ -359,6 +391,7 @@ export class ChallengesService implements OnModuleInit, OnApplicationShutdown {
       aiReason: challengePhotos.aiReason,
       aiChallenge: challengePhotos.aiChallenge,
       aiCheckedAt: challengePhotos.aiCheckedAt,
+      source: challengePhotos.source,
     };
     const byStatus = (
       status: 'pendente' | 'barrada' | 'aprovada',
@@ -396,6 +429,7 @@ export class ChallengesService implements OnModuleInit, OnApplicationShutdown {
       challengeText: r.challengeText,
       imageUrl: imagePath(r.id, r.viewToken),
       createdAt: r.createdAt.toISOString(),
+      source: r.source,
       ai: r.aiCheckedAt
         ? {
             decision: r.aiDecision,
@@ -455,7 +489,7 @@ export class ChallengesService implements OnModuleInit, OnApplicationShutdown {
     to: 'aprovada' | 'recusada' | 'barrada',
     by: 'padrinho' | 'ia',
     ai?: {
-      decision: 'aprovar' | 'barrar' | null;
+      decision: AiDecision | null;
       reason: string | null;
       challenge: 'cumpre' | 'nao_cumpre' | 'nao_da_para_saber' | null;
     },
@@ -628,12 +662,25 @@ export class ChallengesService implements OnModuleInit, OnApplicationShutdown {
 
     const bonus = await this.bonusSummary(this.db, eventId);
     const [event] = await this.db
-      .select({ mode: events.moderationMode })
+      .select({
+        mode: events.moderationMode,
+        coupleNames: events.coupleNames,
+        couplePhotoKey: events.couplePhotoKey,
+        couplePhotoAt: events.couplePhotoAt,
+      })
       .from(events)
       .where(eq(events.id, eventId))
       .limit(1);
+    const nomes = event?.coupleNames ?? '';
     return {
-      challenges: list,
+      challenges: list.map((c) => ({
+        ...c,
+        usesCouplePhoto: usesCouplePhoto(c.text, nomes),
+      })),
+      couplePhoto: {
+        has: Boolean(event?.couplePhotoKey),
+        updatedAt: event?.couplePhotoAt?.toISOString() ?? null,
+      },
       moderationMode: event?.mode ?? 'ia_padrinho',
       aiAvailable: this.moderator.available,
       bonusCapPercent: bonus.percent,
@@ -845,9 +892,13 @@ export class ChallengesService implements OnModuleInit, OnApplicationShutdown {
         contentType: challengePhotos.contentType,
         aiCheckedAt: challengePhotos.aiCheckedAt,
         challengeText: challenges.text,
+        coupleNames: events.coupleNames,
+        couplePhotoKey: events.couplePhotoKey,
+        couplePhotoType: events.couplePhotoType,
       })
       .from(challengePhotos)
       .innerJoin(challenges, eq(challenges.id, challengePhotos.challengeId))
+      .innerJoin(events, eq(events.id, challengePhotos.eventId))
       .where(eq(challengePhotos.id, photoId))
       .limit(1);
     if (!photo || photo.status !== 'pendente' || photo.aiCheckedAt) return;
@@ -856,14 +907,22 @@ export class ChallengesService implements OnModuleInit, OnApplicationShutdown {
     if (mode === 'padrinho') return;
 
     const bytes = await this.storage.get(photo.fileKey);
+    // Desafio que fala dos noivos: a foto de referência deles vai junto
+    const reference = await this.referenceFor(photo);
+    const started = Date.now();
     const verdict = bytes
       ? await this.moderator.moderate({
           bytes,
           contentType: photo.contentType,
           challengeText: photo.challengeText,
+          reference,
         })
       : null;
     const outcome = outcomeFor(mode, verdict);
+    // Uma linha por leitura: o que a IA disse, para onde a foto foi e quanto levou.
+    this.logger.log(
+      `foto ${photoId}${reference ? ' (com a foto dos noivos)' : ''}: IA ${verdict ? `${verdict.decision}, desafio ${verdict.challenge}` : 'sem leitura'} → ${outcome} (${Date.now() - started} ms)`,
+    );
     const ai = {
       decision: verdict?.decision ?? null,
       reason: verdict?.reason ?? NO_READING_REASON,
@@ -997,6 +1056,124 @@ export class ChallengesService implements OnModuleInit, OnApplicationShutdown {
       }
     }
     if (old.length > 0) this.logger.log(`${old.length} fotos antigas apagadas`);
+
+    // A foto de referência dos noivos sai junto, pelo mesmo prazo
+    const casais = await this.db
+      .select({ id: events.id, key: events.couplePhotoKey })
+      .from(events)
+      .where(
+        and(
+          isNotNull(events.couplePhotoKey),
+          lt(
+            sql`coalesce(${events.eventDate}, ${events.couplePhotoAt})`,
+            limit,
+          ),
+        ),
+      )
+      .limit(500);
+    for (const casal of casais) {
+      try {
+        if (casal.key) await this.storage.remove(casal.key);
+        await this.db
+          .update(events)
+          .set({
+            couplePhotoKey: null,
+            couplePhotoType: null,
+            couplePhotoAt: null,
+          })
+          .where(eq(events.id, casal.id));
+      } catch (err) {
+        this.logger.warn(
+          `não apaguei a foto dos noivos da festa ${casal.id}: ${String(err)}`,
+        );
+      }
+    }
     return old.length;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Foto de referência dos noivos
+  // ---------------------------------------------------------------------------
+
+  /** A foto dos noivos, quando o desafio fala deles e a festa tem uma. */
+  private async referenceFor(photo: {
+    challengeText: string;
+    coupleNames: string;
+    couplePhotoKey: string | null;
+    couplePhotoType: string | null;
+  }): Promise<{ bytes: Buffer; contentType: string } | undefined> {
+    const { couplePhotoKey: key, couplePhotoType: type } = photo;
+    if (!key || !type) return undefined;
+    if (!usesCouplePhoto(photo.challengeText, photo.coupleNames)) {
+      return undefined;
+    }
+    const bytes = await this.storage.get(key).catch(() => null);
+    return bytes ? { bytes, contentType: type } : undefined;
+  }
+
+  /** Guarda (ou troca) a foto dos noivos. Exige o aceite de uso pela IA. */
+  async setCouplePhoto(eventId: number, rawBody: unknown) {
+    const body = (rawBody ?? {}) as Record<string, unknown>;
+    if (body.consent !== true) {
+      throw new BadRequestException(
+        'Confirmem que a foto pode ser usada pela IA para conferir os desafios.',
+      );
+    }
+    const image = badRequest(() => parseImageData(body.image)) as ReturnType<
+      typeof parseImageData
+    >;
+    const [antes] = await this.db
+      .select({ key: events.couplePhotoKey })
+      .from(events)
+      .where(eq(events.id, eventId))
+      .limit(1);
+    const fileKey = `${eventId}/casal-${token()}.${extensionFor(image.contentType)}`;
+    await this.storage.put(fileKey, image.bytes);
+    await this.db
+      .update(events)
+      .set({
+        couplePhotoKey: fileKey,
+        couplePhotoType: image.contentType,
+        couplePhotoAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(events.id, eventId));
+    if (antes?.key) await this.storage.remove(antes.key).catch(() => undefined);
+    return this.dashboard(eventId);
+  }
+
+  /** Tira a foto dos noivos: os desafios voltam a ser conferidos só pelo que se vê. */
+  async removeCouplePhoto(eventId: number) {
+    const [antes] = await this.db
+      .select({ key: events.couplePhotoKey })
+      .from(events)
+      .where(eq(events.id, eventId))
+      .limit(1);
+    await this.db
+      .update(events)
+      .set({
+        couplePhotoKey: null,
+        couplePhotoType: null,
+        couplePhotoAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(events.id, eventId));
+    if (antes?.key) await this.storage.remove(antes.key).catch(() => undefined);
+    return this.dashboard(eventId);
+  }
+
+  /** A imagem, só para o painel dos noivos (a rota confere o dono). */
+  async couplePhotoImage(eventId: number) {
+    const [row] = await this.db
+      .select({ key: events.couplePhotoKey, type: events.couplePhotoType })
+      .from(events)
+      .where(eq(events.id, eventId))
+      .limit(1);
+    if (!row?.key || !row.type) {
+      throw new NotFoundException('Sem foto dos noivos.');
+    }
+    const bytes = await this.storage.get(row.key);
+    if (!bytes) throw new NotFoundException('Sem foto dos noivos.');
+    return { bytes, contentType: row.type };
   }
 }

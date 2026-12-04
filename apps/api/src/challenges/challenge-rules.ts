@@ -105,7 +105,10 @@ export type PhotoUpload = {
   deviceId: string;
   contentType: 'image/jpeg' | 'image/png' | 'image/webp';
   bytes: Buffer;
+  source: PhotoSource;
 };
+
+export type PhotoSource = 'camera' | 'galeria';
 
 /** O tipo vem dos primeiros bytes, não do que o cliente declara. */
 function sniffImage(bytes: Buffer): PhotoUpload['contentType'] | null {
@@ -135,6 +138,32 @@ function sniffImage(bytes: Buffer): PhotoUpload['contentType'] | null {
   return null;
 }
 
+/**
+ * Imagem em base64 (com ou sem o prefixo data:). Confere o tamanho antes e
+ * depois de decodificar e descobre o tipo pelos primeiros bytes.
+ */
+export function parseImageData(value: unknown): {
+  bytes: Buffer;
+  contentType: PhotoUpload['contentType'];
+} {
+  if (typeof value !== 'string' || value === '') {
+    throw new Error('Envie uma imagem.');
+  }
+  const base64 = value.replace(/^data:[^;,]*;base64,/, '');
+  // Corta antes de decodificar: base64 ocupa 4/3 do tamanho real.
+  if (base64.length > Math.ceil((PHOTO_MAX_BYTES * 4) / 3) + 4) {
+    throw new Error('Foto grande demais. O limite é 5 MB.');
+  }
+  const bytes = Buffer.from(base64, 'base64');
+  if (bytes.length > PHOTO_MAX_BYTES) {
+    throw new Error('Foto grande demais. O limite é 5 MB.');
+  }
+  const contentType = sniffImage(bytes);
+  if (!contentType)
+    throw new Error('O arquivo não é uma imagem JPEG, PNG ou WebP.');
+  return { bytes, contentType };
+}
+
 export function parsePhotoUpload(value: unknown): PhotoUpload {
   const body = (value ?? {}) as Record<string, unknown>;
 
@@ -151,21 +180,64 @@ export function parsePhotoUpload(value: unknown): PhotoUpload {
     throw new Error('Celular não identificado. Recarregue a página.');
   }
 
-  if (typeof body.image !== 'string' || body.image === '') {
-    throw new Error('Envie uma imagem.');
-  }
-  const base64 = body.image.replace(/^data:[^;,]*;base64,/, '');
-  // Corta antes de decodificar: base64 ocupa 4/3 do tamanho real.
-  if (base64.length > Math.ceil((PHOTO_MAX_BYTES * 4) / 3) + 4) {
-    throw new Error('Foto grande demais. O limite é 5 MB.');
-  }
-  const bytes = Buffer.from(base64, 'base64');
-  if (bytes.length > PHOTO_MAX_BYTES) {
-    throw new Error('Foto grande demais. O limite é 5 MB.');
-  }
-  const contentType = sniffImage(bytes);
-  if (!contentType)
-    throw new Error('O arquivo não é uma imagem JPEG, PNG ou WebP.');
+  const { bytes, contentType } = parseImageData(body.image);
 
-  return { challengeId, guestName, deviceId, contentType, bytes };
+  // Só "camera" conta como câmera; qualquer outra coisa (ou nada) é galeria.
+  const source: PhotoSource = body.source === 'camera' ? 'camera' : 'galeria';
+
+  return { challengeId, guestName, deviceId, contentType, bytes, source };
+}
+
+// --- Foto repetida -----------------------------------------------------------
+
+/** Lado da grade do dHash: 9 colunas por 8 linhas de cinza dão 64 bits. */
+export const HASH_COLS = 9;
+export const HASH_ROWS = 8;
+/**
+ * Até quantos bits de diferença ainda é "a mesma foto". Recompressão, redução
+ * e um corte leve mudam poucos bits; duas fotos diferentes da mesma cena
+ * costumam passar de 10.
+ */
+export const DUPLICATE_MAX_DISTANCE = 5;
+
+/**
+ * dHash: em cada linha, cada pixel é comparado com o vizinho da direita.
+ * Recebe 9x8 tons de cinza (0 a 255) e devolve 16 dígitos hex.
+ */
+export function differenceHash(gray: ArrayLike<number>): string {
+  if (gray.length !== HASH_COLS * HASH_ROWS) {
+    throw new Error('A grade do hash precisa ter 9x8 pixels.');
+  }
+  let hex = '';
+  for (let row = 0; row < HASH_ROWS; row++) {
+    let byte = 0;
+    for (let col = 0; col < HASH_COLS - 1; col++) {
+      const i = row * HASH_COLS + col;
+      byte = (byte << 1) | (gray[i] > gray[i + 1] ? 1 : 0);
+    }
+    hex += byte.toString(16).padStart(2, '0');
+  }
+  return hex;
+}
+
+/** Quantos bits diferem entre dois hashes hex do mesmo tamanho. */
+export function hammingDistance(a: string, b: string): number {
+  if (a.length !== b.length) return Number.POSITIVE_INFINITY;
+  let total = 0;
+  for (let i = 0; i < a.length; i++) {
+    let x = parseInt(a[i], 16) ^ parseInt(b[i], 16);
+    while (x) {
+      total += x & 1;
+      x >>= 1;
+    }
+  }
+  return total;
+}
+
+/** A foto nova é igual (ou quase) a alguma já enviada? */
+export function isDuplicate(hash: string, existing: Iterable<string>): boolean {
+  for (const other of existing) {
+    if (hammingDistance(hash, other) <= DUPLICATE_MAX_DISTANCE) return true;
+  }
+  return false;
 }

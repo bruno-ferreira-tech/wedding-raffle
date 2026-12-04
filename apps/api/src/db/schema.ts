@@ -47,7 +47,11 @@ export const moderationModeEnum = pgEnum('moderation_mode', [
   'ia_padrinho',
   'ia',
 ]);
-export const aiDecisionEnum = pgEnum('ai_decision', ['aprovar', 'barrar']);
+export const aiDecisionEnum = pgEnum('ai_decision', [
+  'aprovar',
+  'duvida',
+  'barrar',
+]);
 export const aiChallengeEnum = pgEnum('ai_challenge', [
   'cumpre',
   'nao_cumpre',
@@ -89,6 +93,11 @@ export const events = pgTable(
     moderationMode: moderationModeEnum('moderation_mode')
       .notNull()
       .default('ia_padrinho'),
+    // Foto de referência dos noivos para a IA conferir os desafios que falam
+    // deles. Nunca aparece para os convidados; é apagada com as outras fotos.
+    couplePhotoKey: text('couple_photo_key'),
+    couplePhotoType: text('couple_photo_type'),
+    couplePhotoAt: timestamp('couple_photo_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
@@ -227,6 +236,10 @@ export const drawResults = pgTable(
 // Desafios da festa (apps/web/guia/telas/desafios.md)
 // ---------------------------------------------------------------------------
 
+// De onde veio a foto: a câmera dentro do app ou o seletor do celular (galeria).
+// É o que o celular declara; serve de aviso ao padrinho, não de prova.
+export const photoSourceEnum = pgEnum('photo_source', ['camera', 'galeria']);
+
 export const challengePhotoStatusEnum = pgEnum('challenge_photo_status', [
   'pendente',
   'aprovada',
@@ -288,6 +301,10 @@ export const challengePhotos = pgTable(
     aiReason: text('ai_reason'),
     aiChallenge: aiChallengeEnum('ai_challenge'),
     aiCheckedAt: timestamp('ai_checked_at'),
+    source: photoSourceEnum('source').notNull().default('galeria'),
+    // Impressão digital visual (dHash de 64 bits em hex): recusa a mesma foto
+    // enviada de novo, mesmo recomprimida. null = não deu para calcular.
+    imageHash: text('image_hash'),
   },
   (table) => [
     index('challenge_photos_event_status_idx').on(table.eventId, table.status),

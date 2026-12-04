@@ -9,6 +9,25 @@ import { PROVIDER_TIMEOUT_MS } from './types';
 const MP_API = 'https://api.mercadopago.com';
 
 /**
+ * A API pede data com fuso explícito (`2026-12-01T20:15:00.000-03:00`).
+ * Mandamos sempre em UTC, no formato `+00:00` em vez de `Z`.
+ */
+export function toMercadoPagoDate(date: Date): string {
+  return date.toISOString().replace('Z', '+00:00');
+}
+
+/**
+ * O PIX exige e-mail do pagador, mas o convidado não informa e-mail. Por
+ * padrão geramos um por pedido; MERCADO_PAGO_PAYER_EMAIL permite trocar o
+ * modelo (use `{id}` para o número do pedido). Não use o e-mail da própria
+ * conta do Mercado Pago: a API recusa pagador igual ao recebedor.
+ */
+export function payerEmail(orderId: number, template?: string): string {
+  const model = template?.trim() || 'convidado+pedido{id}@corta-gravata.com.br';
+  return model.replace('{id}', String(orderId));
+}
+
+/**
  * Mercado Pago PIX via /v1/payments.
  */
 export class MercadoPagoPixPaymentProvider implements PaymentProvider {
@@ -16,6 +35,7 @@ export class MercadoPagoPixPaymentProvider implements PaymentProvider {
     private readonly accessToken: string,
     /** URL pública da API, para o Mercado Pago chamar o webhook. */
     private readonly publicApiUrl?: string,
+    private readonly payerEmailTemplate?: string,
   ) {}
 
   async createPixCharge(input: CreatePixInput): Promise<CreatePixResult> {
@@ -30,10 +50,10 @@ export class MercadoPagoPixPaymentProvider implements PaymentProvider {
       payment_method_id: 'pix',
       external_reference: String(input.orderId),
       payer: {
-        email: `comprador+${input.orderId}@corta-gravata.local`,
+        email: payerEmail(input.orderId, this.payerEmailTemplate),
         first_name: input.buyerName,
       },
-      date_of_expiration: input.expiresAt.toISOString(),
+      date_of_expiration: toMercadoPagoDate(input.expiresAt),
       metadata: {
         order_id: input.orderId,
       },

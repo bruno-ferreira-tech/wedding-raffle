@@ -1,12 +1,15 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useCallback, useEffect, useState, useTransition } from 'react';
+import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import {
   ApiError,
+  couplePhotoUrl,
   fetchDashboardChallenges,
   fetchDashboardEvents,
+  removeCouplePhoto,
   saveDashboardChallenges,
+  uploadCouplePhoto,
   type DashboardChallenges,
   type ModerationMode,
 } from '@/lib/api';
@@ -15,6 +18,7 @@ import { BarraPainel } from './BarraPainel';
 import estilo from './painel.module.css';
 import config from './configurar.module.css';
 import desafios from './desafios.module.css';
+import { prepararFotoDosNoivos, usaFotoDosNoivos } from './fotoNoivos';
 
 /*
  * "Desafios" no painel (guia/telas/desafios.md): quais desafios valem na festa,
@@ -31,8 +35,9 @@ const TETO_MAX = 20;
 const MODOS: { id: ModerationMode; nome: string; texto: string }[] = [
   {
     id: 'ia_padrinho',
-    nome: 'A IA filtra, o padrinho confirma',
-    texto: 'A IA barra sozinha o que for impróprio. O resto espera o padrinho, já com a leitura dela.',
+    nome: 'A IA decide, o padrinho fica com as dúvidas',
+    texto:
+      'Foto que a IA tem certeza que está boa e cumpre o desafio vai direto ao telão. A imprópria é barrada. A duvidosa espera o padrinho, já com a leitura dela.',
   },
   {
     id: 'padrinho',
@@ -43,7 +48,7 @@ const MODOS: { id: ModerationMode; nome: string; texto: string }[] = [
     id: 'ia',
     nome: 'Só a IA',
     texto:
-      'Para festa sem padrinho disponível. O que a IA aprova vai direto ao telão; o padrinho pode tirar depois pelo celular dele. Na dúvida, ela barra.',
+      'Para festa sem padrinho disponível. O que a IA aprova vai direto ao telão; o padrinho pode tirar depois pelo celular dele. A duvidosa é barrada.',
   },
 ];
 
@@ -59,6 +64,12 @@ export function DesafiosNoivos() {
   const [erro, setErro] = useState<string | null>(null);
   const [salvo, setSalvo] = useState(false);
   const [salvando, iniciar] = useTransition();
+  // Foto de referência dos noivos
+  const [casal, setCasal] = useState('');
+  const [aceite, setAceite] = useState(false);
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+  const [erroFoto, setErroFoto] = useState<string | null>(null);
+  const seletorFoto = useRef<HTMLInputElement>(null);
 
   const aplicar = useCallback((d: DashboardChallenges) => {
     setDados(d);
@@ -77,6 +88,7 @@ export function DesafiosNoivos() {
       const festa = lista[0];
       setEventoId(festa.id);
       setTotalPedacos(festa.totalNumbers);
+      setCasal(festa.coupleNames);
       aplicar(await fetchDashboardChallenges(festa.id));
       setFase('pronto');
     } catch (err) {
@@ -96,6 +108,37 @@ export function DesafiosNoivos() {
     setSalvo(false);
     setItens((lista) => lista.map((x, j) => (j === i ? { ...x, ...parte } : x)));
   };
+
+  // A foto vai na hora, sem esperar o "Salvar": não depende do resto do formulário
+  async function escolherFoto(e: ChangeEvent<HTMLInputElement>) {
+    const arquivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!arquivo || eventoId === null) return;
+    setErroFoto(null);
+    setEnviandoFoto(true);
+    try {
+      const imagem = await prepararFotoDosNoivos(arquivo);
+      setDados(await uploadCouplePhoto(eventoId, imagem));
+    } catch (err) {
+      setErroFoto(err instanceof ApiError ? err.message : 'Não deu para ler essa foto. Tentem outra, em JPG ou PNG.');
+    } finally {
+      setEnviandoFoto(false);
+    }
+  }
+
+  async function tirarFoto() {
+    if (eventoId === null) return;
+    setErroFoto(null);
+    setEnviandoFoto(true);
+    try {
+      setDados(await removeCouplePhoto(eventoId));
+      setAceite(false);
+    } catch (err) {
+      setErroFoto(err instanceof Error ? err.message : 'Não foi possível tirar a foto agora.');
+    } finally {
+      setEnviandoFoto(false);
+    }
+  }
 
   function salvar(e: FormEvent) {
     e.preventDefault();
@@ -135,6 +178,8 @@ export function DesafiosNoivos() {
   }
 
   const pedacosBonus = Math.floor((totalPedacos * teto) / 100);
+  const temFoto = dados.couplePhoto.has;
+  const desafiosDoCasal = itens.filter((i) => i.active && usaFotoDosNoivos(i.text, casal)).length;
   const ligados = itens.filter((i) => i.active && i.text.trim()).length;
   const f = dados.photos;
   const recebidas = f.pendente + f.aprovada + f.recusada + f.barrada;
@@ -177,6 +222,11 @@ export function DesafiosNoivos() {
                     aria-label={`Texto do desafio ${i + 1}`}
                     onChange={(e) => mudar(i, { text: e.target.value })}
                   />
+                  {usaFotoDosNoivos(item.text, casal) ? (
+                    <span className={desafios.selo} title="A IA compara a foto do convidado com a foto de vocês">
+                      usa a foto de vocês
+                    </span>
+                  ) : null}
                   {item.id === undefined ? (
                     <button
                       type="button"
@@ -198,6 +248,72 @@ export function DesafiosNoivos() {
             >
               {itens.length >= LISTA_MAX ? `No máximo ${LISTA_MAX} desafios` : 'Escrever um desafio de vocês'}
             </button>
+          </fieldset>
+
+          <fieldset className={config.bloco}>
+            <legend className={estilo.secaoTitulo}>A foto de vocês dois</legend>
+            <p className={acesso.dica}>
+              Nos desafios marcados com <span className={desafios.selo}>usa a foto de vocês</span>, a IA compara a foto do
+              convidado com esta para conferir se são mesmo vocês. Quando ela não tiver certeza, a foto vai para o padrinho.
+            </p>
+            <div className={desafios.fotoNoivos}>
+              <div className={desafios.fotoQuadro}>
+                {temFoto && eventoId !== null ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={couplePhotoUrl(eventoId, dados.couplePhoto.updatedAt)} alt="A foto de vocês cadastrada" />
+                ) : (
+                  <span>Sem foto ainda</span>
+                )}
+              </div>
+              <div className={desafios.fotoAcoes}>
+                <p className={desafios.fotoDica}>
+                  Os dois juntos, de corpo inteiro e com a roupa da festa. Se puderem, tirem no dia, já arrumados: é a roupa
+                  que a IA mais consegue comparar.
+                </p>
+                {!temFoto ? (
+                  <label className={desafios.aceite}>
+                    <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
+                    <span>
+                      Autorizamos o uso desta foto só para a IA conferir os desafios. Ela nunca aparece para os convidados e é
+                      apagada 30 dias depois da festa.
+                    </span>
+                  </label>
+                ) : null}
+                <input
+                  ref={seletorFoto}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={(e) => void escolherFoto(e)}
+                />
+                <div className={desafios.fotoBotoes}>
+                  <button
+                    type="button"
+                    className={estilo.botaoLinha}
+                    disabled={enviandoFoto || (!temFoto && !aceite)}
+                    onClick={() => seletorFoto.current?.click()}
+                  >
+                    {enviandoFoto ? 'Enviando…' : temFoto ? 'Trocar a foto' : 'Escolher a foto'}
+                  </button>
+                  {temFoto ? (
+                    <button type="button" className={estilo.botaoLinha} disabled={enviandoFoto} onClick={() => void tirarFoto()}>
+                      Tirar a foto
+                    </button>
+                  ) : null}
+                </div>
+                {erroFoto ? (
+                  <p className={acesso.alerta} role="alert">
+                    {erroFoto}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+            {!temFoto && desafiosDoCasal > 0 ? (
+              <p className={desafios.aviso}>
+                {desafiosDoCasal === 1 ? '1 desafio fala' : `${desafiosDoCasal} desafios falam`} de vocês. Sem a foto, a IA confere
+                só pela roupa (vestido de noiva, terno do noivo) e o que ela não tiver certeza vai para o padrinho.
+              </p>
+            ) : null}
           </fieldset>
 
           <fieldset className={config.bloco}>

@@ -43,6 +43,27 @@
       "when": 1795746115232,
       "tag": "0005_moderacao",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795988076191,
+      "tag": "0006_ia_duvida",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796089697457,
+      "tag": "0007_origem_e_impressao",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796349833153,
+      "tag": "0008_foto_dos_noivos",
+      "breakpoints": true
     }
   ]
 }

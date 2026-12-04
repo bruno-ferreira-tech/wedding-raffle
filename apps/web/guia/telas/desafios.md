@@ -22,7 +22,7 @@ Os noivos deixam alguns desafios prontos ("uma foto com a noiva"). O convidado c
 5. **O bônus vence quando as vendas fecham.** Não existe bônus no sorteio sem compra.
 6. **As fotos são apagadas 30 dias depois da festa.** Antes disso, os noivos podem baixar o álbum. O convidado aceita, ao enviar, que a foto pode aparecer no telão.
 
-7. **A IA filtra antes do padrinho** (ver "Moderação por IA"). Na dúvida ela barra, e o padrinho pode liberar o que ela barrou. O pior erro possível é uma foto boa não aparecer, nunca uma foto ruim aparecer.
+7. **A IA decide o que é certo e o padrinho fica com as dúvidas** (ver "Moderação por IA"). A IA só aprova com certeza; o padrinho pode liberar o que ela barrou e tirar do telão o que ela aprovou. É melhor uma foto boa esperar do que uma foto ruim aparecer.
 
 > Ponto em aberto: a parte legal. Não tenho certeza de que um pedaço sem custo extra, ganho junto com uma compra, não muda o enquadramento do sorteio. Vale uma consulta antes de lançar.
 
@@ -44,7 +44,10 @@ Os noivos deixam alguns desafios prontos ("uma foto com a noiva"). O convidado c
 ### Convidado: no link da festa
 * Na página da festa, ao lado de "Escolher pedaços", entra a opção **"Desafios"**.
 * Lista dos desafios abertos. Os que a pessoa já cumpriu aparecem marcados.
-* Ao tocar num desafio, o celular abre a câmera (`<input type="file" accept="image/*" capture>`). A foto é reduzida no próprio celular, para no máximo 1600 px em JPEG, antes de subir.
+* Ao tocar num desafio, a câmera abre **dentro da página** (getUserMedia), sem opção de galeria, com o botão "Virar" para a câmera da frente. Assim uma foto antiga ou de outra festa não entra. A foto é reduzida no próprio celular, para no máximo 1600 px em JPEG, antes de subir.
+* Se a câmera não abrir (permissão negada, navegador sem suporte, página sem HTTPS), aparece o motivo e o botão **"Escolher do celular"**. Essa foto segue o modo de aprovação que o casal escolheu, mas vai marcada **"Da galeria"** para o padrinho. A origem é o que o celular declara: aviso, não prova.
+* **Foto repetida não entra.** O servidor calcula uma impressão digital visual da foto (dHash de 64 bits) e recusa, com 409, uma foto igual ou quase igual a outra já enviada na festa, de qualquer celular. Recompressão, redução e edição leve continuam sendo "a mesma foto" (até 5 bits de diferença); fotos diferentes medidas ficaram a 20 bits ou mais.
+* **Outro navegador no mesmo celular** consegue um segundo bônus, porque o limite é por identificador guardado no navegador. Decisão de 30/11/2026: **manter assim**. Cada bônus fraudado exige uma foto nova aprovada e uma compra paga de 2 pedaços, e o teto da festa limita o total. Avaliados e deixados de lado: impressão digital do navegador (FingerprintJS aberto ou pago; não liga navegadores diferentes e pode confundir aparelhos iguais), código por WhatsApp no resgate do bônus (melhor opção se houver abuso real) e CPF de quem paga o PIX (depende do provedor escolhido).
 * A pessoa informa o nome, que já vem preenchido se ela comprou antes, e envia.
 * Estados da foto:
   * **Enviada:** "O padrinho vai olhar sua foto."
@@ -58,17 +61,17 @@ Os noivos deixam alguns desafios prontos ("uma foto com a noiva"). O convidado c
 * Dois botões grandes: **"Vai pro telão"** e **"Não"**. Gesto de deslizar opcional.
 * Um contador de pendentes na aba, para o padrinho ver que há fotos esperando.
 * Uma lista separada, **"Barradas pela IA"**, com o motivo de cada uma. O padrinho pode liberar qualquer uma para o telão.
-* No modo em que a IA aprova sozinha, cada foto que já foi ao telão tem o botão **"Tirar do telão"**.
+* Nos modos em que a IA aprova, cada foto que já foi ao telão tem o botão **"Tirar do telão"**.
 
 ## Moderação por IA
 
 ### Os três modos (o casal escolhe no painel)
 1. **Padrinho aprova tudo.** Sem IA.
-2. **A IA filtra e o padrinho confirma.** É o padrão. A IA barra sozinha o que é impróprio; o resto chega ao padrinho com a leitura dela.
-3. **A IA aprova sozinha.** Para festa sem padrinho disponível. O que a IA aprova vai direto ao telão; o padrinho e os noivos podem tirar depois. O painel mostra um aviso claro ao escolher este modo.
+2. **A IA decide, o padrinho fica com as dúvidas.** É o padrão. A IA responde "aprovar", "duvida" ou "barrar". Aprovada e cumprindo o desafio vai direto ao telão; barrada vai para "Barradas"; dúvida, desafio não cumprido ou desafio que não dá para conferir chegam ao padrinho com a leitura dela. (Mudança de 29/11/2026: antes, toda foto esperava o padrinho.)
+3. **A IA aprova sozinha.** Para festa sem padrinho disponível. O que a IA aprova vai direto ao telão; a dúvida é barrada; o padrinho pode tirar depois. O painel mostra um aviso claro ao escolher este modo.
 
 ### O que a IA barra
-Na dúvida, barra. A lista vai no pedido para a IA, em português, e é ajustada com o tempo:
+Barra só com certeza; o que for ambíguo vira "duvida" e vai ao padrinho. A IA só aprova com certeza. A lista vai no pedido para a IA, em português, e é ajustada com o tempo:
 * nudez, roupa muito reveladora, gesto obsceno, ato sexual ou insinuação;
 * bebida, cigarro ou droga em destaque, ou alguém aparentemente bêbado;
 * alguém caído, chorando, de boca cheia, de olhos fechados, de costas sem querer ou num ângulo que favoreça zombaria;

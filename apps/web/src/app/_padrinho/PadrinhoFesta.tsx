@@ -12,6 +12,7 @@ import {
   type EventPublicData,
   type NumberBoardCell,
 } from '@/lib/api';
+import { descreverFalha } from '@/lib/falha';
 import { formatBRL, formatRaffleNumber } from '@/lib/money';
 import { parseRealtimeEvent } from '@/lib/sse';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
@@ -189,7 +190,7 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
           void carregar().catch(() => undefined);
           return;
         }
-        setErro('Sem conexão. Nada foi registrado. Tentem de novo.');
+        setErro(descreverFalha(err, 'Nada foi registrado.'));
       }
     });
   }

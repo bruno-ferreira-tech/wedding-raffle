@@ -61,12 +61,14 @@ export function configureApp(app: NestExpressApplication): void {
     next();
   });
 
-  // A foto do desafio chega em base64 (até 5 MB de imagem, ~6,7 MB em texto).
-  // Só essa rota tem o limite maior; as outras seguem em 100 kB.
+  // A foto do desafio e a foto dos noivos chegam em base64 (até 5 MB de
+  // imagem, ~6,7 MB em texto). Só essas rotas têm o limite maior; as outras
+  // seguem em 100 kB.
   app.use(
     /^\/events\/by-slug\/[^/]+\/challenges\/photos$/,
     json({ limit: '7mb' }),
   );
+  app.use(/^\/dashboard\/events\/\d+\/couple-photo$/, json({ limit: '7mb' }));
   app.useBodyParser('json', { limit: '100kb' });
   app.useBodyParser('urlencoded', { limit: '100kb', extended: false });
   app.use(cookieParser());

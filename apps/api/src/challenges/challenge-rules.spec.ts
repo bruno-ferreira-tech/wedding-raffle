@@ -7,6 +7,9 @@ import {
   normalizeBonusCode,
   parseBonusCapPercent,
   parseChallengeList,
+  differenceHash,
+  hammingDistance,
+  isDuplicate,
   parsePhotoUpload,
 } from './challenge-rules';
 
@@ -135,6 +138,20 @@ describe('parsePhotoUpload', () => {
     }
   });
 
+  it('origem: só "camera" conta como câmera; o resto é galeria', () => {
+    const img = JPEG.toString('base64');
+    expect(
+      parsePhotoUpload({ ...base, image: img, source: 'camera' }).source,
+    ).toBe('camera');
+    expect(
+      parsePhotoUpload({ ...base, image: img, source: 'galeria' }).source,
+    ).toBe('galeria');
+    expect(
+      parsePhotoUpload({ ...base, image: img, source: 'CAMERA' }).source,
+    ).toBe('galeria');
+    expect(parsePhotoUpload({ ...base, image: img }).source).toBe('galeria');
+  });
+
   it('aceita o prefixo data: que o navegador gera', () => {
     const out = parsePhotoUpload({
       ...base,
@@ -179,5 +196,30 @@ describe('parsePhotoUpload', () => {
         image: JPEG.toString('base64'),
       }),
     ).toThrow();
+  });
+});
+
+describe('foto repetida', () => {
+  const grade = (f: (i: number) => number) =>
+    Array.from({ length: 72 }, (_, i) => f(i));
+
+  it('dHash: 64 bits em 16 dígitos hex, pela comparação com o vizinho', () => {
+    // Cada linha cresce para a direita: nenhum pixel é maior que o vizinho
+    expect(differenceHash(grade((i) => i % 9))).toBe('0000000000000000');
+    // Cada linha diminui: todos são maiores
+    expect(differenceHash(grade((i) => 9 - (i % 9)))).toBe('ffffffffffffffff');
+    expect(() => differenceHash([1, 2, 3])).toThrow();
+  });
+
+  it('distância conta os bits diferentes', () => {
+    expect(hammingDistance('0000000000000000', '0000000000000000')).toBe(0);
+    expect(hammingDistance('0000000000000000', '000000000000000f')).toBe(4);
+    expect(hammingDistance('ff', 'ffff')).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('até 5 bits de diferença é a mesma foto; 6 já não', () => {
+    expect(isDuplicate('000000000000001f', ['0000000000000000'])).toBe(true);
+    expect(isDuplicate('000000000000003f', ['0000000000000000'])).toBe(false);
+    expect(isDuplicate('0000000000000000', [])).toBe(false);
   });
 });

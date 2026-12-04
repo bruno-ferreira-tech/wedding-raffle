@@ -10,6 +10,7 @@ import {
   type ChallengePhoto,
   type PadrinhoPhotos,
 } from '@/lib/api';
+import { descreverFalha } from '@/lib/falha';
 import acesso from '../_acesso/acesso.module.css';
 import estilo from './fotos.module.css';
 
@@ -32,7 +33,10 @@ function leituraDaIa(foto: ChallengePhoto): string | null {
   if (!foto.ai) return null;
   if (!foto.ai.decision) return foto.ai.reason ?? 'A IA não conseguiu ler a foto.';
   const desafio = foto.ai.challenge ? LEITURA_DESAFIO[foto.ai.challenge] : null;
-  return foto.ai.decision === 'barrar' ? foto.ai.reason : desafio;
+  if (foto.ai.decision === 'barrar') return foto.ai.reason;
+  // Em dúvida: o padrinho precisa saber o porquê para decidir rápido
+  if (foto.ai.decision === 'duvida') return `ficou em dúvida, ${foto.ai.reason ?? 'sem motivo'}`;
+  return desafio;
 }
 
 export function FotosPadrinho({
@@ -67,7 +71,7 @@ export function FotosPadrinho({
         setErro('Outra pessoa já decidiu essa foto.');
         return;
       }
-      setErro('Sem conexão. Nada mudou. Tentem de novo.');
+      setErro(descreverFalha(err, 'Nada mudou.'));
     },
     [onPinInvalido],
   );
@@ -265,7 +269,11 @@ function Foto({ foto, grande = false }: { foto: ChallengePhoto; grande?: boolean
     <figure className={estilo.foto} data-grande={grande ? '' : undefined}>
       <Imagem src={photoSrc(foto.imageUrl)} alt={`Foto de ${foto.guestName}: ${foto.challengeText}`} />
       <figcaption className={estilo.legenda}>
-        <span className={estilo.nome}>{foto.guestName}</span>
+        <span className={estilo.nome}>
+          {foto.guestName}
+          {/* Escolhida no celular, não tirada na câmera da página: pode ser foto antiga */}
+          {foto.source === 'galeria' ? <span className={estilo.origem}>Da galeria</span> : null}
+        </span>
         <span className={estilo.desafio}>{foto.challengeText}</span>
         {leitura ? (
           <span className={estilo.leitura} data-barrada={foto.ai?.decision === 'barrar' ? '' : undefined}>

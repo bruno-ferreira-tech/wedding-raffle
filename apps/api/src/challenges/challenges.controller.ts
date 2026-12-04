@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -131,6 +132,42 @@ export class ChallengesController {
   ) {
     await this.eventsService.assertOwner(req.user.userId, id);
     return this.challenges.dashboard(id);
+  }
+
+  @Get('dashboard/events/:id/couple-photo')
+  @UseGuards(CoupleGuard)
+  async couplePhoto(
+    @Req() req: AuthenticatedCoupleRequest,
+    @Param('id', ParseIntPipe) id: number,
+    @Res() res: Response,
+  ) {
+    await this.eventsService.assertOwner(req.user.userId, id);
+    const { bytes, contentType } = await this.challenges.couplePhotoImage(id);
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(bytes);
+  }
+
+  @Put('dashboard/events/:id/couple-photo')
+  @UseGuards(CoupleGuard)
+  async setCouplePhoto(
+    @Req() req: AuthenticatedCoupleRequest,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: unknown,
+  ) {
+    await this.eventsService.assertOwner(req.user.userId, id);
+    return this.challenges.setCouplePhoto(id, body);
+  }
+
+  @Delete('dashboard/events/:id/couple-photo')
+  @UseGuards(CoupleGuard)
+  async removeCouplePhoto(
+    @Req() req: AuthenticatedCoupleRequest,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    await this.eventsService.assertOwner(req.user.userId, id);
+    return this.challenges.removeCouplePhoto(id);
   }
 
   @Put('dashboard/events/:id/challenges')

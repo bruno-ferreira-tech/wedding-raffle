@@ -11,10 +11,13 @@ import {
   type EventPublicData,
   type PhotoStatus,
 } from '@/lib/api';
+import { descreverFalha } from '@/lib/falha';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
 import acesso from '../_acesso/acesso.module.css';
+import { CameraAoVivo } from './CameraAoVivo';
 import {
   FOTO_QUALIDADE,
+  cameraDisponivel,
   dimensoesReduzidas,
   guardarBonus,
   guardarMinhasFotos,
@@ -25,17 +28,20 @@ import {
   nomeGuardado,
   situacaoDoDesafio,
   type MinhaFoto,
+  type OrigemFoto,
 } from './desafios';
 import estilo from './desafios.module.css';
 
 /*
  * Desafios da festa, lado do convidado (guia/telas/desafios.md).
- * Lista dos desafios com a situação de cada um neste celular; ao tocar, a câmera abre;
- * a foto é reduzida no celular antes de subir; o padrinho (ou a IA) decide; a aprovada
+ * Lista dos desafios com a situação de cada um neste celular; ao tocar, a câmera abre
+ * dentro da página, sem galeria (foto antiga não entra). Se a câmera não abrir, dá para
+ * escolher do celular, e a foto vai marcada "da galeria" para o padrinho. A foto é
+ * reduzida no celular antes de subir; o padrinho (ou a IA) decide; a aprovada
  * vira 1 pedaço bônus na próxima compra. O bônus fica guardado neste celular.
  */
 
-type Rascunho = { desafio: Challenge; dataUrl: string };
+type Rascunho = { desafio: Challenge; dataUrl: string; origem: OrigemFoto };
 
 const ROTULO: Record<string, string> = {
   enviar: 'Tirar a foto',
@@ -44,7 +50,7 @@ const ROTULO: Record<string, string> = {
   recusada: 'Essa não entrou. Tentar outra?',
 };
 
-/** Lê o arquivo da câmera, reduz e devolve um JPEG em data URL. */
+/** Lê o arquivo escolhido no celular, reduz e devolve um JPEG em data URL. */
 async function prepararFoto(arquivo: File): Promise<string> {
   const bitmap = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
   const { largura, altura } = dimensoesReduzidas(bitmap.width, bitmap.height);
@@ -61,7 +67,7 @@ async function prepararFoto(arquivo: File): Promise<string> {
 export function DesafiosConvidado({ event }: { event: EventPublicData }) {
   const slug = event.slug;
   const nomeId = useId();
-  const camera = useRef<HTMLInputElement>(null);
+  const seletor = useRef<HTMLInputElement>(null);
   const escolhido = useRef<Challenge | null>(null);
 
   const [desafios, setDesafios] = useState<Challenge[] | null>(null);
@@ -74,6 +80,8 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
   const [enviando, setEnviando] = useState(false);
   const [preparando, setPreparando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [cameraDe, setCameraDe] = useState<Challenge | null>(null);
+  const [semCamera, setSemCamera] = useState<{ desafio: Challenge; motivo: string } | null>(null);
 
   useEffect(() => {
     setMinhas(minhasFotos(slug));
@@ -118,9 +126,25 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
   }, [minhas, esperando, conferir]);
 
   function abrirCamera(desafio: Challenge) {
+    setErro(null);
+    setSemCamera(null);
+    if (cameraDisponivel()) setCameraDe(desafio);
+    else setSemCamera({ desafio, motivo: 'A câmera não abriu neste navegador.' });
+  }
+
+  // A câmera falhou depois de pedir permissão: fecha e oferece a galeria
+  const cameraAberta = useRef<Challenge | null>(null);
+  cameraAberta.current = cameraDe;
+  const aoFalharCamera = useCallback((motivo: string) => {
+    const desafio = cameraAberta.current;
+    setCameraDe(null);
+    if (desafio) setSemCamera({ desafio, motivo });
+  }, []);
+
+  function escolherDoCelular(desafio: Challenge) {
     escolhido.current = desafio;
     setErro(null);
-    camera.current?.click();
+    seletor.current?.click();
   }
 
   async function aoEscolherArquivo(e: ChangeEvent<HTMLInputElement>) {
@@ -130,7 +154,8 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
     if (!arquivo || !desafio) return;
     setPreparando(true);
     try {
-      setRascunho({ desafio, dataUrl: await prepararFoto(arquivo) });
+      setRascunho({ desafio, dataUrl: await prepararFoto(arquivo), origem: 'galeria' });
+      setSemCamera(null);
     } catch {
       setErro('Não deu para abrir essa foto. Tentem tirar outra.');
     } finally {
@@ -152,6 +177,7 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
         guestName: nome.trim(),
         deviceId: idDoCelular(),
         image: rascunho.dataUrl,
+        source: rascunho.origem,
       });
       guardarNome(slug, nome);
       const novas = [...minhas, { id: r.id, token: r.token, challengeId: rascunho.desafio.id }];
@@ -162,9 +188,9 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
       setErro(
         err instanceof ApiError && err.status === 429
           ? 'Muitas fotos seguidas. Esperem uns minutos e tentem de novo.'
-          : err instanceof ApiError && err.status === 400
+          : err instanceof ApiError && (err.status === 400 || err.status === 409)
             ? err.message
-            : 'Sem conexão. A foto não foi enviada. Tentem de novo.',
+            : descreverFalha(err, 'A foto não foi enviada.'),
       );
     } finally {
       setEnviando(false);
@@ -188,7 +214,7 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
       </header>
 
       <input
-        ref={camera}
+        ref={seletor}
         type="file"
         accept="image/*"
         capture="environment"
@@ -197,6 +223,18 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
         tabIndex={-1}
         aria-hidden="true"
       />
+
+      {cameraDe ? (
+        <CameraAoVivo
+          desafio={cameraDe.text}
+          onFoto={(dataUrl) => {
+            setRascunho({ desafio: cameraDe, dataUrl, origem: 'camera' });
+            setCameraDe(null);
+          }}
+          onSemCamera={aoFalharCamera}
+          onCancelar={() => setCameraDe(null)}
+        />
+      ) : null}
 
       {rascunho ? (
         <main className={estilo.coluna}>
@@ -236,9 +274,11 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
               type="button"
               className={estilo.secundario}
               disabled={enviando}
-              onClick={() => abrirCamera(rascunho.desafio)}
+              onClick={() =>
+                rascunho.origem === 'camera' ? abrirCamera(rascunho.desafio) : escolherDoCelular(rascunho.desafio)
+              }
             >
-              Tirar outra
+              {rascunho.origem === 'camera' ? 'Tirar outra' : 'Escolher outra'}
             </button>
             <button type="button" className={estilo.secundario} disabled={enviando} onClick={() => setRascunho(null)}>
               Cancelar
@@ -265,6 +305,21 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
               <Link href={`/e/${slug}`} className={acesso.botao}>
                 Escolher pedaços
               </Link>
+            </section>
+          ) : null}
+
+          {semCamera ? (
+            <section className={estilo.semCamera} aria-live="polite">
+              <p>
+                <strong>{semCamera.motivo}</strong> Se preferirem, escolham uma foto do celular para &quot;
+                {semCamera.desafio.text}&quot;. Ela vai marcada como foto do celular.
+              </p>
+              <button type="button" className={acesso.botao} onClick={() => escolherDoCelular(semCamera.desafio)}>
+                Escolher do celular
+              </button>
+              <button type="button" className={estilo.secundario} onClick={() => abrirCamera(semCamera.desafio)}>
+                Tentar a câmera de novo
+              </button>
             </section>
           ) : null}
 

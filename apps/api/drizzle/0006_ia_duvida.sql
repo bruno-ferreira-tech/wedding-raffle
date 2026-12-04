@@ -1,0 +1,1 @@
+ALTER TYPE "public"."ai_decision" ADD VALUE 'duvida' BEFORE 'barrar';

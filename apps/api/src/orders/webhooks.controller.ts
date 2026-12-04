@@ -12,9 +12,19 @@ import {
 import type { RawBodyRequest } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { Request } from 'express';
+import { mercadoPagoWebhookSecret } from '../config/env';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payments/types';
+import { verifyMercadoPagoSignature } from './mercadopago-webhook';
 import { OrdersService } from './orders.service';
 import { verifyStripeWebhookSignature } from './stripe-webhook';
+
+function headerValue(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function stringId(value: string | number | undefined): string | undefined {
+  return value === undefined ? undefined : String(value);
+}
 
 /**
  * Webhooks dos provedores. Regras:
@@ -102,6 +112,23 @@ export class WebhooksController {
     const topic = body.type ?? body.topic ?? query.type ?? query.topic;
     if (topic && topic !== 'payment') {
       return { ok: true };
+    }
+
+    // Com a chave secreta configurada, só aceita aviso assinado pelo Mercado
+    // Pago. Sem ela, segue seguro porque o status é sempre reconsultado na
+    // API com o nosso token; a assinatura só descarta chamadas falsas antes.
+    const secret = mercadoPagoWebhookSecret();
+    if (secret) {
+      const valid = verifyMercadoPagoSignature({
+        signatureHeader: headerValue(req.headers['x-signature']),
+        requestId: headerValue(req.headers['x-request-id']),
+        dataId: query['data.id'] ?? stringId(body.data?.id),
+        secret,
+      });
+      if (!valid) {
+        this.logger.warn('webhook do Mercado Pago com assinatura inválida');
+        throw new UnauthorizedException('Invalid Mercado Pago signature');
+      }
     }
 
     const rawId = body.data?.id ?? query['data.id'] ?? body.id ?? query.id;

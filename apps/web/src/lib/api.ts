@@ -290,8 +290,10 @@ export type ChallengePhoto = {
   /** Caminho na API, com o segredo da imagem. Use photoSrc() para montar a URL. */
   imageUrl: string;
   createdAt: string;
+  /** De onde veio: a câmera da página ou o seletor do celular. */
+  source: 'camera' | 'galeria';
   ai: {
-    decision: 'aprovar' | 'barrar' | null;
+    decision: 'aprovar' | 'duvida' | 'barrar' | null;
     reason: string | null;
     challenge: 'cumpre' | 'nao_cumpre' | 'nao_da_para_saber' | null;
   } | null;
@@ -333,7 +335,10 @@ export function decidePadrinhoPhoto(
 export type Challenge = { id: number; text: string };
 
 export type DashboardChallenges = {
-  challenges: Array<{ id: number; text: string; active: boolean }>;
+  /** usesCouplePhoto: o desafio fala dos noivos, então a foto deles vai junto para a IA. */
+  challenges: Array<{ id: number; text: string; active: boolean; usesCouplePhoto: boolean }>;
+  /** A foto de referência dos noivos, só para a IA conferir os desafios. */
+  couplePhoto: { has: boolean; updatedAt: string | null };
   moderationMode: ModerationMode;
   /** O servidor tem a chave da IA configurada. */
   aiAvailable: boolean;
@@ -362,6 +367,23 @@ export function saveDashboardChallenges(
   });
 }
 
+/** Envia (ou troca) a foto dos noivos. consent: o casal autorizou o uso pela IA. */
+export function uploadCouplePhoto(eventId: number, image: string): Promise<DashboardChallenges> {
+  return apiFetch(`/dashboard/events/${eventId}/couple-photo`, {
+    method: 'PUT',
+    body: JSON.stringify({ image, consent: true }),
+  });
+}
+
+export function removeCouplePhoto(eventId: number): Promise<DashboardChallenges> {
+  return apiFetch(`/dashboard/events/${eventId}/couple-photo`, { method: 'DELETE' });
+}
+
+/** Endereço da imagem para o painel; a versão muda quando a foto é trocada. */
+export function couplePhotoUrl(eventId: number, versao: string | null): string {
+  return `${API_BASE}/dashboard/events/${eventId}/couple-photo?v=${encodeURIComponent(versao ?? '')}`;
+}
+
 export function fetchChallenges(slug: string): Promise<{ challenges: Challenge[]; bonusOpen: boolean }> {
   return apiFetch(`/events/by-slug/${encodeURIComponent(slug)}/challenges`, { withCredentials: false });
 }
@@ -376,7 +398,14 @@ export type PhotoStatus = {
 
 export function submitChallengePhoto(
   slug: string,
-  input: { challengeId: number; guestName: string; deviceId: string; image: string },
+  input: {
+    challengeId: number;
+    guestName: string;
+    deviceId: string;
+    image: string;
+    /** "camera": tirada na câmera da página; "galeria": escolhida no celular. */
+    source: 'camera' | 'galeria';
+  },
 ): Promise<{ id: number; token: string; status: string }> {
   return apiFetch(`/events/by-slug/${encodeURIComponent(slug)}/challenges/photos`, {
     method: 'POST',

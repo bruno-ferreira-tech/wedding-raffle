@@ -1,4 +1,4 @@
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { AddressInfo } from 'node:net';
 import postgres from 'postgres';
@@ -12,11 +12,15 @@ export type TestApp = {
   close: () => Promise<void>;
 };
 
-/** Sobe a API de verdade (mesma configuração de produção) numa porta livre. */
-export async function startApp(): Promise<TestApp> {
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
+/**
+ * Sobe a API de verdade (mesma configuração de produção) numa porta livre.
+ * `customize` permite trocar provedores, como o de pagamento, por dublês.
+ */
+export async function startApp(
+  customize?: (builder: TestingModuleBuilder) => TestingModuleBuilder,
+): Promise<TestApp> {
+  const builder = Test.createTestingModule({ imports: [AppModule] });
+  const moduleRef = await (customize ? customize(builder) : builder).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     rawBody: true,
     logger: ['error'],

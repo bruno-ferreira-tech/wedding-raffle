@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dimensoesReduzidas, normalizarCodigo, situacaoDoDesafio, totalComBonus } from './desafios';
+import { dimensoesReduzidas, motivoSemCamera, normalizarCodigo, situacaoDoDesafio, totalComBonus } from './desafios';
 
 describe('dimensoesReduzidas', () => {
   it('reduz pelo lado maior e mantém a proporção', () => {
@@ -52,5 +52,21 @@ describe('normalizarCodigo', () => {
   it('aceita o que o convidado digita', () => {
     expect(normalizarCodigo(' abc-def ')).toBe('ABCDEF');
     expect(normalizarCodigo('abc')).toBeNull();
+  });
+});
+
+describe('motivoSemCamera', () => {
+  const erro = (name: string) => Object.assign(new Error('x'), { name });
+
+  it('explica a permissão negada, a falta de câmera e a câmera ocupada', () => {
+    expect(motivoSemCamera(erro('NotAllowedError'))).toBe('O celular não deu acesso à câmera.');
+    expect(motivoSemCamera(erro('SecurityError'))).toBe('O celular não deu acesso à câmera.');
+    expect(motivoSemCamera(erro('NotFoundError'))).toBe('Não encontramos uma câmera neste aparelho.');
+    expect(motivoSemCamera(erro('NotReadableError'))).toBe('A câmera está ocupada por outro aplicativo.');
+  });
+
+  it('qualquer outra falha tem uma frase genérica', () => {
+    expect(motivoSemCamera(erro('TypeError'))).toBe('A câmera não abriu neste navegador.');
+    expect(motivoSemCamera('estranho')).toBe('A câmera não abriu neste navegador.');
   });
 });

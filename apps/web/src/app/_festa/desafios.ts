@@ -100,3 +100,25 @@ export function idDoCelular(): string {
   gravar(CHAVE_CELULAR, novo);
   return novo;
 }
+
+export type OrigemFoto = 'camera' | 'galeria';
+
+/** O navegador deixa abrir a câmera aqui? (exige HTTPS ou localhost) */
+export function cameraDisponivel(): boolean {
+  return typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function';
+}
+
+/** Por que a câmera não abriu, numa frase para o convidado. */
+export function motivoSemCamera(erro: unknown): string {
+  const nome = erro instanceof Error || (typeof DOMException !== 'undefined' && erro instanceof DOMException) ? erro.name : '';
+  if (nome === 'NotAllowedError' || nome === 'SecurityError') {
+    return 'O celular não deu acesso à câmera.';
+  }
+  if (nome === 'NotFoundError' || nome === 'OverconstrainedError') {
+    return 'Não encontramos uma câmera neste aparelho.';
+  }
+  if (nome === 'NotReadableError' || nome === 'AbortError') {
+    return 'A câmera está ocupada por outro aplicativo.';
+  }
+  return 'A câmera não abriu neste navegador.';
+}

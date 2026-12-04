@@ -50,6 +50,34 @@ npm run test:e2e --workspace=@wedding/api  # integração e concorrência
 
 O e2e sobe sozinho um Postgres descartável (binário via npm, sem Docker) numa pasta temporária, aplica as migrações e roda os cenários: 100 convidados no mesmo número, pedidos sobrepostos, webhook repetido, PIX atrasado, SSE isolado com 100 telas, força bruta de PIN, saque e sorteio com cliques simultâneos, entradas inválidas e o token do pedido. Para usar outro banco, defina `TEST_DATABASE_URL` (os dados dele são apagados).
 
+O fluxo do Mercado Pago tem e2e próprio com um dublê do provedor (`test/mercadopago.e2e-spec.ts`): webhook assinado, assinatura falsa, aviso repetido, Mercado Pago fora do ar, webhook que nunca chega, valor divergente e PIX pago depois do vencimento.
+
+## Mercado Pago
+
+Como o PIX funciona aqui:
+
+1. `POST /orders` reserva os números e cria o pagamento PIX em `/v1/payments` (chave de idempotência por pedido, `external_reference` = id do pedido).
+2. O convidado paga pelo QR Code. O Mercado Pago chama `POST /webhooks/mercadopago`.
+3. A API confere a assinatura (`x-signature`, se `MERCADO_PAGO_WEBHOOK_SECRET` estiver definido), reconsulta o pagamento na API com o próprio token e confirma o pedido se estiver `approved` e com o valor certo.
+4. Rede de segurança: a cada 30 s a API confere no Mercado Pago os pedidos pendentes e, antes de expirar uma reserva, pergunta se ela foi paga.
+
+### Configurar (teste)
+
+1. Em [Suas integrações](https://www.mercadopago.com.br/developers/panel/app), crie uma aplicação e copie o **Access Token de teste** para `MERCADO_PAGO_ACCESS_TOKEN`.
+2. Crie usuários de teste (vendedor e comprador) no mesmo painel.
+3. Exponha a API: `cloudflared tunnel --url http://localhost:3001` e coloque a URL gerada em `PUBLIC_API_URL`.
+4. Em Webhooks, aponte para `<PUBLIC_API_URL>/webhooks/mercadopago`, marque o evento **Pagamentos** e copie a chave secreta para `MERCADO_PAGO_WEBHOOK_SECRET`.
+5. `PAYMENT_PROVIDER=mercadopago` e reinicie a API.
+
+### Ensaio antes da festa
+
+- [ ] Pedido de 1 número: o QR aparece e o pagamento com o comprador de teste confirma sozinho no telão.
+- [ ] "Simular notificação" do painel responde 200 (pagamento inexistente é ignorado).
+- [ ] Derrubar o túnel, pagar, religar: o reconciliador confirma em até 30 s.
+- [ ] Deixar um PIX expirar sem pagar: os números voltam para a cartela.
+- [ ] Vários pagamentos ao mesmo tempo (amigos com PIX de R$ 1 em produção).
+- [ ] Plano B testado: venda pelo console do padrinho.
+
 ## Saúde
 
 - `GET /health`: processo vivo.

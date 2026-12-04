@@ -60,6 +60,11 @@ export function mercadoPagoAccessToken(): string | undefined {
   );
 }
 
+/** Chave secreta dos webhooks (painel do Mercado Pago > Webhooks). */
+export function mercadoPagoWebhookSecret(): string | undefined {
+  return process.env.MERCADO_PAGO_WEBHOOK_SECRET?.trim() || undefined;
+}
+
 export function platformFeePercent(): number {
   return readFloat('PLATFORM_FEE_PERCENT', 4.9, 0, 50);
 }
