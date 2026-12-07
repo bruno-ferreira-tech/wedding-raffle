@@ -70,7 +70,7 @@ describe('MercadoPagoPixPaymentProvider (API de Orders)', () => {
         provider: 'mercadopago',
         providerChargeId: 'ORD01JQ4S4KY8HWQ6NA5PXB65B3D3',
         copyPaste: '000201...',
-        qrBase64: 'data:image/png;base64,QUJD',
+        qrBase64: 'QUJD',
       });
 
       const [call] = m.calls;

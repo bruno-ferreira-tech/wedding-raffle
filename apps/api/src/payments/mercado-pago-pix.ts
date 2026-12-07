@@ -164,7 +164,10 @@ export class MercadoPagoPixPaymentProvider implements PaymentProvider {
       provider: 'mercadopago',
       providerChargeId: data.id,
       copyPaste,
-      qrBase64: qrBase64 ? `data:image/png;base64,${qrBase64}` : undefined,
+      // Só o conteúdo da imagem: quem exibe monta o `data:image/png;base64,`.
+      qrBase64: qrBase64
+        ? qrBase64.replace(/^data:image\/\w+;base64,/, '')
+        : undefined,
     };
   }
 

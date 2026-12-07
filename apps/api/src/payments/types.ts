@@ -9,6 +9,7 @@ export type CreatePixResult = {
   provider: 'stripe' | 'mercadopago' | 'fake';
   providerChargeId: string;
   copyPaste: string;
+  /** Imagem PNG do QR Code em base64 puro, sem o prefixo `data:`. */
   qrBase64?: string;
 };
 
