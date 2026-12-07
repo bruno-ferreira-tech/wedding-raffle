@@ -20,9 +20,8 @@ describe('session', () => {
     expect(verifySessionCookie(cookie)).toBe('padrinho');
   });
 
-  it('signs and verifies an admin session', () => {
-    const cookie = createSessionCookie('admin');
-    expect(verifySessionCookie(cookie)).toBe('admin');
+  it('rejeita o papel admin, que não existe mais', () => {
+    expect(verifySessionCookie('admin.9999999999999.abc')).toBeNull();
   });
 
   it('rejects tampered cookie value', () => {
@@ -32,7 +31,7 @@ describe('session', () => {
   });
 
   it('rejects cookie with wrong secret', () => {
-    const cookie = createSessionCookie('admin');
+    const cookie = createSessionCookie('padrinho');
     process.env.SESSION_SECRET = 'other-secret';
     expect(verifySessionCookie(cookie)).toBeNull();
   });
@@ -45,5 +44,23 @@ describe('session', () => {
   it('throws when SESSION_SECRET is missing on verify', () => {
     delete process.env.SESSION_SECRET;
     expect(() => verifySessionCookie('padrinho.abc')).toThrow(/SESSION_SECRET/);
+  });
+});
+
+describe('session expiração', () => {
+  beforeEach(() => {
+    process.env.SESSION_SECRET = 'test-session-secret';
+  });
+
+  it('rejeita cookie vencido', () => {
+    const cookie = createSessionCookie(
+      'padrinho',
+      Date.now() - 2 * 24 * 60 * 60 * 1000,
+    );
+    expect(verifySessionCookie(cookie)).toBeNull();
+  });
+
+  it('rejeita o formato antigo sem validade', () => {
+    expect(verifySessionCookie('padrinho.abc')).toBeNull();
   });
 });

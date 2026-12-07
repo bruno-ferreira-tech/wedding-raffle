@@ -1,4 +1,5 @@
 import type { CreatePixInput, CreatePixResult, PaymentProvider } from './types';
+import { PROVIDER_TIMEOUT_MS } from './types';
 
 /**
  * Stripe PIX via PaymentIntent.
@@ -32,13 +33,18 @@ export class StripePixPaymentProvider implements PaymentProvider {
       headers: {
         Authorization: `Bearer ${this.secretKey}`,
         'Content-Type': 'application/x-www-form-urlencoded',
+        // Mesmo pedido, mesma cobrança, mesmo se a chamada for repetida.
+        'Idempotency-Key': `wr-order-${input.orderId}`,
       },
       body,
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
 
     if (!response.ok) {
       const detail = await response.text();
-      throw new Error(`Stripe PaymentIntent failed: ${response.status} ${detail}`);
+      throw new Error(
+        `Stripe PaymentIntent failed: ${response.status} ${detail}`,
+      );
     }
 
     const intent = (await response.json()) as {

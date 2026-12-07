@@ -4,30 +4,30 @@
 
 /* 1. Champagne & Marfim (Clássico Nobre) - Default */
 [data-theme="champagne-navy"] {
-  --background: #faf8f5;
-  --foreground: #262320;
-  --card: #ffffff;
-  --card-foreground: #262320;
-  --primary: #b89047;
-  --primary-foreground: #ffffff;
-  --secondary: #f2ece1;
-  --secondary-foreground: #4a443b;
-  --muted: #f4ede3;
-  --muted-foreground: #78716c;
-  --border: #e8e1d7;
-  --ring: #b89047;
-  --champagne: #b89047;
-  --champagne-soft: #fdf9f0;
+  --background: #f3f1ec;
+  --foreground: #15161c;
+  --card: #fbfaf7;
+  --card-foreground: #15161c;
+  --primary: #1d3fcf;
+  --primary-foreground: #f3f1ec;
+  --secondary: #e9e6df;
+  --secondary-foreground: #15161c;
+  --muted: #e9e6df;
+  --muted-foreground: #55575f;
+  --border: #d6d2c8;
+  --ring: #1d3fcf;
+  --champagne: #1d3fcf;
+  --champagne-soft: #e9e6df;
 }
 
 /* 2. Rosé & Linho (Romântico Suave) */
 [data-theme="rose-gold"] {
   --background: #fdfaf9;
   --foreground: #2a2426;
-  --card: #ffffff;
+  --card: #fbfaf7;
   --card-foreground: #2a2426;
   --primary: #b66d72;
-  --primary-foreground: #ffffff;
+  --primary-foreground: #f3f1ec;
   --secondary: #faedf0;
   --secondary-foreground: #523e42;
   --muted: #f7eaed;
@@ -42,10 +42,10 @@
 [data-theme="emerald-brass"] {
   --background: #f7faf7;
   --foreground: #1f2821;
-  --card: #ffffff;
+  --card: #fbfaf7;
   --card-foreground: #1f2821;
   --primary: #4d6e53;
-  --primary-foreground: #ffffff;
+  --primary-foreground: #f3f1ec;
   --secondary: #eaf1eb;
   --secondary-foreground: #344838;
   --muted: #e7efe8;

@@ -1,0 +1,106 @@
+/* Sorteio no painel: três passos numerados. Cores da noite vêm de .pagina. */
+
+.coluna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-4);
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--cg-espaco-4) var(--cg-margem) var(--cg-espaco-16);
+}
+
+.passos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-4);
+  margin: var(--cg-espaco-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada passo é um item de convite: número em Bodoni num anel dourado, filete entre os passos */
+.passo {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: var(--cg-espaco-4);
+  padding: var(--cg-espaco-6) 0;
+  border-top: 1px solid rgb(231 205 140 / 0.3);
+}
+
+.passo[data-bloqueado] {
+  opacity: 0.5;
+}
+
+.numero {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid rgb(201 154 63 / 0.7);
+  border-radius: 50%;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--cg-ouro-claro);
+}
+
+.passo[data-feito] .numero {
+  border-color: var(--cg-ouro);
+  background: var(--cg-ouro);
+  color: var(--cg-noite);
+}
+
+.corpo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--cg-espaco-3);
+}
+
+/* O vencedor: papel de convite, como a faixa do telão */
+.vencedor {
+  --cg-tinta-suave: #46526e;
+
+  position: relative;
+  padding: 28px 20px 26px;
+  border-radius: 4px;
+  background: var(--cg-papel-claro);
+  color: var(--cg-noite);
+  text-align: center;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+}
+
+.vencedor::before,
+.vencedor::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid rgb(201 154 63 / 0.7);
+  border-radius: 2px;
+}
+
+.vencedor::before {
+  inset: 8px;
+}
+
+.vencedor::after {
+  inset: 12px;
+  opacity: 0.45;
+}
+
+.vencedorNome {
+  margin-top: var(--cg-espaco-1);
+  font-family: var(--cg-fonte-titulo);
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.vencedorPedaco {
+  margin-top: var(--cg-espaco-2);
+  color: #7e5a17;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

@@ -2,28 +2,62 @@ import {
   Body,
   Controller,
   Get,
+  NotFoundException,
   Param,
   ParseIntPipe,
   Post,
+  Query,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { EventResolver } from '../common/event-resolver.service';
+import { isProduction } from '../config/env';
 import { OrdersService } from './orders.service';
 
 @Controller('orders')
 export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
 
+  /**
+   * Limite por IP generoso de propósito: num casamento muita gente sai pelo
+   * mesmo IP do Wi-Fi do salão.
+   */
   @Post()
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
   create(@Body() body: unknown) {
     return this.orders.create(body);
   }
 
+  /**
+   * `slug` (ou `eventId`) é opcional por compatibilidade, mas a página do
+   * pedido dentro da festa deve sempre enviar: com ele, pedido de outro
+   * casamento responde 404.
+   */
   @Get(':id')
-  getById(@Param('id', ParseIntPipe) id: number) {
-    return this.orders.getById(id);
+  getById(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('token') token?: string,
+    @Query('slug') slug?: string,
+    @Query('eventId') eventId?: string,
+  ) {
+    return this.orders.getById(id, token, EventResolver.pick(slug, eventId));
   }
 
   @Post(':id/confirm-fake')
-  confirmFake(@Param('id', ParseIntPipe) id: number) {
-    return this.orders.confirmFake(id);
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  confirmFake(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('token') token?: string,
+    @Query('slug') slug?: string,
+    @Query('eventId') eventId?: string,
+  ) {
+    // Nunca em produção, mesmo que alguém suba com PAYMENT_PROVIDER=fake.
+    if (isProduction() && process.env.ALLOW_FAKE_PAYMENTS !== 'true') {
+      throw new NotFoundException();
+    }
+    return this.orders.confirmFake(
+      id,
+      token,
+      EventResolver.pick(slug, eventId),
+    );
   }
 }

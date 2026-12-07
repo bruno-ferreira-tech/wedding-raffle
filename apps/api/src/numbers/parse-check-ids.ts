@@ -1,7 +1,4 @@
-import {
-  MAX_NUMBER_ID,
-  MIN_NUMBER_ID,
-} from '../orders/order-validation';
+import { MAX_NUMBER_ID, MIN_NUMBER_ID } from '../orders/order-validation';
 
 const MAX_CHECK_IDS = 50;
 

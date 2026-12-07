@@ -3,21 +3,36 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { and, eq, inArray, isNotNull, lt } from 'drizzle-orm';
-import { DB, type Db } from '../db/db.module';
-import { eventState, events, orders, raffleNumbers } from '../db/schema';
-import { totalCents } from '../domain/money';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { and, count, eq, inArray, lt, notInArray, sql } from 'drizzle-orm';
+import { normalizeBonusCode } from '../challenges/challenge-rules';
+import { ChallengesService } from '../challenges/challenges.service';
+import { EventResolver, type EventRef } from '../common/event-resolver.service';
 import {
-  PAYMENT_PROVIDER,
-  type PaymentProvider,
-} from '../payments/types';
+  maxNumbersPerOrder,
+  platformFeePercent,
+  requireOrderToken,
+  reservationMinutes,
+} from '../config/env';
+import { DB, type Db, type Tx } from '../db/db.module';
+import {
+  bonusCredits,
+  drawResults,
+  events,
+  orders,
+  raffleNumbers,
+} from '../db/schema';
+import { totalCents } from '../domain/money';
+import { PAYMENT_PROVIDER, type PaymentProvider } from '../payments/types';
 import { EVENT_BUS, type EventBus } from '../realtime/bus';
 import {
   parseCreateOrderInput,
   reservationExpiresAt,
+  type CreateOrderInput,
 } from './order-validation';
 
 export type OrderResponse = {
@@ -32,6 +47,13 @@ export type OrderResponse = {
   expiresAt: string | null;
   paidAt: string | null;
   createdAt: string;
+  /** O pedido levou 1 pedaço bônus de um desafio, sem cobrar. */
+  bonus: boolean;
+  /**
+   * Segredo para acompanhar o pedido (GET /orders/:id?token=...). Só aparece
+   * na resposta de criação ou para quem já apresentou o token.
+   */
+  publicToken?: string;
   numbers: Array<{
     id: number;
     status: string;
@@ -39,98 +61,108 @@ export type OrderResponse = {
   }>;
 };
 
+export function generateOrderToken(): string {
+  return randomBytes(24).toString('base64url');
+}
+
+function tokensMatch(provided: string, expected: string | null): boolean {
+  if (!expected) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+type OrderRow = typeof orders.$inferSelect;
+
+/**
+ * Folga depois do vencimento antes de liberar os números. Cobre o caso do
+ * convidado que pagou no último segundo e o webhook ainda está a caminho.
+ */
+export const EXPIRY_GRACE_MS = 60_000;
+
+/** Erro interno para desfazer a transação de recuperação de pagamento atrasado. */
+class LatePaymentNotRecoverable extends Error {
+  constructor(readonly reason: string) {
+    super(reason);
+  }
+}
+
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger('Orders');
+
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(PAYMENT_PROVIDER) private readonly payments: PaymentProvider,
     @Inject(EVENT_BUS) private readonly bus: EventBus,
+    private readonly resolver: EventResolver,
+    private readonly challenges: ChallengesService,
   ) {}
 
+  // ---------------------------------------------------------------------------
+  // Compra pelo convidado (PIX)
+  // ---------------------------------------------------------------------------
+
   async create(rawBody: unknown): Promise<OrderResponse> {
-    let input;
-    try {
-      input = parseCreateOrderInput(
-        (rawBody ?? {}) as { buyerName?: unknown; numberIds?: unknown },
-      );
-    } catch (err) {
-      throw new BadRequestException(
-        err instanceof Error ? err.message : 'Pedido inválido',
-      );
-    }
-
-    await this.expirePendingOrders();
-
-    const rawAny = (rawBody ?? {}) as Record<string, unknown>;
-    const event = await this.resolveEvent(
-      (rawAny.slug as string) ?? (rawAny.eventId as string | number),
+    const body = (rawBody ?? {}) as Record<string, unknown>;
+    const eventId = await this.resolver.resolveId(
+      EventResolver.pick(body.slug, body.eventId),
     );
-    const eventId = event?.id ?? 1;
-    const ticketPrice = event?.ticketPriceCents ?? 2000;
+    const event = await this.loadSalesInfo(eventId);
+    const input = this.parseInput(body, event.totalNumbers);
+    const bonusCode = await this.parseBonusCode(body, eventId, input.numberIds);
 
-    if (event) {
-      if (event.salesStatus === 'closed') {
-        throw new ConflictException('Vendas encerradas');
-      }
-    } else {
-      const [state] = await this.db.select().from(eventState).limit(1);
-      if (!state || state.salesStatus === 'closed') {
-        throw new ConflictException('Vendas encerradas');
-      }
-    }
-
-    const amount = totalCents(input.numberIds.length, ticketPrice);
+    // Com bônus, um dos pedaços sai de graça.
+    const paidCount = input.numberIds.length - (bonusCode ? 1 : 0);
+    const amount = totalCents(paidCount, event.ticketPriceCents);
     const feeCents = this.computeFee(amount);
     const now = new Date();
-    const expiresAt = reservationExpiresAt(now);
+    const expiresAt = reservationExpiresAt(now, reservationMinutes());
 
-    let orderRow: typeof orders.$inferSelect;
+    const orderRow = await this.db.transaction(async (tx) => {
+      await this.assertSalesOpen(tx, eventId);
+      await this.releaseExpiredHolding(tx, eventId, input.numberIds, now);
 
-    try {
-      orderRow = await this.db.transaction(async (tx) => {
-        const [created] = await tx
-          .insert(orders)
-          .values({
-            eventId,
-            buyerName: input.buyerName,
-            source: 'convidado',
-            status: 'pending',
-            totalCents: amount,
-            feeCents,
-            numberIds: input.numberIds,
-            expiresAt,
-          })
-          .returning();
-
-        const reserved = await tx
-          .update(raffleNumbers)
-          .set({
-            status: 'reservado',
-            orderId: created.id,
-            buyerName: input.buyerName,
-            updatedAt: now,
-          })
-          .where(
-            and(
-              eq(raffleNumbers.eventId, eventId),
-              inArray(raffleNumbers.id, input.numberIds),
-              eq(raffleNumbers.status, 'disponivel'),
-            ),
-          )
-          .returning();
-
-        if (reserved.length !== input.numberIds.length) {
-          throw new ConflictException('Número(s) indisponível(is)');
+      let bonusCreditId: number | null = null;
+      if (bonusCode) {
+        const check = await this.challenges.findUsableBonus(
+          tx,
+          eventId,
+          bonusCode,
+          true,
+        );
+        if (!check.valid || !check.creditId) {
+          throw new ConflictException('Esse bônus já foi usado.');
         }
-
-        return created;
-      });
-    } catch (err) {
-      if (err instanceof ConflictException) {
-        throw err;
+        bonusCreditId = check.creditId;
       }
-      throw err;
-    }
+
+      const [created] = await tx
+        .insert(orders)
+        .values({
+          eventId,
+          buyerName: input.buyerName,
+          source: 'convidado',
+          status: 'pending',
+          totalCents: amount,
+          feeCents,
+          numberIds: input.numberIds,
+          expiresAt,
+          publicToken: generateOrderToken(),
+          bonusCreditId,
+        })
+        .returning();
+
+      await this.claimNumbers(tx, eventId, input, created.id, 'reservado', now);
+
+      if (bonusCreditId) {
+        await tx
+          .update(bonusCredits)
+          .set({ status: 'reservado', orderId: created.id })
+          .where(eq(bonusCredits.id, bonusCreditId));
+      }
+      return created;
+    });
 
     let pix;
     try {
@@ -141,11 +173,13 @@ export class OrdersService {
         expiresAt,
       });
     } catch (err) {
-      await this.rollbackReservation(orderRow.id, input.numberIds, eventId);
+      // O detalhe do provedor vai para o log, não para o convidado.
+      this.logger.error(
+        `falha ao criar cobrança PIX do pedido ${orderRow.id}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      await this.rollbackReservation(orderRow.id, eventId);
       throw new ServiceUnavailableException(
-        err instanceof Error
-          ? `Falha ao criar cobrança PIX: ${err.message}`
-          : 'Falha ao criar cobrança PIX',
+        'Não foi possível gerar o PIX agora. Seus números foram liberados; tente de novo.',
       );
     }
 
@@ -156,7 +190,6 @@ export class OrdersService {
         providerChargeId: pix.providerChargeId,
         pixCopyPaste: pix.copyPaste,
         pixQrBase64: pix.qrBase64 ?? null,
-        expiresAt,
       })
       .where(eq(orders.id, orderRow.id))
       .returning();
@@ -167,123 +200,55 @@ export class OrdersService {
       eventId,
     });
 
-    return this.toResponse(updated);
+    return this.toResponse(updated, { includeToken: true });
   }
 
-  async getById(id: number): Promise<OrderResponse> {
-    if (!Number.isInteger(id) || id < 1) {
-      throw new BadRequestException('Pedido inválido');
-    }
-
-    const [order] = await this.db
-      .select()
-      .from(orders)
-      .where(eq(orders.id, id))
-      .limit(1);
-
-    if (!order) {
-      throw new NotFoundException('Pedido não encontrado');
-    }
-
-    if (
-      order.status === 'pending' &&
-      order.expiresAt &&
-      order.expiresAt.getTime() < Date.now()
-    ) {
-      await this.expireOne(order);
-      const [refreshed] = await this.db
-        .select()
-        .from(orders)
-        .where(eq(orders.id, id))
-        .limit(1);
-      return this.toResponse(refreshed!);
-    }
-
-    return this.toResponse(order);
-  }
+  // ---------------------------------------------------------------------------
+  // Venda assistida pelo padrinho (dinheiro em mãos)
+  // ---------------------------------------------------------------------------
 
   async markPaid(rawBody: unknown): Promise<OrderResponse> {
-    let input;
-    try {
-      input = parseCreateOrderInput(
-        (rawBody ?? {}) as { buyerName?: unknown; numberIds?: unknown },
-      );
-    } catch (err) {
-      throw new BadRequestException(
-        err instanceof Error ? err.message : 'Pedido inválido',
-      );
-    }
-
-    const rawAny = (rawBody ?? {}) as Record<string, unknown>;
-    const event = await this.resolveEvent(
-      (rawAny.slug as string) ?? (rawAny.eventId as string | number),
+    const body = (rawBody ?? {}) as Record<string, unknown>;
+    const eventId = await this.resolver.resolveId(
+      EventResolver.pick(body.slug, body.eventId),
     );
-    const eventId = event?.id ?? 1;
-    const ticketPrice = event?.ticketPriceCents ?? 2000;
+    return this.markPaidForEvent(eventId, body);
+  }
 
-    if (event) {
-      if (event.salesStatus === 'closed') {
-        throw new ConflictException('Vendas encerradas');
-      }
-    } else {
-      const [state] = await this.db.select().from(eventState).limit(1);
-      if (!state || state.salesStatus === 'closed') {
-        throw new ConflictException('Vendas encerradas');
-      }
-    }
+  async markPaidForEvent(
+    eventId: number,
+    rawBody: unknown,
+  ): Promise<OrderResponse> {
+    const body = (rawBody ?? {}) as Record<string, unknown>;
+    const event = await this.loadSalesInfo(eventId);
+    const input = this.parseInput(body, event.totalNumbers);
 
-    const amount = totalCents(input.numberIds.length, ticketPrice);
+    const amount = totalCents(input.numberIds.length, event.ticketPriceCents);
     const feeCents = this.computeFee(amount);
     const paidAt = new Date();
 
-    let orderRow: typeof orders.$inferSelect;
+    const orderRow = await this.db.transaction(async (tx) => {
+      await this.assertSalesOpen(tx, eventId);
+      await this.releaseExpiredHolding(tx, eventId, input.numberIds, paidAt);
 
-    try {
-      orderRow = await this.db.transaction(async (tx) => {
-        const [created] = await tx
-          .insert(orders)
-          .values({
-            eventId,
-            buyerName: input.buyerName,
-            source: 'padrinho',
-            status: 'paid',
-            totalCents: amount,
-            feeCents,
-            numberIds: input.numberIds,
-            paidAt,
-          })
-          .returning();
+      const [created] = await tx
+        .insert(orders)
+        .values({
+          eventId,
+          buyerName: input.buyerName,
+          source: 'padrinho',
+          status: 'paid',
+          totalCents: amount,
+          feeCents,
+          numberIds: input.numberIds,
+          paidAt,
+          publicToken: generateOrderToken(),
+        })
+        .returning();
 
-        // Atomic disponivel → pago (applyMarkPaid semantics).
-        const marked = await tx
-          .update(raffleNumbers)
-          .set({
-            status: 'pago',
-            orderId: created.id,
-            buyerName: input.buyerName,
-            updatedAt: paidAt,
-          })
-          .where(
-            and(
-              eq(raffleNumbers.eventId, eventId),
-              inArray(raffleNumbers.id, input.numberIds),
-              eq(raffleNumbers.status, 'disponivel'),
-            ),
-          )
-          .returning();
-
-        if (marked.length !== input.numberIds.length) {
-          throw new ConflictException('Número(s) indisponível(is)');
-        }
-
-        return created;
-      });
-    } catch (err) {
-      if (err instanceof ConflictException) {
-        throw err;
-      }
-      throw err;
-    }
+      await this.claimNumbers(tx, eventId, input, created.id, 'pago', paidAt);
+      return created;
+    });
 
     this.bus.emit('sale.completed', {
       orderId: orderRow.id,
@@ -291,18 +256,94 @@ export class OrdersService {
       eventId,
     });
 
-    return this.toResponse(orderRow);
+    return this.toResponse(orderRow, { includeToken: true });
   }
 
-  async confirmFake(id: number): Promise<OrderResponse> {
+  // ---------------------------------------------------------------------------
+  // Consulta
+  // ---------------------------------------------------------------------------
+
+  async getById(
+    id: number,
+    token?: string,
+    event?: EventRef,
+  ): Promise<OrderResponse> {
+    if (!Number.isInteger(id) || id < 1) {
+      throw new BadRequestException('Pedido inválido');
+    }
+
+    const order = await this.findAuthorizedOrder(id, token, event);
+
+    if (this.isPastGrace(order)) {
+      const settled = await this.settleExpiredOrder(order);
+      return this.toResponse(settled, { includeToken: !!token });
+    }
+
+    return this.toResponse(order, { includeToken: !!token });
+  }
+
+  /**
+   * Busca o pedido conferindo o token público.
+   * - token informado: precisa bater, senão 404 (não revela que o id existe);
+   * - sem token: só aceito enquanto REQUIRE_ORDER_TOKEN estiver desligado,
+   *   para o front atual continuar funcionando durante a migração;
+   * - casamento informado (slug ou id): o pedido tem que ser dele, senão 404.
+   *   Assim /e/ana-e-beto/pedido/123 nunca mostra um pedido de outra festa.
+   */
+  private async findAuthorizedOrder(
+    id: number,
+    token?: string,
+    event?: EventRef,
+  ): Promise<OrderRow> {
+    const order = await this.findOrder(id);
+    if (!order) {
+      throw new NotFoundException('Pedido não encontrado');
+    }
+    if (event !== undefined && event !== null && event !== '') {
+      const eventId = await this.resolver.resolveId(event);
+      if (order.eventId !== eventId) {
+        throw new NotFoundException('Pedido não encontrado');
+      }
+    }
+    if (token !== undefined && token !== '') {
+      if (token.length > 128 || !tokensMatch(token, order.publicToken)) {
+        throw new NotFoundException('Pedido não encontrado');
+      }
+      return order;
+    }
+    if (requireOrderToken()) {
+      throw new NotFoundException('Pedido não encontrado');
+    }
+    return order;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Confirmação de pagamento (webhook, reconciliador, botão fake)
+  // ---------------------------------------------------------------------------
+
+  async confirmFake(
+    id: number,
+    token?: string,
+    event?: EventRef,
+  ): Promise<OrderResponse> {
     if (process.env.PAYMENT_PROVIDER !== 'fake') {
       throw new NotFoundException();
     }
-    return this.confirmPaidByOrderId(id);
+    const order = await this.findAuthorizedOrder(id, token, event);
+    // Simula a chegada do PIX. Em pedido expirado/cancelado isso reproduz o
+    // "pagamento atrasado", o mesmo caminho que um webhook real percorreria.
+    return this.toResponse(await this.confirmPaidOrder(order), {
+      includeToken: !!token,
+    });
   }
 
+  /**
+   * Chamado pelos webhooks. Idempotente: o mesmo aviso repetido não muda nada.
+   * Retorna null quando a cobrança não é nossa.
+   */
   async confirmPaidByProviderChargeId(
     providerChargeId: string,
+    paidAmountCents?: number,
   ): Promise<OrderResponse | null> {
     const [order] = await this.db
       .select()
@@ -314,124 +355,181 @@ export class OrdersService {
       return null;
     }
 
-    // Late PIX after expire/cancel: ignore for MVP (don't 5xx Stripe retries).
-    if (order.status !== 'pending' && order.status !== 'paid') {
-      return null;
-    }
-
-    return this.confirmPaidOrder(order);
+    return this.toResponse(await this.confirmPaidOrder(order, paidAmountCents));
   }
 
+  /** @deprecated use confirmFake ou confirmPaidByProviderChargeId. */
   async confirmPaidByOrderId(id: number): Promise<OrderResponse> {
-    const [order] = await this.db
-      .select()
-      .from(orders)
-      .where(eq(orders.id, id))
-      .limit(1);
-
+    const order = await this.findOrder(id);
     if (!order) {
       throw new NotFoundException('Pedido não encontrado');
     }
-
-    return this.confirmPaidOrder(order);
+    return this.toResponse(await this.confirmPaidOrder(order));
   }
 
-  async expirePendingOrders(now: Date = new Date()): Promise<void> {
-    const expired = await this.db
+  /**
+   * Transição para pago. Cobre três situações:
+   * 1. pedido pendente: reservado → pago (caso normal);
+   * 2. pedido já pago: não faz nada (webhook repetido);
+   * 3. pedido expirado/cancelado: o dinheiro entrou mesmo assim. Tenta
+   *    recuperar os números; se alguém já comprou ou o sorteio começou, marca
+   *    refund_required para o casal estornar, em vez de ignorar em silêncio.
+   */
+  async confirmPaidOrder(
+    order: OrderRow,
+    paidAmountCents?: number,
+  ): Promise<OrderRow> {
+    if (order.status === 'paid' || order.status === 'refund_required') {
+      return order;
+    }
+
+    if (paidAmountCents !== undefined && paidAmountCents !== order.totalCents) {
+      this.logger.error(
+        `pedido ${order.id}: valor pago ${paidAmountCents} difere do esperado ${order.totalCents}`,
+      );
+      return this.markRefundRequired(order.id, 'amount_mismatch');
+    }
+
+    if (order.status === 'pending') {
+      const paid = await this.confirmPending(order);
+      if (paid) return paid;
+      // Alguém mudou o status no meio do caminho; relê e decide de novo.
+      const fresh = await this.findOrder(order.id);
+      if (!fresh || fresh.status === 'pending') return fresh ?? order;
+      return this.confirmPaidOrder(fresh, paidAmountCents);
+    }
+
+    return this.recoverLatePayment(order);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Manutenção (chamado pelo OrdersMaintenance)
+  // ---------------------------------------------------------------------------
+
+  /** Pedidos pendentes cuja reserva venceu (com folga). */
+  async findExpiredCandidates(
+    limit: number,
+    now = new Date(),
+  ): Promise<OrderRow[]> {
+    return this.db
       .select()
       .from(orders)
       .where(
         and(
           eq(orders.status, 'pending'),
-          isNotNull(orders.expiresAt),
-          lt(orders.expiresAt, now),
+          lt(orders.expiresAt, new Date(now.getTime() - EXPIRY_GRACE_MS)),
         ),
-      );
-
-    for (const order of expired) {
-      await this.expireOne(order);
-    }
+      )
+      .orderBy(orders.expiresAt)
+      .limit(limit);
   }
 
-  private async confirmPaidOrder(
-    order: typeof orders.$inferSelect,
-  ): Promise<OrderResponse> {
-    if (order.status === 'paid') {
-      return this.toResponse(order);
+  /** Pedidos pendentes ainda no prazo, para conferir no provedor. */
+  async findPendingForReconcile(
+    olderThanMs: number,
+    limit: number,
+    excludeIds: number[],
+    now = new Date(),
+  ): Promise<OrderRow[]> {
+    const conditions = [
+      eq(orders.status, 'pending'),
+      lt(orders.createdAt, new Date(now.getTime() - olderThanMs)),
+      sql`${orders.providerChargeId} is not null`,
+    ];
+    if (excludeIds.length > 0) {
+      conditions.push(notInArray(orders.id, excludeIds));
     }
-
-    if (order.status !== 'pending') {
-      throw new ConflictException(
-        `Pedido não pode ser confirmado (status=${order.status})`,
-      );
-    }
-
-    const paidAt = new Date();
-
-    const transitioned = await this.db.transaction(async (tx) => {
-      // Claim the pending→paid transition first so concurrent webhooks are safe.
-      const [claimed] = await tx
-        .update(orders)
-        .set({ status: 'paid', paidAt })
-        .where(and(eq(orders.id, order.id), eq(orders.status, 'pending')))
-        .returning();
-
-      if (!claimed) {
-        return false;
-      }
-
-      const confirmed = await tx
-        .update(raffleNumbers)
-        .set({
-          status: 'pago',
-          updatedAt: paidAt,
-        })
-        .where(
-          and(
-            eq(raffleNumbers.eventId, order.eventId),
-            eq(raffleNumbers.orderId, order.id),
-            eq(raffleNumbers.status, 'reservado'),
-          ),
-        )
-        .returning();
-
-      if (confirmed.length !== order.numberIds.length) {
-        throw new ConflictException(
-          'Números do pedido não estão reservados para confirmação',
-        );
-      }
-
-      return true;
-    });
-
-    if (transitioned) {
-      this.bus.emit('sale.completed', {
-        orderId: order.id,
-        numberIds: order.numberIds,
-        eventId: order.eventId,
-      });
-    }
-
-    const [fresh] = await this.db
+    return this.db
       .select()
       .from(orders)
-      .where(eq(orders.id, order.id))
-      .limit(1);
-
-    return this.toResponse(fresh!);
+      .where(and(...conditions))
+      .orderBy(orders.createdAt)
+      .limit(limit);
   }
 
-  private async expireOne(order: typeof orders.$inferSelect): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      const updated = await tx
+  supportsChargeLookup(): boolean {
+    return typeof this.payments.getChargeStatus === 'function';
+  }
+
+  /**
+   * Decide o destino de um pedido vencido: se o provedor diz que foi pago,
+   * confirma; senão, expira e libera os números.
+   */
+  async settleExpiredOrder(order: OrderRow): Promise<OrderRow> {
+    if (order.status !== 'pending') return order;
+
+    if (order.providerChargeId && this.payments.getChargeStatus) {
+      try {
+        const charge = await this.payments.getChargeStatus(
+          order.providerChargeId,
+        );
+        if (charge.status === 'paid') {
+          return this.confirmPaidOrder(order, charge.amountCents);
+        }
+        if (charge.status === 'pending') {
+          await this.cancelChargeQuietly(order);
+        }
+      } catch (err) {
+        // Provedor fora do ar: não expira agora para não perder um pagamento.
+        this.logger.warn(
+          `não consegui consultar a cobrança do pedido ${order.id}; tento no próximo ciclo: ${String(err)}`,
+        );
+        return order;
+      }
+    }
+
+    await this.expireOrders([order.id]);
+    return (await this.findOrder(order.id)) ?? order;
+  }
+
+  /**
+   * Tenta fechar o QR Code no provedor antes de devolver os números. Falha
+   * aqui não impede a expiração: se o convidado pagar mesmo assim, o
+   * pagamento atrasado é tratado por confirmPaidOrder.
+   */
+  private async cancelChargeQuietly(order: OrderRow): Promise<void> {
+    if (!order.providerChargeId || !this.payments.cancelCharge) return;
+    try {
+      await this.payments.cancelCharge(order.providerChargeId);
+    } catch (err) {
+      this.logger.warn(
+        `não consegui cancelar a cobrança do pedido ${order.id} no provedor: ${String(err)}`,
+      );
+    }
+  }
+
+  /** Confere no provedor um pedido ainda pendente. */
+  async reconcilePending(order: OrderRow): Promise<OrderRow> {
+    if (
+      order.status !== 'pending' ||
+      !order.providerChargeId ||
+      !this.payments.getChargeStatus
+    ) {
+      return order;
+    }
+    const charge = await this.payments.getChargeStatus(order.providerChargeId);
+    if (charge.status === 'paid') {
+      return this.confirmPaidOrder(order, charge.amountCents);
+    }
+    return order;
+  }
+
+  /**
+   * Expira pedidos pendentes e devolve os números para a cartela. Tudo
+   * condicionado ao status atual, então rodar duas vezes (ou em duas
+   * instâncias) é seguro.
+   */
+  async expireOrders(orderIds: number[]): Promise<number> {
+    if (orderIds.length === 0) return 0;
+
+    const expired = await this.db.transaction(async (tx) => {
+      const rows = await tx
         .update(orders)
         .set({ status: 'expired' })
-        .where(and(eq(orders.id, order.id), eq(orders.status, 'pending')))
-        .returning();
+        .where(and(inArray(orders.id, orderIds), eq(orders.status, 'pending')))
+        .returning({ id: orders.id, eventId: orders.eventId });
 
-      if (updated.length === 0) {
-        return;
-      }
+      if (rows.length === 0) return rows;
 
       await tx
         .update(raffleNumbers)
@@ -443,18 +541,387 @@ export class OrdersService {
         })
         .where(
           and(
+            inArray(
+              raffleNumbers.orderId,
+              rows.map((r) => r.id),
+            ),
+            eq(raffleNumbers.status, 'reservado'),
+          ),
+        );
+      return rows;
+    });
+
+    this.emitReleased(expired);
+    return expired.length;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Internos
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Código de bônus opcional. Confere antes da transação para calcular o
+   * valor; a transação confere de novo com a linha travada.
+   */
+  private async parseBonusCode(
+    body: Record<string, unknown>,
+    eventId: number,
+    numberIds: number[],
+  ): Promise<string | null> {
+    if (
+      body.bonusCode === undefined ||
+      body.bonusCode === null ||
+      body.bonusCode === ''
+    ) {
+      return null;
+    }
+    const code = normalizeBonusCode(body.bonusCode);
+    if (!code) {
+      throw new BadRequestException('Código de bônus inválido.');
+    }
+    if (numberIds.length < 2) {
+      throw new BadRequestException(
+        'O bônus vale junto com uma compra: escolha pelo menos 2 pedaços.',
+      );
+    }
+    const check = await this.challenges.findUsableBonus(this.db, eventId, code);
+    if (!check.valid) {
+      throw new ConflictException('Esse bônus não existe ou já foi usado.');
+    }
+    return code;
+  }
+
+  private async markBonusUsed(
+    tx: Tx,
+    order: OrderRow,
+    at: Date,
+  ): Promise<void> {
+    if (!order.bonusCreditId) return;
+    await tx
+      .update(bonusCredits)
+      .set({ status: 'usado', orderId: order.id, usedAt: at })
+      .where(eq(bonusCredits.id, order.bonusCreditId));
+  }
+
+  private parseInput(
+    body: Record<string, unknown>,
+    totalNumbers: number,
+  ): CreateOrderInput {
+    try {
+      return parseCreateOrderInput(
+        { buyerName: body.buyerName, numberIds: body.numberIds },
+        { maxNumberId: totalNumbers, maxCount: maxNumbersPerOrder() },
+      );
+    } catch (err) {
+      throw new BadRequestException(
+        err instanceof Error ? err.message : 'Pedido inválido',
+      );
+    }
+  }
+
+  private async loadSalesInfo(eventId: number) {
+    const [event] = await this.db
+      .select({
+        id: events.id,
+        salesStatus: events.salesStatus,
+        totalNumbers: events.totalNumbers,
+        ticketPriceCents: events.ticketPriceCents,
+      })
+      .from(events)
+      .where(eq(events.id, eventId))
+      .limit(1);
+
+    if (!event) {
+      throw new NotFoundException('Casamento não encontrado.');
+    }
+    if (event.salesStatus === 'closed') {
+      throw new ConflictException('Vendas encerradas');
+    }
+    return event;
+  }
+
+  /**
+   * Trava compartilhada na linha do evento. Fechar as vendas faz UPDATE nessa
+   * linha, então espera as reservas em andamento terminarem, e nenhuma
+   * reserva nova entra depois do fechamento.
+   */
+  private async assertSalesOpen(tx: Tx, eventId: number): Promise<void> {
+    const rows = await tx.execute<{ sales_status: string }>(
+      sql`select sales_status from events where id = ${eventId} for share`,
+    );
+    const status = (rows as unknown as Array<{ sales_status: string }>)[0]
+      ?.sales_status;
+    if (status !== 'open') {
+      throw new ConflictException('Vendas encerradas');
+    }
+  }
+
+  /**
+   * Reserva atômica: UPDATE condicional em status = 'disponivel'. Se dois
+   * convidados disputam o mesmo número, o Postgres serializa as linhas e só
+   * um UPDATE afeta a linha; o outro recebe 409 e a transação é desfeita.
+   */
+  private async claimNumbers(
+    tx: Tx,
+    eventId: number,
+    input: CreateOrderInput,
+    orderId: number,
+    status: 'reservado' | 'pago',
+    at: Date,
+  ): Promise<void> {
+    const claimed = await tx
+      .update(raffleNumbers)
+      .set({
+        status,
+        orderId,
+        buyerName: input.buyerName,
+        updatedAt: at,
+      })
+      .where(
+        and(
+          eq(raffleNumbers.eventId, eventId),
+          inArray(raffleNumbers.id, input.numberIds),
+          eq(raffleNumbers.status, 'disponivel'),
+        ),
+      )
+      .returning({ id: raffleNumbers.id });
+
+    if (claimed.length !== input.numberIds.length) {
+      const got = new Set(claimed.map((c) => c.id));
+      const missing = input.numberIds.filter((n) => !got.has(n));
+      throw new ConflictException({
+        statusCode: 409,
+        message: `Número(s) indisponível(is): ${missing.join(', ')}`,
+        unavailable: missing,
+      });
+    }
+  }
+
+  /**
+   * Antes de reservar, devolve à cartela os números que estão presos em
+   * pedidos já vencidos (com folga). Assim o convidado não fica bloqueado
+   * esperando o ciclo de limpeza.
+   */
+  private async releaseExpiredHolding(
+    tx: Tx,
+    eventId: number,
+    numberIds: number[],
+    now: Date,
+  ): Promise<void> {
+    const holders = tx
+      .select({ orderId: raffleNumbers.orderId })
+      .from(raffleNumbers)
+      .where(
+        and(
+          eq(raffleNumbers.eventId, eventId),
+          inArray(raffleNumbers.id, numberIds),
+          eq(raffleNumbers.status, 'reservado'),
+        ),
+      );
+
+    const expired = await tx
+      .update(orders)
+      .set({ status: 'expired' })
+      .where(
+        and(
+          eq(orders.eventId, eventId),
+          eq(orders.status, 'pending'),
+          lt(orders.expiresAt, new Date(now.getTime() - EXPIRY_GRACE_MS)),
+          inArray(orders.id, holders),
+        ),
+      )
+      .returning({ id: orders.id, eventId: orders.eventId });
+
+    if (expired.length === 0) return;
+
+    await tx
+      .update(raffleNumbers)
+      .set({
+        status: 'disponivel',
+        orderId: null,
+        buyerName: null,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(raffleNumbers.eventId, eventId),
+          inArray(
+            raffleNumbers.orderId,
+            expired.map((e) => e.id),
+          ),
+          eq(raffleNumbers.status, 'reservado'),
+        ),
+      );
+  }
+
+  private async confirmPending(order: OrderRow): Promise<OrderRow | null> {
+    const paidAt = new Date();
+
+    const claimed = await this.db.transaction(async (tx) => {
+      // Reivindica a transição pending → paid primeiro: dois webhooks
+      // simultâneos não confirmam duas vezes.
+      const [row] = await tx
+        .update(orders)
+        .set({ status: 'paid', paidAt })
+        .where(and(eq(orders.id, order.id), eq(orders.status, 'pending')))
+        .returning();
+
+      if (!row) return null;
+
+      const confirmed = await tx
+        .update(raffleNumbers)
+        .set({ status: 'pago', updatedAt: paidAt })
+        .where(
+          and(
             eq(raffleNumbers.eventId, order.eventId),
             eq(raffleNumbers.orderId, order.id),
             eq(raffleNumbers.status, 'reservado'),
           ),
+        )
+        .returning({ id: raffleNumbers.id });
+
+      if (confirmed.length !== order.numberIds.length) {
+        throw new ConflictException(
+          'Números do pedido não estão reservados para confirmação',
         );
+      }
+
+      await this.markBonusUsed(tx, row, paidAt);
+      return row;
     });
+
+    if (claimed) {
+      this.bus.emit('sale.completed', {
+        orderId: claimed.id,
+        numberIds: claimed.numberIds,
+        eventId: claimed.eventId,
+      });
+    }
+    return claimed;
+  }
+
+  private async recoverLatePayment(order: OrderRow): Promise<OrderRow> {
+    const paidAt = new Date();
+    try {
+      const recovered = await this.db.transaction(async (tx) => {
+        // Trava o evento: nada de sorteio começando no meio da recuperação.
+        await tx.execute(
+          sql`select id from events where id = ${order.eventId} for update`,
+        );
+
+        const [{ total }] = await tx
+          .select({ total: count() })
+          .from(drawResults)
+          .where(eq(drawResults.eventId, order.eventId));
+        if (Number(total) > 0) {
+          throw new LatePaymentNotRecoverable('late_payment_after_draw');
+        }
+
+        const [row] = await tx
+          .update(orders)
+          .set({
+            status: 'paid',
+            paidAt,
+            statusReason: 'late_payment_recovered',
+          })
+          .where(
+            and(
+              eq(orders.id, order.id),
+              inArray(orders.status, ['expired', 'cancelled']),
+            ),
+          )
+          .returning();
+        if (!row) {
+          throw new LatePaymentNotRecoverable('status_changed');
+        }
+
+        const claimed = await tx
+          .update(raffleNumbers)
+          .set({
+            status: 'pago',
+            orderId: order.id,
+            buyerName: order.buyerName,
+            updatedAt: paidAt,
+          })
+          .where(
+            and(
+              eq(raffleNumbers.eventId, order.eventId),
+              inArray(raffleNumbers.id, order.numberIds),
+              eq(raffleNumbers.status, 'disponivel'),
+            ),
+          )
+          .returning({ id: raffleNumbers.id });
+
+        if (claimed.length !== order.numberIds.length) {
+          throw new LatePaymentNotRecoverable('late_payment_numbers_taken');
+        }
+        // O dinheiro entrou com o desconto do bônus: o bônus fica usado mesmo
+        // que, no intervalo, outro pedido tenha reservado o mesmo código.
+        await this.markBonusUsed(tx, row, paidAt);
+        return row;
+      });
+
+      this.logger.warn(`pedido ${order.id}: pagamento atrasado recuperado`);
+      this.bus.emit('sale.completed', {
+        orderId: recovered.id,
+        numberIds: recovered.numberIds,
+        eventId: recovered.eventId,
+      });
+      return recovered;
+    } catch (err) {
+      if (!(err instanceof LatePaymentNotRecoverable)) throw err;
+      if (err.reason === 'status_changed') {
+        return (await this.findOrder(order.id)) ?? order;
+      }
+      this.logger.error(
+        `pedido ${order.id}: pagamento recebido sem números disponíveis (${err.reason}); estorno necessário`,
+      );
+      return this.markRefundRequired(order.id, err.reason);
+    }
+  }
+
+  private async markRefundRequired(
+    orderId: number,
+    reason: string,
+  ): Promise<OrderRow> {
+    const [row] = await this.db
+      .update(orders)
+      .set({ status: 'refund_required', statusReason: reason })
+      .where(
+        and(
+          eq(orders.id, orderId),
+          inArray(orders.status, ['pending', 'expired', 'cancelled']),
+        ),
+      )
+      .returning();
+    if (row) {
+      // Se ainda havia números reservados para ele, devolve.
+      const released = await this.db
+        .update(raffleNumbers)
+        .set({
+          status: 'disponivel',
+          orderId: null,
+          buyerName: null,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(raffleNumbers.orderId, orderId),
+            eq(raffleNumbers.status, 'reservado'),
+          ),
+        )
+        .returning({ id: raffleNumbers.id });
+      if (released.length > 0) {
+        this.emitReleased([{ id: row.id, eventId: row.eventId }]);
+      }
+      return row;
+    }
+    return (await this.findOrder(orderId))!;
   }
 
   private async rollbackReservation(
     orderId: number,
-    numberIds: number[],
-    eventId: number = 1,
+    eventId: number,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx
@@ -468,7 +935,6 @@ export class OrdersService {
         .where(
           and(
             eq(raffleNumbers.eventId, eventId),
-            inArray(raffleNumbers.id, numberIds),
             eq(raffleNumbers.orderId, orderId),
             eq(raffleNumbers.status, 'reservado'),
           ),
@@ -476,19 +942,51 @@ export class OrdersService {
 
       await tx
         .update(orders)
-        .set({ status: 'cancelled' })
-        .where(eq(orders.id, orderId));
+        .set({ status: 'cancelled', statusReason: 'pix_creation_failed' })
+        .where(and(eq(orders.id, orderId), eq(orders.status, 'pending')));
     });
+    this.emitReleased([{ id: orderId, eventId }]);
+  }
+
+  private emitReleased(rows: Array<{ id: number; eventId: number }>): void {
+    const byEvent = new Map<number, number[]>();
+    for (const r of rows) {
+      const list = byEvent.get(r.eventId) ?? [];
+      list.push(r.id);
+      byEvent.set(r.eventId, list);
+    }
+    for (const [eventId, orderIds] of byEvent) {
+      this.bus.emit('order.released', { eventId, orderIds });
+    }
+  }
+
+  private isPastGrace(order: OrderRow, now = Date.now()): boolean {
+    return (
+      order.status === 'pending' &&
+      order.expiresAt !== null &&
+      order.expiresAt.getTime() < now - EXPIRY_GRACE_MS
+    );
+  }
+
+  private async findOrder(id: number): Promise<OrderRow | null> {
+    const [order] = await this.db
+      .select()
+      .from(orders)
+      .where(eq(orders.id, id))
+      .limit(1);
+    return order ?? null;
   }
 
   private async toResponse(
-    order: typeof orders.$inferSelect,
+    order: OrderRow,
+    opts: { includeToken?: boolean } = {},
   ): Promise<OrderResponse> {
     const numbers = await this.db
       .select({
         id: raffleNumbers.id,
         status: raffleNumbers.status,
         buyerName: raffleNumbers.buyerName,
+        orderId: raffleNumbers.orderId,
       })
       .from(raffleNumbers)
       .where(
@@ -507,42 +1005,27 @@ export class OrdersService {
       source: order.source,
       totalCents: order.totalCents,
       numberIds: order.numberIds,
-      pixCopyPaste: order.pixCopyPaste,
-      pixQrBase64: order.pixQrBase64,
+      pixCopyPaste: order.status === 'pending' ? order.pixCopyPaste : null,
+      pixQrBase64: order.status === 'pending' ? order.pixQrBase64 : null,
       expiresAt: order.expiresAt ? order.expiresAt.toISOString() : null,
       paidAt: order.paidAt ? order.paidAt.toISOString() : null,
       createdAt: order.createdAt.toISOString(),
-      numbers,
+      bonus: order.bonusCreditId !== null,
+      ...(opts.includeToken && order.publicToken
+        ? { publicToken: order.publicToken }
+        : {}),
+      // Só expõe o nome de quem é dono do número por ESTE pedido.
+      numbers: numbers.map((n) => ({
+        id: n.id,
+        status: n.status,
+        buyerName: n.orderId === order.id ? n.buyerName : null,
+      })),
     };
   }
 
-  private async resolveEvent(slugOrId?: string | number) {
-    if (!slugOrId) {
-      const [first] = await this.db
-        .select()
-        .from(events)
-        .where(eq(events.id, 1))
-        .limit(1);
-      return first ?? null;
-    }
-    if (typeof slugOrId === 'number' || /^\d+$/.test(String(slugOrId))) {
-      const [byNum] = await this.db
-        .select()
-        .from(events)
-        .where(eq(events.id, Number(slugOrId)))
-        .limit(1);
-      return byNum ?? null;
-    }
-    const [bySlug] = await this.db
-      .select()
-      .from(events)
-      .where(eq(events.slug, String(slugOrId)))
-      .limit(1);
-    return bySlug ?? null;
-  }
-
   private computeFee(amountCents: number): number {
-    const feePercent = parseFloat(process.env.PLATFORM_FEE_PERCENT ?? '4.9');
-    return Math.round(amountCents * (feePercent / 100));
+    return Math.round(amountCents * (platformFeePercent() / 100));
   }
 }
+
+export type { EventRef };

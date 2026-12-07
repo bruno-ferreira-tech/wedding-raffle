@@ -10,7 +10,10 @@ export type RealtimeEvent =
       prizeLabel: string;
       numberId: number;
       buyerName: string;
-    };
+    }
+  | { type: 'challenge.submitted'; pending: number }
+  | { type: 'challenge.approved'; photoId: number }
+  | { type: 'challenge.removed'; photoId: number };
 
 export function parseRealtimeEvent(raw: string): RealtimeEvent | null {
   let data: unknown;
@@ -81,6 +84,15 @@ export function parseRealtimeEvent(raw: string): RealtimeEvent | null {
         numberId: payload.numberId,
         buyerName: payload.buyerName,
       };
+    }
+    case 'challenge.submitted': {
+      const pending = (data as { pending?: unknown }).pending;
+      return typeof pending === 'number' ? { type, pending } : null;
+    }
+    case 'challenge.approved':
+    case 'challenge.removed': {
+      const photoId = (data as { photoId?: unknown }).photoId;
+      return typeof photoId === 'number' ? { type, photoId } : null;
     }
     default:
       return null;

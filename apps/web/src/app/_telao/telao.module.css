@@ -1,0 +1,768 @@
+/* Telão da festa, versão tipográfica (guia/telas/telao-tipografico.md).
+   Palco fixo de 1920x1080, escalado inteiro: todas as medidas são px do palco.
+   Margens: 104 nas laterais, 64 no topo, 96 embaixo. Nada abaixo de 32 px. */
+
+.telao {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--cg-noite);
+  color: var(--cg-papel-claro);
+  font-family: var(--cg-fonte-texto);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  cursor: none;
+}
+
+.telao[data-mouse] {
+  cursor: default;
+}
+
+.palco {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--cg-noite);
+  transform: translate(-50%, -50%) scale(var(--escala, 1));
+}
+
+/* ---------- Fundo: a seda da gravata ---------- */
+
+.seda {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 75% at 50% 46%, #1e3164 0%, #15264f 42%, var(--cg-noite) 100%);
+}
+
+/* Par de fios dourados subindo para a direita, como as listras da gravata */
+.listras {
+  position: absolute;
+  inset: -240px;
+  background: repeating-linear-gradient(
+    -35deg,
+    transparent 0 200px,
+    var(--cg-ouro) 200px 203px,
+    transparent 203px 213px,
+    var(--cg-ouro) 213px 214px,
+    transparent 214px 240px
+  );
+  opacity: 0.13;
+  transition: opacity 900ms var(--cg-saida);
+}
+
+.palco[data-destaque] .listras {
+  opacity: 0.3;
+  animation: varre 1400ms var(--cg-saida);
+}
+
+@keyframes varre {
+  from {
+    transform: translateX(-240px);
+  }
+}
+
+.grao {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Peças comuns ---------- */
+
+.cabecalho {
+  position: absolute;
+  top: 56px;
+  right: 104px;
+  left: 104px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  transition: opacity 500ms var(--cg-saida);
+}
+
+.casalPequeno {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 48px;
+  font-weight: 600;
+}
+
+.e {
+  margin: 0 0.06em;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 0.66em;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--cg-ouro-claro);
+}
+
+.aoVivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 32px;
+  font-weight: 500;
+  color: var(--cg-ouro-claro);
+}
+
+.aoVivo::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cg-ouro);
+  animation: pulso 4s ease-in-out infinite;
+}
+
+@keyframes pulso {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Filetes dourados com um losango no meio, como em convite */
+.ornamento {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 380px;
+  height: 14px;
+  margin: 34px auto;
+}
+
+.ornamento::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 2px solid var(--cg-ouro);
+  mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 45%, transparent 46.5%, transparent 53.5%, #000 55%, #000 88%, transparent 100%);
+}
+
+.ornamento::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  background: var(--cg-ouro);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.rotulo {
+  margin: 0;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 48px;
+  font-style: italic;
+  font-weight: 400;
+  color: rgb(246 248 251 / 0.78);
+}
+
+.rotuloPequeno {
+  margin: 0 0 12px;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 36px;
+  font-style: italic;
+  font-weight: 400;
+  color: rgb(246 248 251 / 0.62);
+}
+
+.total {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 220px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--cg-ouro-claro);
+  white-space: nowrap;
+}
+
+.totalMedio {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 130px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--cg-ouro-claro);
+  white-space: nowrap;
+}
+
+.contagem {
+  margin: 0;
+  font-size: 46px;
+}
+
+.aCaminho {
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.6);
+}
+
+.qr {
+  display: inline-block;
+  flex: none;
+  padding: 14px;
+  border-radius: 2px;
+  background: var(--cg-papel-claro);
+  line-height: 0;
+}
+
+.qrTexto {
+  margin: 0;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 44px;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.url {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--cg-fonte-texto);
+  font-size: 32px;
+  font-style: normal;
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.7);
+}
+
+/* Linha de nomes separados por losangos (últimos cortes, prêmios, vencedores) */
+.linhaNomes {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linhaNomes[data-espaco] {
+  margin-top: 56px;
+}
+
+.linhaNomes[data-espaco] .linhaNome {
+  max-width: 760px;
+}
+
+.linhaNomes[data-esquerda] {
+  justify-content: flex-start;
+}
+
+.linhaNomes li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.linhaNome {
+  max-width: 440px;
+  overflow: hidden;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.1;
+  /* Nome longo quebra em até duas linhas equilibradas em vez de sumir na reticência */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.linhaApoio {
+  font-size: 34px;
+  white-space: nowrap;
+  color: var(--cg-ouro-claro);
+}
+
+.linhaNomes .losango {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--cg-ouro);
+  opacity: 0.8;
+  transform: rotate(45deg);
+}
+
+/* ---------- Cenas ---------- */
+
+.cena {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity 500ms var(--cg-saida),
+    transform 500ms var(--cg-saida);
+}
+
+.palco[data-destaque] .cena,
+.palco[data-destaque] .cabecalho {
+  opacity: 0.08;
+}
+
+.palco[data-destaque] .cena {
+  transform: scale(0.97);
+}
+
+.centro {
+  position: absolute;
+  inset: 64px 104px 96px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.casalGrande {
+  margin: 0;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 150px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.frase {
+  margin: 0;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 60px;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.qrCentral {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  margin-top: 56px;
+  text-align: left;
+}
+
+.obrigado {
+  margin: 0 0 28px;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 150px;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* Repouso: total no centro, últimos cortes e QR embaixo */
+.repouso {
+  position: absolute;
+  inset: 64px 104px 96px;
+  display: flex;
+  flex-direction: column;
+}
+
+.centroRepouso {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding-top: 40px;
+  text-align: center;
+}
+
+.rodape {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 64px;
+  padding-top: 28px;
+  border-top: 1px solid rgb(231 205 140 / 0.25);
+}
+
+.rodape > div:first-child {
+  min-width: 0;
+}
+
+.qrCanto {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+  text-align: right;
+}
+
+/* Sorteio */
+.premioDaVez {
+  margin: 12px 0 56px;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 96px;
+  font-weight: 600;
+  line-height: 1.02;
+}
+
+.roleta {
+  display: flex;
+  gap: 24px;
+}
+
+.digito {
+  display: grid;
+  place-items: start center;
+  width: 200px;
+  height: 280px;
+  overflow: hidden;
+  border: 1.5px solid rgb(231 205 140 / 0.5);
+  border-radius: 2px;
+  background: rgb(11 23 48 / 0.5);
+  font-family: var(--cg-fonte-titulo);
+  font-size: 230px;
+  font-weight: 600;
+  line-height: 280px;
+}
+
+.digitoGira {
+  display: flex;
+  flex-direction: column;
+  animation: gira 0.5s linear infinite;
+}
+
+@keyframes gira {
+  to {
+    transform: translateY(-90%);
+  }
+}
+
+.digito[data-travado] {
+  color: var(--cg-ouro-claro);
+  border-color: var(--cg-ouro);
+  animation: trava 300ms var(--cg-saida);
+}
+
+.digito[data-travado] .digitoGira {
+  animation: none;
+}
+
+@keyframes trava {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+/* ---------- A faixa do momento: papel de convite cruzando a tela ---------- */
+
+.faixa {
+  position: absolute;
+  z-index: 3;
+  top: 300px;
+  left: -100px;
+  width: 2120px;
+  height: 480px;
+  transform: rotate(-5deg);
+  animation: faixaEntra 700ms var(--cg-saida) backwards;
+}
+
+@keyframes faixaEntra {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.faixaMetade {
+  position: absolute;
+  inset: 0;
+  background: var(--cg-papel-claro);
+  box-shadow: 0 40px 90px rgb(0 0 0 / 0.45);
+  transition:
+    transform 650ms var(--cg-troca) 220ms,
+    opacity 650ms var(--cg-troca) 220ms;
+}
+
+/* Filete duplo dourado nas bordas, como na margem de um convite */
+.faixaMetade::before,
+.faixaMetade::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1.5px solid var(--cg-ouro);
+  border-bottom: 1.5px solid var(--cg-ouro);
+}
+
+.faixaMetade::before {
+  top: 18px;
+  bottom: 18px;
+}
+
+.faixaMetade::after {
+  top: 26px;
+  bottom: 26px;
+  opacity: 0.6;
+}
+
+/* As metades se sobrepõem um pouco para a emenda não aparecer antes do corte */
+.faixaMetade[data-lado='a'] {
+  clip-path: polygon(0 0, 58.3% 0, 42.3% 100%, 0 100%);
+}
+
+.faixaMetade[data-lado='b'] {
+  clip-path: polygon(57.7% 0, 100% 0, 100% 100%, 41.7% 100%);
+}
+
+/* No corte, as metades voltam à linha exata para nenhuma letra aparecer duas vezes */
+.faixa[data-cortada] .faixaMetade[data-lado='a'] {
+  clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%);
+  transform: translate(-160px, -70px) rotate(-3deg);
+  opacity: 0;
+}
+
+.faixa[data-cortada] .faixaMetade[data-lado='b'] {
+  clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%);
+  transform: translate(160px, 70px) rotate(3deg);
+  opacity: 0;
+}
+
+/* O risco da tesoura, na linha do corte */
+.faixaRisco {
+  position: absolute;
+  top: -12%;
+  left: 50%;
+  width: 4px;
+  height: 124%;
+  background: var(--cg-ouro-claro);
+  opacity: 0;
+  transform: translateX(-50%) rotate(35deg) scaleY(0);
+  transform-origin: 50% 0;
+}
+
+.faixa[data-cortada] .faixaRisco {
+  animation: risco 520ms var(--cg-saida) both;
+}
+
+@keyframes risco {
+  0% {
+    opacity: 1;
+    transform: translateX(-50%) rotate(35deg) scaleY(0);
+  }
+  45% {
+    opacity: 1;
+    transform: translateX(-50%) rotate(35deg) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) rotate(35deg) scaleY(1);
+  }
+}
+
+.faixaMiolo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 0 300px;
+  color: var(--cg-noite);
+  text-align: center;
+}
+
+.faixaMiolo .ornamento {
+  margin: 0;
+}
+
+.faixaRotulo {
+  margin: 22px 0 0;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 50px;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--cg-tinta-suave);
+}
+
+.faixaNome {
+  margin: 6px 0 10px;
+  font-family: var(--cg-fonte-titulo);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.faixaApoio {
+  margin: 0 0 24px;
+  font-size: 50px;
+  color: var(--cg-tinta);
+}
+
+.faixaApoio b {
+  font-weight: 700;
+  color: var(--cg-ouro-texto);
+}
+
+.faixaMiolo > * {
+  animation: sobe 600ms var(--cg-saida) backwards;
+}
+
+.faixaMiolo > :nth-child(2) {
+  animation-delay: 280ms;
+}
+
+.faixaMiolo > :nth-child(3) {
+  animation-delay: 400ms;
+}
+
+.faixaMiolo > :nth-child(4) {
+  animation-delay: 560ms;
+}
+
+.faixaMiolo > :nth-child(1),
+.faixaMiolo > :nth-child(5) {
+  animation-delay: 200ms;
+}
+
+@keyframes sobe {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+
+.avancar {
+  position: absolute;
+  z-index: 4;
+  right: 104px;
+  bottom: 64px;
+  min-height: 56px;
+  padding: 0 32px;
+  border: 1px solid rgb(246 248 251 / 0.4);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--cg-papel-claro);
+  font: inherit;
+  font-size: 32px;
+  cursor: pointer;
+}
+
+/* ---------- Foto de desafio ---------- */
+
+.cenaFoto {
+  position: absolute;
+  inset: 0;
+}
+
+.fotoMoldura {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  padding: 18px;
+  border-radius: 2px;
+  background: var(--cg-papel-claro);
+  box-shadow: 0 40px 90px rgb(0 0 0 / 0.45);
+  transform: translateX(-50%) rotate(-2deg);
+  animation: fotoEntra 800ms var(--cg-saida) backwards;
+}
+
+.fotoImagem {
+  display: block;
+  width: auto;
+  max-width: 1100px;
+  height: 640px;
+  object-fit: cover;
+}
+
+@keyframes fotoEntra {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(40px) rotate(-5deg);
+  }
+}
+
+.fotoLegenda {
+  position: absolute;
+  right: 104px;
+  bottom: 80px;
+  left: 104px;
+  text-align: center;
+}
+
+.fotoNome {
+  margin: 6px 0 0;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 96px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.fotoTempo {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  background: var(--cg-ouro);
+  transform-origin: left;
+  animation: fotoTempo linear both;
+}
+
+@keyframes fotoTempo {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.semConexao {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 auto;
+  padding: 12px 104px;
+  background: var(--cg-seda);
+  font-size: 36px;
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.85);
+}
+
+/* ---------- Página sem festa (page.tsx) ---------- */
+
+.cenaCentro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.apoio {
+  margin: 24px 0 0;
+  font-size: 32px;
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.78);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aoVivo::before,
+  .palco[data-destaque] .listras,
+  .faixa,
+  .faixaMiolo > *,
+  .faixa[data-cortada] .faixaRisco,
+  .fotoMoldura,
+  .digito[data-travado] {
+    animation: none;
+  }
+
+  .faixaMetade,
+  .cena,
+  .listras {
+    transition: none;
+  }
+
+  .digitoGira {
+    animation-duration: 2s;
+  }
+}

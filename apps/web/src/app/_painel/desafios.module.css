@@ -1,0 +1,323 @@
+/* "Desafios" no painel. Cores da noite vêm de .pagina (_acesso/acesso.module.css). */
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--cg-espaco-3);
+}
+
+/* O selo fica numa linha própria, embaixo do texto do desafio */
+.item .selo {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: -4px;
+}
+
+.item[data-desligado] input[type='text'],
+.item[data-desligado] > input {
+  color: var(--cg-tinta-suave);
+  text-decoration: line-through;
+  text-decoration-color: rgb(246 248 251 / 0.35);
+}
+
+/* Interruptor: liga e desliga o desafio */
+.chave {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 48px;
+  height: var(--cg-alvo);
+  cursor: pointer;
+}
+
+.chave input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chave span {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgb(246 248 251 / 0.16);
+  transition: background-color var(--cg-rapido) var(--cg-saida);
+}
+
+.chave span::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--cg-tinta);
+  transition: transform var(--cg-rapido) var(--cg-saida);
+}
+
+.chave input:checked + span {
+  background: var(--cg-ouro);
+}
+
+.chave input:checked + span::after {
+  transform: translateX(18px);
+  background: var(--cg-noite);
+}
+
+.chave input:focus-visible + span {
+  outline: 2px solid var(--cg-ouro-claro);
+  outline-offset: 2px;
+}
+
+/* Quem aprova: três cartões de escolha */
+.modos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-2);
+}
+
+.modo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--cg-espaco-3) var(--cg-espaco-4) var(--cg-espaco-3) 3rem;
+  border: 1px solid rgb(246 248 251 / 0.14);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color var(--cg-rapido) var(--cg-saida);
+}
+
+.modo input {
+  position: absolute;
+  top: 1.05rem;
+  left: 1rem;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--cg-ouro);
+}
+
+.modo[data-escolhido] {
+  border-color: var(--cg-ouro);
+  background: rgb(201 154 63 / 0.08);
+}
+
+.modoNome {
+  font-weight: 600;
+}
+
+.modoTexto {
+  font-size: var(--cg-texto-sm);
+  line-height: 1.45;
+  color: var(--cg-tinta-suave);
+}
+
+.aviso {
+  padding: var(--cg-espaco-2) var(--cg-espaco-3);
+  border: 1px dashed rgb(242 165 142 / 0.6);
+  border-radius: 8px;
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-erro-claro);
+}
+
+/* Teto de bônus */
+.teto {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-espaco-4);
+}
+
+.passo {
+  width: var(--cg-alvo);
+  height: var(--cg-alvo);
+  border: 1px solid var(--cg-linha);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cg-tinta);
+  font: inherit;
+  font-size: 1.375rem;
+  cursor: pointer;
+}
+
+.passo:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.passo:focus-visible {
+  outline: 2px solid var(--cg-ouro-claro);
+  outline-offset: 2px;
+}
+
+.tetoValor {
+  min-width: 3.5ch;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 2.25rem;
+  text-align: center;
+  color: var(--cg-ouro-claro);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Ao lado: os números */
+.painelLado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-4);
+}
+
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cg-espaco-4) var(--cg-espaco-6);
+  margin: 0;
+}
+
+.numeros dt {
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+.numeros dd {
+  margin: 4px 0 0;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 2rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.numeros dd span {
+  font-family: var(--cg-fonte-texto);
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chave span,
+  .chave span::after,
+  .modo {
+    transition: none;
+  }
+}
+
+/* ---------- Foto de vocês dois ---------- */
+
+/* Selo dos desafios que usam a foto: itálico de convite com um losango dourado */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 0.9375rem;
+  font-style: italic;
+  color: var(--cg-ouro-claro);
+  white-space: nowrap;
+}
+
+.selo::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--cg-ouro);
+  transform: rotate(45deg);
+}
+
+.fotoNoivos {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--cg-espaco-6);
+}
+
+/* A foto num papel de convite, como um retrato emoldurado */
+.fotoQuadro {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  padding: 8px;
+  border-radius: 3px;
+  background: var(--cg-papel-claro);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+  transform: rotate(-2deg);
+}
+
+.fotoQuadro::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgb(201 154 63 / 0.6);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.fotoQuadro img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fotoQuadro span {
+  padding: 0 10px;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 0.9375rem;
+  font-style: italic;
+  text-align: center;
+  color: #46526e;
+}
+
+.fotoAcoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-3);
+}
+
+.fotoDica {
+  font-size: var(--cg-texto-sm);
+  line-height: 1.5;
+  color: var(--cg-tinta-suave);
+}
+
+.aceite {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cg-espaco-3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--cg-tinta-suave);
+  cursor: pointer;
+}
+
+.aceite input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--cg-ouro);
+}
+
+.fotoBotoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cg-espaco-2);
+}
+
+@media (max-width: 30rem) {
+  .fotoNoivos {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--cg-espaco-4);
+  }
+}

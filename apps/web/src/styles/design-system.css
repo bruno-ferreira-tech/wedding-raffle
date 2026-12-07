@@ -1,0 +1,83 @@
+/* Design system Corta-Gravata: papel azul, tinta marinho e ouro de fita métrica.
+   Contrato completo em apps/web/DESIGN.md. Os nomes ficam com prefixo --cg- para não
+   colidir com os tokens antigos da página inicial enquanto ela é refeita. */
+
+:root {
+  /* Cores */
+  --cg-papel: #e9eef5;
+  --cg-papel-claro: #f6f8fb;
+  --cg-tinta: #0f1e3d;
+  --cg-tinta-suave: #46526e;
+  --cg-seda: #1a2a56;
+  --cg-royal: #1d3a8a;
+  --cg-noite: #0b1730;
+  --cg-ouro: #c99a3f;
+  --cg-ouro-claro: #e7cd8c;
+  --cg-ouro-texto: #7e5a17;
+  --cg-linha: #c6d0e0;
+  --cg-erro: #a3341f;
+  --cg-erro-claro: #f2a58e;
+
+  /* Tipografia */
+  --cg-fonte-titulo: var(--font-display), Georgia, serif;
+  --cg-fonte-texto: var(--font-body), system-ui, sans-serif;
+  --cg-titulo: clamp(2.25rem, 1.2rem + 4.6vw, 6.5rem);
+  --cg-texto-xs: 0.75rem;
+  --cg-texto-sm: 0.875rem;
+  --cg-texto-md: 1rem;
+  --cg-texto-lg: 1.25rem;
+  --cg-texto-xl: 1.5rem;
+  --cg-texto-2xl: 2rem;
+
+  /* Espaço */
+  --cg-espaco-1: 0.25rem;
+  --cg-espaco-2: 0.5rem;
+  --cg-espaco-3: 0.75rem;
+  --cg-espaco-4: 1rem;
+  --cg-espaco-6: 1.5rem;
+  --cg-espaco-8: 2rem;
+  --cg-espaco-12: 3rem;
+  --cg-espaco-16: 4rem;
+  --cg-espaco-secao: clamp(4rem, 8vw, 7.5rem);
+  --cg-largura: 76rem;
+  --cg-margem: 1.25rem;
+
+  /* Forma */
+  --cg-reto: 2px;
+  --cg-cartao: 6px;
+  --cg-alvo: 2.75rem;
+
+  /* Movimento: Open Props ease-out-3 e ease-in-out-3 */
+  --cg-saida: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --cg-troca: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --cg-rapido: 160ms;
+  --cg-medio: 300ms;
+
+  /* Fita métrica: uma marca a cada 8 px */
+  --cg-marcas: repeating-linear-gradient(90deg, var(--cg-tinta) 0 1px, transparent 1px 8px);
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --cg-margem: 3rem;
+  }
+}
+
+/* Detalhes de toque e seleção, em todas as telas */
+html {
+  /* Sem o clarão azul/cinza do celular ao tocar: os botões já têm :active próprio */
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgb(231 205 140 / 0.9);
+  color: var(--cg-noite);
+}
+
+/* Toque longo ou duplo clique não seleciona o rótulo dos botões */
+button,
+[role='button'],
+summary {
+  -webkit-user-select: none;
+  user-select: none;
+}

@@ -9,7 +9,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { CoupleGuard, type AuthenticatedCoupleRequest } from '../auth/couple.guard';
+import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
+import {
+  CoupleGuard,
+  type AuthenticatedCoupleRequest,
+} from '../auth/couple.guard';
 import { DrawService } from '../draw/draw.service';
 import { OrdersService } from '../orders/orders.service';
 import {
@@ -32,28 +37,30 @@ export class EventsController {
   }
 
   @Post('events/by-slug/:slug/verify-padrinho')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   async verifyPadrinho(
+    @Req() req: Request,
     @Param('slug') slug: string,
-    @Body('pin') pin: string,
+    @Body('pin') pin: unknown,
   ) {
-    return this.eventsService.verifyPadrinhoPin(slug, pin || '');
+    return this.eventsService.verifyPadrinhoPin(slug, pin, req.ip);
   }
 
   @Post('events/by-slug/:slug/padrinho/mark-paid')
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
   async padrinhoMarkPaid(
+    @Req() req: Request,
     @Param('slug') slug: string,
-    @Body()
-    body: {
-      pin: string;
-      buyerName: string;
-      numberIds: number[];
-    },
+    @Body() body: { pin?: unknown; buyerName?: unknown; numberIds?: unknown },
   ) {
-    await this.eventsService.verifyPadrinhoPin(slug, body.pin || '');
-    return this.ordersService.markPaid({
-      buyerName: body.buyerName,
-      numberIds: body.numberIds,
+    const verified = await this.eventsService.verifyPadrinhoPin(
       slug,
+      body?.pin,
+      req.ip,
+    );
+    return this.ordersService.markPaidForEvent(verified.eventId, {
+      buyerName: body?.buyerName,
+      numberIds: body?.numberIds,
     });
   }
 
@@ -65,6 +72,7 @@ export class EventsController {
 
   @Post('dashboard/events')
   @UseGuards(CoupleGuard)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   async createEvent(
     @Req() req: AuthenticatedCoupleRequest,
     @Body() dto: CreateEventDto,
@@ -96,7 +104,7 @@ export class EventsController {
   async setSalesStatus(
     @Req() req: AuthenticatedCoupleRequest,
     @Param('id', ParseIntPipe) id: number,
-    @Body('status') status: 'open' | 'closed',
+    @Body('status') status: unknown,
   ) {
     return this.eventsService.setSalesStatus(req.user.userId, id, status);
   }
@@ -106,13 +114,9 @@ export class EventsController {
   async drawEvent(
     @Req() req: AuthenticatedCoupleRequest,
     @Param('id', ParseIntPipe) id: number,
-    @Body('prizeLabel') prizeLabel?: string,
+    @Body('prizeLabel') prizeLabel?: unknown,
   ) {
-    // Verifies ownership
-    await this.eventsService.getDashboardEvent(req.user.userId, id);
-    return this.drawService.drawNext({
-      eventId: id,
-      prizeLabel,
-    });
+    await this.eventsService.assertOwner(req.user.userId, id);
+    return this.drawService.drawForEvent(id, prizeLabel);
   }
 }

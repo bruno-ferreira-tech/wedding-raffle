@@ -1,3 +1,4 @@
+import { mercadoPagoAccessToken } from '../config/env';
 import { FakePaymentProvider } from './fake';
 import { MercadoPagoPixPaymentProvider } from './mercado-pago-pix';
 import { StripePixPaymentProvider } from './stripe-pix';
@@ -34,13 +35,20 @@ export function getPaymentProvider(): PaymentProvider {
       return new FakePaymentProvider();
     case 'stripe':
       return new StripePixPaymentProvider(requireEnv('STRIPE_SECRET_KEY'));
-    case 'mercadopago':
+    case 'mercadopago': {
+      // Aceita MERCADO_PAGO_ACCESS_TOKEN (nome do .env.example) e o nome antigo.
+      const token = mercadoPagoAccessToken();
+      if (!token) {
+        throw new Error('MERCADO_PAGO_ACCESS_TOKEN is required');
+      }
       return new MercadoPagoPixPaymentProvider(
-        requireEnv('MERCADOPAGO_ACCESS_TOKEN'),
+        token,
+        process.env.MERCADO_PAGO_PAYER_EMAIL,
       );
+    }
     default: {
       const _exhaustive: never = name;
-      throw new Error(`Unexpected PAYMENT_PROVIDER: ${_exhaustive}`);
+      throw new Error(`Unexpected PAYMENT_PROVIDER: ${String(_exhaustive)}`);
     }
   }
 }

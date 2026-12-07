@@ -8,7 +8,11 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { CoupleGuard, type AuthenticatedCoupleRequest } from '../auth/couple.guard';
+import { Throttle } from '@nestjs/throttler';
+import {
+  CoupleGuard,
+  type AuthenticatedCoupleRequest,
+} from '../auth/couple.guard';
 import { PayoutsService } from './payouts.service';
 
 @Controller('dashboard/events/:id')
@@ -25,10 +29,12 @@ export class PayoutsController {
   }
 
   @Post('payouts')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async requestPayout(
     @Req() req: AuthenticatedCoupleRequest,
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: { amountCents?: number; pixKey?: string; pixKeyType?: string },
+    @Body()
+    dto: { amountCents?: unknown; pixKey?: unknown; pixKeyType?: unknown },
   ) {
     return this.payoutsService.requestPayout(req.user.userId, id, dto);
   }

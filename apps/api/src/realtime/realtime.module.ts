@@ -1,13 +1,12 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { EVENT_BUS, eventBus } from './bus';
 import { EventsController } from './events.controller';
+import { PgRealtimeBridge } from './pg-realtime.bridge';
 
-import { DbModule } from '../db/db.module';
-
+@Global()
 @Module({
-  imports: [DbModule],
   controllers: [EventsController],
-  providers: [{ provide: EVENT_BUS, useValue: eventBus }],
+  providers: [{ provide: EVENT_BUS, useValue: eventBus }, PgRealtimeBridge],
   exports: [EVENT_BUS],
 })
 export class RealtimeModule {}

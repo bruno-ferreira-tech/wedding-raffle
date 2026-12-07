@@ -1,0 +1,792 @@
+/* Telas de acesso (cadastro e entrar). Especificação em apps/web/guia/especificacao-acesso.md.
+   Referências 4 e 6 do 21st.dev (guia/referencias-cadastro-21st.png), escolhidas em 19/11/2026:
+   formulário com passos à esquerda e a prévia da festa (o telão em miniatura) à direita.
+   Fundo noite em todas as telas (decisão do cliente em 19/11/2026, DESIGN.md): os tokens claros
+   são remapeados dentro de .pagina, então o mesmo CSS serve à noite.
+   Só tokens --cg-* do design system. */
+
+.pagina {
+  /* Tokens da noite: texto claro, linhas claras, superfícies em azul seda */
+  --cg-tinta: #f6f8fb;
+  --cg-tinta-suave: rgb(246 248 251 / 0.68);
+  --cg-linha: rgb(246 248 251 / 0.14);
+  --cg-papel: #14254d;
+  --cg-ouro-texto: #e7cd8c;
+  --cg-erro: #f2a58e;
+  --cg-royal: #e7cd8c;
+  --campo: #11213f;
+
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--cg-noite);
+  color: var(--cg-tinta);
+  color-scheme: dark;
+  scrollbar-color: rgb(231 205 140 / 0.35) transparent;
+  accent-color: var(--cg-ouro);
+  caret-color: var(--cg-ouro-claro);
+  font-family: var(--cg-fonte-texto);
+}
+
+/* A seda da gravata atrás de tudo, como no telão: luz no centro e fios dourados subindo a 35° */
+.pagina::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      -35deg,
+      transparent 0 150px,
+      rgb(201 154 63 / 0.11) 150px 152px,
+      transparent 152px 159px,
+      rgb(201 154 63 / 0.11) 159px 160px,
+      transparent 160px 180px
+    ),
+    radial-gradient(ellipse 90% 70% at 50% 30%, #1c2e5e 0%, #13234b 45%, var(--cg-noite) 100%);
+}
+
+/* ---------- Barra ---------- */
+
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cg-espaco-4);
+  width: 100%;
+  max-width: var(--cg-largura);
+  margin: 0 auto;
+  padding: var(--cg-espaco-4) var(--cg-margem);
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cg-espaco-3);
+  min-height: var(--cg-alvo);
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
+  color: var(--cg-tinta);
+  text-decoration: none;
+}
+
+.simbolo {
+  height: 26px;
+  width: auto;
+  color: var(--cg-papel-claro);
+}
+
+.topoLink {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-espaco-2);
+  min-height: var(--cg-alvo);
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+.topoLink a,
+.rodapeForm a {
+  color: var(--cg-tinta);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--cg-ouro);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.marca:focus-visible,
+.topoLink a:focus-visible,
+.rodapeForm a:focus-visible {
+  outline: 2px solid var(--cg-tinta);
+  outline-offset: 4px;
+}
+
+/* ---------- Grade: formulário e prévia ---------- */
+
+.grade {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(2.5rem, 6vw, 6rem);
+  width: 100%;
+  max-width: var(--cg-largura);
+  margin: 0 auto;
+  padding: var(--cg-espaco-2) var(--cg-margem) var(--cg-espaco-8);
+}
+
+.formCol {
+  align-self: center;
+  padding-block: var(--cg-espaco-4);
+}
+
+/* ---------- Passos (referência 4) ---------- */
+
+.passos {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-espaco-3);
+  margin: 0 0 var(--cg-espaco-8);
+  padding: 0;
+  list-style: none;
+  font-size: var(--cg-texto-sm);
+}
+
+.passoItem {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-espaco-2);
+  color: var(--cg-tinta-suave);
+}
+
+.passoItem + .passoItem::before {
+  content: '';
+  width: 2rem;
+  height: 1px;
+  margin-right: var(--cg-espaco-1);
+  background: var(--cg-linha);
+}
+
+.passoNumero {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--cg-linha);
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.passoItem[data-estado='atual'] {
+  color: var(--cg-tinta);
+  font-weight: 500;
+}
+
+.passoItem[data-estado='atual'] .passoNumero {
+  border-color: var(--cg-papel-claro);
+  background: var(--cg-papel-claro);
+  color: var(--cg-noite);
+}
+
+.passoItem[data-estado='feito'] .passoNumero {
+  border-color: var(--cg-ouro);
+  background: var(--cg-ouro);
+  color: var(--cg-noite);
+}
+
+/* ---------- Texto do formulário ---------- */
+
+.titulo {
+  font-family: var(--cg-fonte-titulo);
+  font-size: clamp(2.125rem, 1.7rem + 1.2vw, 2.75rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  outline: none;
+}
+
+.apoio {
+  margin-top: var(--cg-espaco-2);
+  color: var(--cg-tinta-suave);
+  line-height: 1.55;
+}
+
+.campos {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: var(--cg-espaco-6);
+}
+
+.linhaDupla {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--cg-espaco-3);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.rotulo {
+  font-size: var(--cg-texto-sm);
+  font-weight: 500;
+  color: var(--cg-tinta);
+}
+
+.dica {
+  font-size: 0.8125rem;
+  color: var(--cg-tinta-suave);
+  line-height: 1.45;
+}
+
+.entrada {
+  width: 100%;
+  height: 48px;
+  padding: 0 0.875rem;
+  border: 1px solid var(--cg-linha);
+  border-radius: 10px;
+  background: var(--campo);
+  color: var(--cg-tinta);
+  font: inherit;
+  font-size: var(--cg-texto-md);
+  transition:
+    border-color var(--cg-rapido) var(--cg-saida),
+    box-shadow var(--cg-rapido) var(--cg-saida);
+}
+
+.entrada::placeholder {
+  color: rgb(246 248 251 / 0.56);
+}
+
+.entrada:hover {
+  border-color: rgb(246 248 251 / 0.3);
+}
+
+.entrada:focus-visible {
+  outline: none;
+  border-color: var(--cg-ouro-claro);
+  box-shadow: 0 0 0 3px rgb(231 205 140 / 0.16);
+}
+
+/* Autofill (e-mail, senha, nome): o navegador pinta o fundo; a sombra interna devolve a cor do campo */
+.entrada:-webkit-autofill,
+.entrada:-webkit-autofill:hover {
+  -webkit-box-shadow: 0 0 0 1000px var(--campo) inset;
+  -webkit-text-fill-color: var(--cg-tinta);
+  transition: background-color 9999s;
+}
+
+.entrada:-webkit-autofill:focus-visible {
+  -webkit-box-shadow:
+    0 0 0 1000px var(--campo) inset,
+    0 0 0 3px rgb(231 205 140 / 0.16);
+}
+
+.entrada[aria-invalid='true'] {
+  border-color: var(--cg-erro);
+}
+
+.erro {
+  font-size: 0.8125rem;
+  color: var(--cg-erro);
+}
+
+.comBotao {
+  position: relative;
+}
+
+.comBotao .entrada {
+  padding-right: 88px;
+}
+
+.mostrar {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  height: 44px;
+  padding: 0 var(--cg-espaco-3);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cg-royal);
+  font: inherit;
+  font-size: var(--cg-texto-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mostrar:focus-visible {
+  outline: 2px solid var(--cg-tinta);
+  outline-offset: -2px;
+}
+
+/* Seletor segmentado: uma peça só, o escolhido em tinta */
+.segmentos {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--cg-linha);
+  border-radius: 12px;
+  background: var(--cg-papel);
+}
+
+.segmento {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--cg-tinta-suave);
+  font: inherit;
+  font-size: var(--cg-texto-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--cg-rapido) var(--cg-saida),
+    color var(--cg-rapido) var(--cg-saida),
+    box-shadow var(--cg-rapido) var(--cg-saida);
+}
+
+.segmento[aria-pressed='true'] {
+  background: var(--cg-ouro);
+  color: var(--cg-noite);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+.segmento:focus-visible {
+  outline: 2px solid var(--cg-tinta);
+  outline-offset: 2px;
+}
+
+.outroValor {
+  max-width: 11rem;
+}
+
+/* ---------- Ações ---------- */
+
+.acoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-3);
+  margin-top: var(--cg-espaco-6);
+}
+
+.botao {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 56px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cg-ouro);
+  color: var(--cg-noite);
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--cg-rapido) var(--cg-saida),
+    transform var(--cg-rapido) var(--cg-saida);
+}
+
+.botao:active {
+  transform: scale(0.98);
+}
+
+.botao:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.botao[aria-busy='true'] {
+  cursor: progress;
+}
+
+.botao:focus-visible,
+.google:focus-visible {
+  outline: 2px solid var(--cg-ouro-claro);
+  outline-offset: 3px;
+}
+
+.google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cg-espaco-3);
+  width: 100%;
+  height: 48px;
+  border: 1px solid var(--cg-linha);
+  border-radius: 10px;
+  background: var(--campo);
+  color: var(--cg-tinta);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.google:disabled {
+  cursor: not-allowed;
+  color: var(--cg-tinta-suave);
+}
+
+.google:disabled svg {
+  opacity: 0.55;
+}
+
+.emBreve {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cg-papel);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--cg-tinta-suave);
+}
+
+.divisor {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-espaco-3);
+  margin: var(--cg-espaco-4) 0 0;
+  font-size: 0.8125rem;
+  color: var(--cg-tinta-suave);
+}
+
+.divisor::before,
+.divisor::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--cg-linha);
+}
+
+.aceite {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cg-espaco-3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--cg-tinta-suave);
+  cursor: pointer;
+}
+
+.aceite input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--cg-ouro);
+}
+
+.voltar {
+  align-self: center;
+  min-height: var(--cg-alvo);
+  padding: 0 var(--cg-espaco-3);
+  border: 0;
+  background: transparent;
+  color: var(--cg-tinta-suave);
+  font: inherit;
+  font-size: var(--cg-texto-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+
+.voltar:focus-visible {
+  outline: 2px solid var(--cg-tinta);
+  outline-offset: 2px;
+}
+
+.rodapeForm {
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+  text-align: center;
+}
+
+.alerta {
+  margin-top: var(--cg-espaco-4);
+  padding: var(--cg-espaco-3) var(--cg-espaco-4);
+  border-radius: 10px;
+  background: rgb(242 165 142 / 0.1);
+  color: var(--cg-erro);
+  font-size: var(--cg-texto-sm);
+  line-height: 1.45;
+}
+
+.passoEntra {
+  animation: entra var(--cg-medio) var(--cg-saida);
+}
+
+/* Só o deslocamento anima: se a animação não rodar, o formulário continua visível */
+@keyframes entra {
+  from {
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- Prévia da festa (referência 6) ---------- */
+
+.previaCol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(0.5rem, 2vw, 2rem);
+}
+
+.previa {
+  width: 100%;
+  max-width: 30rem;
+  margin: 0;
+}
+
+/* O telão em miniatura (16:9), na linguagem do telão de verdade */
+.tela {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  padding: 4% 5%;
+  overflow: hidden;
+  border: 1px solid rgb(231 205 140 / 0.25);
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(
+      -35deg,
+      transparent 0 70px,
+      rgb(201 154 63 / 0.18) 70px 71.5px,
+      transparent 71.5px 76px,
+      rgb(201 154 63 / 0.18) 76px 76.5px,
+      transparent 76.5px 88px
+    ),
+    radial-gradient(ellipse 75% 80% at 50% 46%, #22376f 0%, #172a5a 45%, var(--cg-noite) 100%);
+  color: var(--cg-papel-claro);
+  box-shadow: 0 30px 60px rgb(0 0 0 / 0.4);
+  font-variant-numeric: tabular-nums;
+}
+
+.telaTopo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cg-espaco-3);
+  font-family: var(--cg-fonte-titulo);
+  font-size: clamp(0.875rem, 0.7rem + 0.5vw, 1.125rem);
+  font-weight: 600;
+  transition: opacity 400ms var(--cg-saida);
+}
+
+.aoVivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--cg-fonte-texto);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--cg-ouro-claro);
+}
+
+.aoVivo::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cg-ouro);
+  animation: pulso 2s ease-in-out infinite;
+}
+
+@keyframes pulso {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.telaCentro {
+  position: absolute;
+  inset: 22% 5% 8%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  transition:
+    opacity 400ms var(--cg-saida),
+    transform 400ms var(--cg-saida);
+}
+
+.tela[data-destaque] .telaCentro,
+.tela[data-destaque] .telaTopo {
+  opacity: 0.1;
+}
+
+.tela[data-destaque] .telaCentro {
+  transform: scale(0.97);
+}
+
+.telaRotulo {
+  font-family: var(--cg-fonte-titulo);
+  font-size: clamp(0.8125rem, 0.65rem + 0.45vw, 1rem);
+  font-style: italic;
+  color: rgb(246 248 251 / 0.75);
+}
+
+.telaTotal {
+  font-family: var(--cg-fonte-titulo);
+  font-size: clamp(2.25rem, 1.4rem + 2.6vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--cg-ouro-claro);
+}
+
+.telaContagem {
+  font-size: 0.8125rem;
+  color: rgb(246 248 251 / 0.75);
+}
+
+/* A faixa de convite: atravessa a tela inclinada, como no telão */
+.telaFaixa {
+  position: absolute;
+  top: 30%;
+  left: -6%;
+  width: 112%;
+  height: 42%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: var(--cg-papel-claro);
+  color: var(--cg-noite);
+  text-align: center;
+  transform: rotate(-5deg);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
+  animation: faixaEntra 550ms var(--cg-saida) backwards;
+}
+
+.telaFaixa::before,
+.telaFaixa::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+  border-top: 1px solid var(--cg-ouro);
+  border-bottom: 1px solid var(--cg-ouro);
+}
+
+.telaFaixa::before {
+  inset: 7px 0;
+}
+
+.telaFaixa::after {
+  inset: 11px 0;
+  opacity: 0.5;
+}
+
+@keyframes faixaEntra {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.telaFaixaRotulo {
+  font-family: var(--cg-fonte-titulo);
+  font-size: clamp(0.75rem, 0.6rem + 0.4vw, 0.9375rem);
+  font-style: italic;
+  color: #46526e;
+}
+
+.telaFaixaNome {
+  font-family: var(--cg-fonte-titulo);
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.375rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.telaFaixaApoio {
+  font-size: clamp(0.8125rem, 0.65rem + 0.4vw, 1rem);
+  font-weight: 600;
+}
+
+.telaFaixaApoio b {
+  color: #7e5a17;
+}
+
+.previaLegenda {
+  margin-top: var(--cg-espaco-4);
+  font-size: var(--cg-texto-sm);
+  line-height: 1.5;
+  text-align: center;
+  color: var(--cg-tinta-suave);
+}
+
+.previaLegenda strong {
+  color: var(--cg-ouro-texto);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  .botao:hover {
+    background: #d6ab55;
+  }
+
+  .segmento:not([aria-pressed='true']):hover {
+    color: var(--cg-tinta);
+  }
+
+  .google:not(:disabled):hover {
+    border-color: var(--cg-tinta-suave);
+  }
+
+  .topoLink a:hover,
+  .rodapeForm a:hover,
+  .voltar:hover {
+    color: var(--cg-royal);
+  }
+}
+
+/* Tablet e celular: formulário primeiro, a prévia embaixo */
+@media (max-width: 63.99rem) {
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 34rem;
+    gap: var(--cg-espaco-8);
+  }
+
+  .formCol {
+    padding-block: 0;
+  }
+
+  .previaCol {
+    padding: 0;
+  }
+}
+
+@media (max-width: 30rem) {
+  .topoPergunta {
+    display: none;
+  }
+
+  .linhaDupla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .passoItem + .passoItem::before {
+    width: 1rem;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .passoEntra,
+  .aoVivo::before,
+  .telaFaixa {
+    animation: none;
+  }
+
+  .botao,
+  .segmento,
+  .entrada {
+    transition: none;
+  }
+}

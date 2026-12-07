@@ -59,6 +59,8 @@ export type OrderResponse = {
   expiresAt: string | null;
   paidAt: string | null;
   createdAt: string;
+  /** 1 dos pedaços veio de graça, pelo bônus de um desafio. */
+  bonus?: boolean;
   numbers: Array<{
     id: number;
     status: string;
@@ -275,11 +277,186 @@ export function padrinhoMarkPaid(
   );
 }
 
+// ---------------------------------------------------------------------------
+// Desafios: fotos que o padrinho aprova (guia/telas/desafios.md)
+// ---------------------------------------------------------------------------
+
+export type ModerationMode = 'padrinho' | 'ia_padrinho' | 'ia';
+
+export type ChallengePhoto = {
+  id: number;
+  guestName: string;
+  challengeText: string;
+  /** Caminho na API, com o segredo da imagem. Use photoSrc() para montar a URL. */
+  imageUrl: string;
+  createdAt: string;
+  /** De onde veio: a câmera da página ou o seletor do celular. */
+  source: 'camera' | 'galeria';
+  ai: {
+    decision: 'aprovar' | 'duvida' | 'barrar' | null;
+    reason: string | null;
+    challenge: 'cumpre' | 'nao_cumpre' | 'nao_da_para_saber' | null;
+  } | null;
+};
+
+export type PadrinhoPhotos = {
+  moderationMode: ModerationMode;
+  pending: number;
+  /** Fila: esperam o padrinho, da mais antiga para a mais nova. */
+  photos: ChallengePhoto[];
+  /** Barradas pela IA: o padrinho pode liberar. */
+  blocked: ChallengePhoto[];
+  /** No telão agora: o padrinho pode tirar. */
+  onScreen: ChallengePhoto[];
+};
+
+export function photoSrc(imageUrl: string): string {
+  return `${API_BASE}${imageUrl}`;
+}
+
+export function fetchPadrinhoPhotos(slug: string, pin: string): Promise<PadrinhoPhotos> {
+  return apiFetch<PadrinhoPhotos>(`/events/by-slug/${encodeURIComponent(slug)}/padrinho/photos`, {
+    method: 'POST',
+    body: JSON.stringify({ pin }),
+  });
+}
+
+export function decidePadrinhoPhoto(
+  slug: string,
+  photoId: number,
+  input: { pin: string; approve: boolean },
+): Promise<{ status: string; bonusGranted: boolean }> {
+  return apiFetch(`/events/by-slug/${encodeURIComponent(slug)}/padrinho/photos/${photoId}/decision`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export type Challenge = { id: number; text: string };
+
+export type DashboardChallenges = {
+  /** usesCouplePhoto: o desafio fala dos noivos, então a foto deles vai junto para a IA. */
+  challenges: Array<{ id: number; text: string; active: boolean; usesCouplePhoto: boolean }>;
+  /** A foto de referência dos noivos, só para a IA conferir os desafios. */
+  couplePhoto: { has: boolean; updatedAt: string | null };
+  moderationMode: ModerationMode;
+  /** O servidor tem a chave da IA configurada. */
+  aiAvailable: boolean;
+  bonusCapPercent: number;
+  bonusCap: number;
+  bonusIssued: number;
+  bonusUsed: number;
+  photos: { pendente: number; aprovada: number; recusada: number; barrada: number };
+};
+
+export function fetchDashboardChallenges(eventId: number): Promise<DashboardChallenges> {
+  return apiFetch(`/dashboard/events/${eventId}/challenges`);
+}
+
+export function saveDashboardChallenges(
+  eventId: number,
+  input: {
+    challenges: Array<{ id?: number; text: string; active: boolean }>;
+    moderationMode: ModerationMode;
+    bonusCapPercent: number;
+  },
+): Promise<DashboardChallenges> {
+  return apiFetch(`/dashboard/events/${eventId}/challenges`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}
+
+/** Envia (ou troca) a foto dos noivos. consent: o casal autorizou o uso pela IA. */
+export function uploadCouplePhoto(eventId: number, image: string): Promise<DashboardChallenges> {
+  return apiFetch(`/dashboard/events/${eventId}/couple-photo`, {
+    method: 'PUT',
+    body: JSON.stringify({ image, consent: true }),
+  });
+}
+
+export function removeCouplePhoto(eventId: number): Promise<DashboardChallenges> {
+  return apiFetch(`/dashboard/events/${eventId}/couple-photo`, { method: 'DELETE' });
+}
+
+/** Endereço da imagem para o painel; a versão muda quando a foto é trocada. */
+export function couplePhotoUrl(eventId: number, versao: string | null): string {
+  return `${API_BASE}/dashboard/events/${eventId}/couple-photo?v=${encodeURIComponent(versao ?? '')}`;
+}
+
+export function fetchChallenges(slug: string): Promise<{ challenges: Challenge[]; bonusOpen: boolean }> {
+  return apiFetch(`/events/by-slug/${encodeURIComponent(slug)}/challenges`, { withCredentials: false });
+}
+
+export type PhotoStatus = {
+  id: number;
+  /** "barrada" pela IA chega aqui como "recusada". */
+  status: 'pendente' | 'aprovada' | 'recusada';
+  challengeText: string;
+  bonus: { code: string; usable: boolean; used: boolean } | null;
+};
+
+export function submitChallengePhoto(
+  slug: string,
+  input: {
+    challengeId: number;
+    guestName: string;
+    deviceId: string;
+    image: string;
+    /** "camera": tirada na câmera da página; "galeria": escolhida no celular. */
+    source: 'camera' | 'galeria';
+  },
+): Promise<{ id: number; token: string; status: string }> {
+  return apiFetch(`/events/by-slug/${encodeURIComponent(slug)}/challenges/photos`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+    withCredentials: false,
+  });
+}
+
+export function fetchPhotoStatus(id: number, token: string): Promise<PhotoStatus> {
+  return apiFetch(`/challenges/photos/${id}?token=${encodeURIComponent(token)}`, { withCredentials: false });
+}
+
+export function checkBonusCode(slug: string, code: string): Promise<{ valid: boolean }> {
+  return apiFetch(`/events/by-slug/${encodeURIComponent(slug)}/bonus/${encodeURIComponent(code)}`, {
+    withCredentials: false,
+  });
+}
+
+export type WallPhoto = {
+  id: number;
+  guestName: string;
+  challengeText: string;
+  imageUrl: string;
+  approvedAt: string | null;
+};
+
+/** Fotos aprovadas para o telão, da mais nova para a mais antiga. */
+export function fetchChallengeWall(slug: string): Promise<WallPhoto[]> {
+  return apiFetch<WallPhoto[]>(`/events/by-slug/${encodeURIComponent(slug)}/challenges/wall`, {
+    withCredentials: false,
+  });
+}
+
+export function removePadrinhoPhoto(
+  slug: string,
+  photoId: number,
+  pin: string,
+): Promise<{ status: string; bonusGranted: boolean }> {
+  return apiFetch(`/events/by-slug/${encodeURIComponent(slug)}/padrinho/photos/${photoId}/remove`, {
+    method: 'POST',
+    body: JSON.stringify({ pin }),
+  });
+}
+
 export function createOrder(input: {
   buyerName: string;
   numberIds: number[];
   slug?: string;
   eventId?: number;
+  /** Código do pedaço bônus de um desafio: 1 dos pedaços sai de graça. */
+  bonusCode?: string;
 }): Promise<OrderResponse> {
   return apiFetch<OrderResponse>('/orders', {
     method: 'POST',
@@ -426,17 +603,9 @@ export function listEventPayouts(id: number): Promise<Payout[]> {
   return apiFetch<Payout[]>(`/dashboard/events/${id}/payouts`);
 }
 
-// Legacy admin/padrinho backward compatibility
+// Legacy padrinho backward compatibility
 export function loginPadrinho(password: string): Promise<{ ok: true }> {
   return apiFetch<{ ok: true }>('/auth/padrinho', {
-    method: 'POST',
-    body: JSON.stringify({ password }),
-    withCredentials: true,
-  });
-}
-
-export function loginAdmin(password: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>('/auth/admin', {
     method: 'POST',
     body: JSON.stringify({ password }),
     withCredentials: true,
@@ -450,26 +619,6 @@ export function markPaid(input: {
   return apiFetch<OrderResponse>('/padrinho/mark-paid', {
     method: 'POST',
     body: JSON.stringify(input),
-    withCredentials: true,
-  });
-}
-
-export function setSalesStatus(
-  status: SalesStatus,
-): Promise<{ salesStatus: SalesStatus }> {
-  return apiFetch<{ salesStatus: SalesStatus }>('/admin/sales', {
-    method: 'POST',
-    body: JSON.stringify({ status }),
-    withCredentials: true,
-  });
-}
-
-export function drawNext(input?: {
-  prizeLabel?: string;
-}): Promise<DrawResult> {
-  return apiFetch<DrawResult>('/admin/draw', {
-    method: 'POST',
-    body: JSON.stringify(input?.prizeLabel ? { prizeLabel: input.prizeLabel } : {}),
     withCredentials: true,
   });
 }

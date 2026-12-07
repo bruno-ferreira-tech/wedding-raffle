@@ -1,0 +1,574 @@
+/* Modo padrinho: celular, salão escuro, uma mão. Alvos de 56 px ou mais.
+   Cores da noite vêm de .pagina (_acesso/acesso.module.css). */
+
+/* Largura das peças fixas no celular (rodapé e abas) */
+.pagina {
+  --coluna-padrinho: 28rem;
+}
+
+/* No celular a mesa não existe: a venda ocupa a tela e o caixa do dia fica na aba "Hoje" */
+.mesa {
+  display: contents;
+}
+
+.ladoHoje {
+  display: none;
+}
+
+.barra {
+  width: 100%;
+  max-width: var(--coluna-padrinho);
+  max-width: 100%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--cg-espaco-3);
+  min-height: 60px;
+  padding: 0 var(--cg-margem);
+  border-bottom: 1px solid rgb(231 205 140 / 0.22);
+}
+
+.casal {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conexao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-ouro-claro);
+}
+
+.conexao::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cg-ouro-claro);
+}
+
+.conexao[data-off] {
+  color: var(--cg-tinta-suave);
+}
+
+.conexao[data-off]::before {
+  background: transparent;
+  border: 1.5px solid var(--cg-tinta-suave);
+}
+
+.coluna {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cg-espaco-3);
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: var(--cg-espaco-8) var(--cg-margem) 11rem;
+  text-align: center;
+}
+
+.titulo {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 2.25rem;
+  font-weight: 500;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+/* Blocos da coluna ocupam a largura toda (o campo do nome não encolhe) */
+.coluna > div:not(.rodape) {
+  width: 100%;
+}
+
+/* PIN */
+.caixasPin {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  cursor: text;
+  gap: 12px;
+  margin-top: var(--cg-espaco-4);
+}
+
+/* PIN como linhas de preencher num convite: só o traço dourado embaixo */
+.caixaPin {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 72px;
+  border-bottom: 2px solid rgb(246 248 251 / 0.25);
+  font-family: var(--cg-fonte-titulo);
+  font-size: 2.5rem;
+  font-weight: 600;
+}
+
+.caixaPin[data-cheia] {
+  border-bottom-color: var(--cg-ouro);
+}
+
+/* A linha onde entra o próximo número, enquanto o campo está focado */
+.caixaPin[data-atual] {
+  border-bottom-color: var(--cg-ouro-claro);
+  box-shadow: 0 2px 0 var(--cg-ouro-claro);
+}
+
+/* O campo de verdade fica por cima das linhas, invisível: o toque abre o teclado do aparelho.
+   16 px de fonte para o iPhone não dar zoom. */
+.campoPin {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  letter-spacing: 3em;
+  outline: none;
+  cursor: text;
+}
+
+.campoPin::selection {
+  background: transparent;
+}
+
+.caixasPin[data-erro] .caixaPin {
+  border-color: var(--cg-erro);
+}
+
+.mensagemPin {
+  min-height: 1.5em;
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+.caixasPin[data-erro] + .mensagemPin {
+  color: var(--cg-erro);
+}
+
+/* Quantidade */
+.valorCada {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.1875rem;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--cg-tinta-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.seletor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cg-espaco-6);
+  margin-top: var(--cg-espaco-6);
+}
+
+.botaoGrande {
+  width: 80px;
+  height: 80px;
+  border: 1.5px solid rgb(201 154 63 / 0.75);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cg-tinta);
+  font: inherit;
+  font-size: 2.5rem;
+  cursor: pointer;
+}
+
+.botaoGrande:disabled,
+.atalho:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.quantidade {
+  min-width: 2ch;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 6.5rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.atalhos,
+.ultimos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: var(--cg-espaco-4);
+}
+
+.atalho {
+  min-width: 80px;
+  min-height: 56px;
+  padding: 0 var(--cg-espaco-4);
+  border: 1px solid var(--cg-linha);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cg-tinta);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.total {
+  margin-top: var(--cg-espaco-4);
+  font-family: var(--cg-fonte-titulo);
+  font-size: 2.75rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--cg-ouro-claro);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.suave {
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+/* Rodapé fixo com o botão principal e o canhoto */
+.rodape {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 56px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-2);
+  width: min(100%, 28rem);
+  margin: 0 auto;
+  padding: var(--cg-espaco-3) var(--cg-margem);
+  background: linear-gradient(0deg, var(--cg-noite) 70%, transparent);
+}
+
+.principal {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: stretch;
+  min-height: 64px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--cg-ouro);
+  color: var(--cg-noite);
+  font: inherit;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.principal > span:first-child {
+  display: grid;
+  place-items: center;
+}
+
+.canhoto {
+  display: grid;
+  place-items: center;
+  padding: 0 var(--cg-espaco-4);
+  border-left: 2px dashed rgb(11 23 48 / 0.35);
+  font-size: var(--cg-texto-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.principal:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.voltar {
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  color: var(--cg-tinta-suave);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+
+.entradaGrande {
+  height: 56px;
+  font-size: 1.125rem;
+}
+
+/* Recibo: papel de convite com filete duplo dourado, como o comprovante do convidado */
+.recibo {
+  --cg-tinta-suave: #46526e;
+  --cg-ouro-claro: #7e5a17;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cg-espaco-2);
+  width: 100%;
+  padding: 40px 26px 34px;
+  border-radius: 4px;
+  background: var(--cg-papel-claro);
+  color: var(--cg-noite);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.38);
+}
+
+.recibo::before,
+.recibo::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid rgb(201 154 63 / 0.7);
+  border-radius: 2px;
+}
+
+.recibo::before {
+  inset: 8px;
+}
+
+.recibo::after {
+  inset: 12px;
+  opacity: 0.45;
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1.5px solid var(--cg-ouro);
+  border-radius: 50%;
+  background: transparent;
+  color: #7e5a17;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.reciboNome {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.75rem;
+  font-weight: 500;
+}
+
+.reciboPedacos {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  color: #46526e;
+}
+
+/* Hoje */
+.totalHoje {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 3.25rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--cg-ouro-claro);
+}
+
+.historico {
+  width: 100%;
+  margin: var(--cg-espaco-4) 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  border-top: 1px solid var(--cg-linha);
+}
+
+.historico li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--cg-espaco-3);
+  min-height: 64px;
+  border-bottom: 1px solid var(--cg-linha);
+}
+
+.historico strong {
+  color: var(--cg-ouro-claro);
+  font-variant-numeric: tabular-nums;
+}
+
+.vazio {
+  margin-top: var(--cg-espaco-6);
+  color: var(--cg-tinta-suave);
+}
+
+/* Abas fixas na base */
+.abas {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: min(100%, var(--coluna-padrinho));
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: calc(56px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid rgb(231 205 140 / 0.3);
+  background: linear-gradient(180deg, #172a5a, #0e1b3c);
+}
+
+.abas button {
+  border: 0;
+  background: transparent;
+  color: var(--cg-tinta-suave);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Contador de fotos esperando na aba "Fotos" */
+.selo {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--cg-ouro-claro);
+  color: var(--cg-noite);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 1px;
+}
+
+.abas button[aria-current='page'] {
+  color: var(--cg-tinta);
+  box-shadow: inset 0 2px 0 var(--cg-ouro);
+}
+
+.somenteLeitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.botaoGrande:focus-visible,
+.atalho:focus-visible,
+.principal:focus-visible,
+.voltar:focus-visible,
+.abas button:focus-visible {
+  outline: 2px solid var(--cg-ouro-claro);
+  outline-offset: 2px;
+}
+
+/* ---------- Notebook: um caixa de festa, com a venda e o dia lado a lado ---------- */
+@media (min-width: 64rem) {
+  .barra {
+    padding: 0 40px;
+  }
+
+  /* As abas sobem para o cabeçalho; "Hoje" some porque o caixa do dia fica à vista */
+  .abas {
+    top: 0;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    width: auto;
+    height: 60px;
+    padding: 0;
+    display: flex;
+    gap: 8px;
+    border: 0;
+    background: none;
+    transform: translateX(-50%);
+  }
+
+  .abas button {
+    padding: 0 22px;
+    font-size: 1rem;
+  }
+
+  .abas button[data-aba='hoje'] {
+    display: none;
+  }
+
+  .abas button[aria-current='page'] {
+    box-shadow: inset 0 -2px 0 var(--cg-ouro);
+  }
+
+  .mesa {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    align-items: start;
+    gap: 40px;
+    width: 100%;
+    max-width: 76rem;
+    margin: 0 auto;
+    padding: 48px 40px 64px;
+  }
+
+  /* O painel da venda: largo, com o botão logo abaixo do conteúdo (sem rodapé fixo) */
+  .mesa > .coluna {
+    justify-content: center;
+    max-width: none;
+    min-height: 600px;
+    margin: 0;
+    padding: 48px 64px;
+    border: 1px solid rgb(231 205 140 / 0.22);
+    border-radius: 6px;
+    background: rgb(11 23 48 / 0.35);
+  }
+
+  .mesa .rodape {
+    position: static;
+    width: 100%;
+    max-width: 30rem;
+    margin: 32px auto 0;
+    padding: 0;
+    background: none;
+  }
+
+  .mesa .recibo {
+    max-width: 34rem;
+  }
+
+  .mesa .coluna > div:not(.rodape) {
+    max-width: 34rem;
+  }
+
+  .ladoHoje {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 40px 32px 32px;
+    text-align: center;
+  }
+
+  .ladoHoje .historico {
+    margin-top: 20px;
+  }
+
+  .ladoHoje .historico li {
+    min-height: 56px;
+  }
+
+  /* PIN e as abas "Hoje" e "Fotos" no notebook: um cartão no centro, não uma tira de celular */
+  .pagina > .coluna {
+    max-width: 34rem;
+    margin: 72px auto 0;
+    padding: 56px 48px;
+    border: 1px solid rgb(231 205 140 / 0.22);
+    border-radius: 6px;
+    background: rgb(11 23 48 / 0.35);
+  }
+
+  .quantidade {
+    font-size: 8rem;
+  }
+}

@@ -1,0 +1,298 @@
+/* Abertura da landing: cena parada, uma tela. Só tokens --cg-* do design system.
+   A entrada anima só transform, a partir do estado visível: se não rodar, nada some. */
+
+.secao {
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--cg-noite);
+  color: var(--cg-papel-claro);
+  font-family: var(--cg-fonte-texto);
+}
+
+/* Salão à noite com as luzinhas */
+.fundo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.fundoImagem {
+  object-fit: cover;
+  object-position: 50% 0%;
+}
+
+/* Véu de leitura: o texto fica legível sobre qualquer luz do fundo */
+.veu {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(11 23 48 / 0.94) 0%, rgb(11 23 48 / 0.78) 34%, rgb(11 23 48 / 0) 60%),
+    linear-gradient(0deg, rgb(11 23 48 / 0.75) 0%, transparent 28%),
+    linear-gradient(180deg, rgb(11 23 48 / 0.7) 0%, transparent 18%);
+}
+
+/* A mesa, presa embaixo à direita, apoiada por uma sombra de contato */
+.mesa {
+  position: absolute;
+  z-index: 2;
+  /* A foto termina num corte reto à direita: encostada na borda da tela, o corte vira enquadramento */
+  right: 0;
+  bottom: -14svh;
+  width: min(52vw, 92svh);
+  animation: mesaChega 1400ms var(--cg-saida) both;
+}
+
+.mesaImagem {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: saturate(0.92) contrast(1.02);
+  user-select: none;
+}
+
+.sombra {
+  position: absolute;
+  left: 6%;
+  right: -6%;
+  bottom: 4%;
+  height: 12%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent);
+}
+
+@keyframes mesaChega {
+  from {
+    transform: translateY(5%);
+  }
+}
+
+/* Barra */
+.barra {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--cg-espaco-6) var(--cg-margem);
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cg-espaco-3);
+  min-height: var(--cg-alvo);
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
+  color: inherit;
+  text-decoration: none;
+}
+
+.simbolo {
+  height: 28px;
+  width: auto;
+  color: var(--cg-papel-claro);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-espaco-8);
+  font-size: var(--cg-texto-sm);
+  font-weight: 500;
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cg-alvo);
+  color: inherit;
+  text-decoration: none;
+}
+
+.nav .entrar {
+  text-decoration: underline;
+  text-decoration-color: var(--cg-ouro);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+
+/* Texto: um bloco só, à esquerda, centrado na altura */
+.texto {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(34rem, 44vw);
+  min-height: 100svh;
+  margin-left: var(--cg-margem);
+  padding: 120px 0 var(--cg-espaco-16);
+}
+
+.titulo {
+  font-family: var(--cg-fonte-titulo);
+  font-weight: 400;
+  font-size: clamp(2.75rem, 1.2rem + 4vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+.mascara {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+
+.linha {
+  display: block;
+  white-space: nowrap;
+  animation: linhaSobe 1100ms var(--cg-saida) both;
+}
+
+@keyframes linhaSobe {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+.apoio {
+  margin-top: 28px;
+  max-width: 28rem;
+  font-size: 1.125rem;
+  line-height: 1.55;
+  color: rgb(246 248 251 / 0.8);
+  text-wrap: pretty;
+}
+
+.acoes {
+  margin-top: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cg-espaco-4) var(--cg-espaco-8);
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  padding: 0 28px;
+  border-radius: var(--cg-reto);
+  background: var(--cg-ouro);
+  color: var(--cg-noite);
+  font-size: var(--cg-texto-md);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color var(--cg-rapido) var(--cg-saida),
+    transform var(--cg-rapido) var(--cg-saida);
+}
+
+.botao:active {
+  transform: scale(0.98);
+}
+
+.secundario {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cg-espaco-2);
+  min-height: var(--cg-alvo);
+  font-size: var(--cg-texto-md);
+  font-weight: 500;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(246 248 251 / 0.45);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+
+.secundario span {
+  transition: transform var(--cg-rapido) var(--cg-saida);
+}
+
+@media (hover: hover) {
+  .botao:hover {
+    background: var(--cg-ouro-claro);
+  }
+
+  .secundario:hover span {
+    transform: translateX(4px);
+  }
+
+  .nav a:hover {
+    color: var(--cg-ouro-claro);
+  }
+}
+
+.marca:focus-visible,
+.nav a:focus-visible,
+.botao:focus-visible,
+.secundario:focus-visible {
+  outline: 2px solid var(--cg-ouro-claro);
+  outline-offset: 4px;
+}
+
+/* Celular e tablet em pé: texto em cima, mesa embaixo, botões no pé */
+@media (max-width: 47.99rem), (orientation: portrait) and (max-width: 63.99rem) {
+  .navOpcional {
+    display: none !important;
+  }
+
+  .veu {
+    background:
+      linear-gradient(180deg, rgb(11 23 48 / 0.92) 0%, rgb(11 23 48 / 0.7) 36%, rgb(11 23 48 / 0) 54%),
+      linear-gradient(0deg, rgb(11 23 48 / 0.94) 0%, rgb(11 23 48 / 0.6) 18%, transparent 34%);
+  }
+
+  .mesa {
+    width: min(96vw, 60svh);
+    right: 0;
+    top: 44svh;
+    bottom: auto;
+  }
+
+  .texto {
+    width: auto;
+    margin: 0 var(--cg-margem);
+    justify-content: flex-start;
+    padding: 104px 0 var(--cg-espaco-6);
+  }
+
+  .titulo {
+    font-size: 2.6rem;
+  }
+
+  .apoio {
+    margin-top: 16px;
+    font-size: var(--cg-texto-md);
+  }
+
+  .acoes {
+    margin-top: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--cg-espaco-2);
+  }
+
+  .botao {
+    width: 100%;
+  }
+
+  .secundario {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mesa,
+  .linha {
+    animation: none;
+  }
+}

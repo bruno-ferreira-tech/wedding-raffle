@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="8" fill="#0B1730"/>
+  <defs>
+    <clipPath id="lamina">
+      <path d="M25.5 22h13l9.5 26-16 13.5-16-13.5z"/>
+    </clipPath>
+  </defs>
+  <path d="M20 5h24l-5 15h-14z" fill="#E7CD8C"/>
+  <path d="M25.5 22h13l9.5 26-16 13.5-16-13.5z" fill="#C99A3F"/>
+  <g clip-path="url(#lamina)" stroke="#0B1730" stroke-width="3.6">
+    <path d="M12 32l40-12"/>
+    <path d="M12 47l40-12"/>
+  </g>
+</svg>

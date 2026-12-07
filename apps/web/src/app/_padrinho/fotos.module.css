@@ -1,0 +1,243 @@
+/* Aba "Fotos" do modo padrinho. Celular, salão escuro, uma mão: alvos de 56 px ou mais.
+   Cores da noite vêm de .pagina (_acesso/acesso.module.css). */
+
+.coluna {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--cg-espaco-3);
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: var(--cg-espaco-4) var(--cg-margem) 6rem;
+}
+
+.titulo {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 2rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.listas button {
+  min-height: 48px;
+}
+
+.aviso {
+  min-height: 1.4em;
+  font-size: var(--cg-texto-sm);
+  text-align: center;
+  color: var(--cg-ouro-claro);
+}
+
+.suave {
+  font-size: var(--cg-texto-sm);
+  text-align: center;
+  color: var(--cg-tinta-suave);
+}
+
+/* A foto grande */
+.foto {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid rgb(246 248 251 / 0.12);
+  border-radius: 16px;
+  background: var(--campo);
+}
+
+.imagem {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+.foto[data-grande] .imagem {
+  max-height: 56svh;
+  object-fit: contain;
+  background: #0a142b;
+}
+
+.semImagem {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #0a142b;
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+.miniatura .semImagem {
+  aspect-ratio: 1;
+}
+
+.legenda {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--cg-espaco-3) var(--cg-espaco-4) var(--cg-espaco-4);
+}
+
+.nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cg-espaco-2);
+  font-weight: 600;
+}
+
+/* Foto escolhida no celular (não tirada na câmera da página) */
+.origem {
+  padding: 2px 8px;
+  border: 1px solid rgb(242 165 142 / 0.6);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--cg-erro-claro);
+}
+
+.desafio {
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+.leitura {
+  margin-top: var(--cg-espaco-2);
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-ouro-claro);
+}
+
+.leitura[data-barrada] {
+  color: var(--cg-erro-claro);
+}
+
+/* Os dois botões grandes */
+.decisao {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: var(--cg-espaco-2);
+  margin-top: var(--cg-espaco-2);
+}
+
+.sim,
+.nao,
+.tirar {
+  min-height: 64px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sim {
+  border: 0;
+  background: var(--cg-ouro-claro);
+  color: var(--cg-noite);
+}
+
+.nao {
+  border: 1px solid var(--cg-linha);
+  background: transparent;
+  color: var(--cg-tinta);
+}
+
+.tirar {
+  border: 1px solid var(--cg-erro-claro);
+  background: transparent;
+  color: var(--cg-erro-claro);
+}
+
+.tirar[data-confirmar] {
+  border-color: var(--cg-erro);
+  background: var(--cg-erro);
+  color: var(--cg-tinta);
+}
+
+.sim:disabled,
+.nao:disabled,
+.tirar:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sim:active,
+.nao:active,
+.tirar:active {
+  transform: scale(0.98);
+}
+
+/* Grade de miniaturas */
+.grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cg-espaco-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.miniatura {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgb(246 248 251 / 0.12);
+  border-radius: 12px;
+  background: var(--campo);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.miniatura .imagem {
+  aspect-ratio: 1;
+}
+
+.miniLegenda {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--cg-espaco-2) var(--cg-espaco-3) var(--cg-espaco-3);
+  font-size: var(--cg-texto-sm);
+}
+
+.motivo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  color: var(--cg-erro-claro);
+}
+
+.vazio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cg-espaco-2);
+  margin-top: var(--cg-espaco-8);
+  text-align: center;
+}
+
+.vazioTitulo {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 1.5rem;
+}
+
+.sim:focus-visible,
+.nao:focus-visible,
+.tirar:focus-visible,
+.miniatura:focus-visible {
+  outline: 2px solid var(--cg-ouro-claro);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim:active,
+  .nao:active,
+  .tirar:active {
+    transform: none;
+  }
+}

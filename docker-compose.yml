@@ -29,7 +29,6 @@ services:
     environment:
       PORT: 3001
       DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-wedding_raffle}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
       PADRINHO_PASSWORD: ${PADRINHO_PASSWORD:-padrinho123}
       SESSION_SECRET: ${SESSION_SECRET:-change-me-super-secret-key-at-least-32-chars-long}
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-fake}
@@ -39,6 +38,13 @@ services:
       MERCADO_PAGO_WEBHOOK_SECRET: ${MERCADO_PAGO_WEBHOOK_SECRET:-}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # A imagem roda com NODE_ENV=production; PIX simulado precisa ser explícito.
+      ALLOW_FAKE_PAYMENTS: ${ALLOW_FAKE_PAYMENTS:-true}
+      DEFAULT_EVENT_ID: ${DEFAULT_EVENT_ID:-}
+      PLATFORM_FEE_PERCENT: ${PLATFORM_FEE_PERCENT:-4.9}
+      DB_POOL_MAX: ${DB_POOL_MAX:-20}
+      REALTIME_DRIVER: ${REALTIME_DRIVER:-memory}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
     ports:
       - "3001:3001"
 
