@@ -24,6 +24,9 @@
   background: var(--cg-noite);
   color: var(--cg-tinta);
   color-scheme: dark;
+  scrollbar-color: rgb(231 205 140 / 0.35) transparent;
+  accent-color: var(--cg-ouro);
+  caret-color: var(--cg-ouro-claro);
   font-family: var(--cg-fonte-texto);
 }
 
@@ -246,7 +249,7 @@
 }
 
 .entrada::placeholder {
-  color: rgb(246 248 251 / 0.36);
+  color: rgb(246 248 251 / 0.56);
 }
 
 .entrada:hover {
@@ -257,6 +260,20 @@
   outline: none;
   border-color: var(--cg-ouro-claro);
   box-shadow: 0 0 0 3px rgb(231 205 140 / 0.16);
+}
+
+/* Autofill (e-mail, senha, nome): o navegador pinta o fundo; a sombra interna devolve a cor do campo */
+.entrada:-webkit-autofill,
+.entrada:-webkit-autofill:hover {
+  -webkit-box-shadow: 0 0 0 1000px var(--campo) inset;
+  -webkit-text-fill-color: var(--cg-tinta);
+  transition: background-color 9999s;
+}
+
+.entrada:-webkit-autofill:focus-visible {
+  -webkit-box-shadow:
+    0 0 0 1000px var(--campo) inset,
+    0 0 0 3px rgb(231 205 140 / 0.16);
 }
 
 .entrada[aria-invalid='true'] {
@@ -353,6 +370,7 @@
 
 .botao {
   display: inline-flex;
+  gap: 8px;
   align-items: center;
   justify-content: center;
   width: 100%;
@@ -377,6 +395,10 @@
 
 .botao:disabled {
   opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.botao[aria-busy='true'] {
   cursor: progress;
 }
 

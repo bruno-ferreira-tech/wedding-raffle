@@ -15,6 +15,7 @@ import {
   type SalesStatus,
 } from '@/lib/api';
 import { formatBRL, formatRaffleNumber, totalCents } from '@/lib/money';
+import { pedacos } from '@/lib/texto';
 import { parseRealtimeEvent } from '@/lib/sse';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
 import { Casal, Ornamento, convite } from '../_convite/Convite';
@@ -34,19 +35,19 @@ import {
 /*
  * Página da festa do convidado (guia/telas/festa.md e escolhas.md):
  * topo com a gravata e a fita de vendidos; três modos de escolher
- * ("Escolham para mim", "Escolher na gravata", "Meu pedaço");
+ * ("Escolha para mim", "Escolher na gravata", "Meu pedaço");
  * gaveta fixa no rodapé com o resumo, o nome e o botão de pagar.
  * Fundo noite e linguagem das telas de acesso (acesso.module.css).
  */
 
 type Modo = 'auto' | 'grade' | 'meu';
 const MODOS: { id: Modo; nome: string }[] = [
-  { id: 'auto', nome: 'Escolham para mim' },
+  { id: 'auto', nome: 'Escolha para mim' },
   { id: 'grade', nome: 'Na gravata' },
   { id: 'meu', nome: 'Meu pedaço' },
 ];
 
-const plural = (n: number) => `${n} ${n === 1 ? 'pedaço' : 'pedaços'}`;
+const plural = pedacos;
 
 export function FestaConvidado({ event }: { event: EventPublicData }) {
   const router = useRouter();
@@ -54,6 +55,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
   const valor = event.ticketPriceCents;
   const nomeId = useId();
   const nomeRef = useRef<HTMLInputElement>(null);
+  const pagandoRef = useRef(false);
 
   const [vendas, setVendas] = useState<SalesStatus>(event.salesStatus);
   const [celulas, setCelulas] = useState<NumberBoardCell[] | null>(null);
@@ -101,7 +103,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
     const c = normalizarCodigo(codigo);
     if (!c) return setRespostaCodigo('O código tem 6 letras.');
     const r = await checkBonusCode(slug, c).catch(() => null);
-    if (!r) return setRespostaCodigo('Sem conexão. Tentem de novo.');
+    if (!r) return setRespostaCodigo('Sem conexão. Tente de novo.');
     if (!r.valid) return setRespostaCodigo('Esse código não vale mais.');
     guardarBonus(slug, [c, ...meusBonus(slug)]);
     setBonus(c);
@@ -126,7 +128,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
       setAviso(
         `${foram.length === 1 ? 'O pedaço' : 'Os pedaços'} ${foram.map(formatRaffleNumber).join(', ')} ${
           foram.length === 1 ? 'foi vendido' : 'foram vendidos'
-        } agora. Escolham outro.`,
+        } agora. Escolha outro.`,
       );
     }
   }, [slug]);
@@ -170,7 +172,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
     const novos = sortearPedacos(celulas, quantidade, escolhidos);
     setEscolhidos((atual) => [...atual, ...novos].sort((a, b) => a - b));
     setErro(null);
-    setAviso(`${plural(novos.length)} ${novos.length === 1 ? 'escolhido' : 'escolhidos'} para vocês.`);
+    setAviso(`${plural(novos.length)} ${novos.length === 1 ? 'escolhido' : 'escolhidos'} para você.`);
   }
 
   function alternar(id: number) {
@@ -197,12 +199,12 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
       return;
     }
     if (escolhidos.includes(id)) {
-      setRespostaBusca(`O pedaço ${formatRaffleNumber(id)} já está com vocês.`);
+      setRespostaBusca(`O pedaço ${formatRaffleNumber(id)} já está com você.`);
       return;
     }
     if (cel.status === 'disponivel') {
       setEscolhidos((atual) => [...atual, id].sort((a, b) => a - b));
-      setRespostaBusca(`O pedaço ${formatRaffleNumber(id)} é de vocês.`);
+      setRespostaBusca(`O pedaço ${formatRaffleNumber(id)} é seu.`);
       setBusca('');
       return;
     }
@@ -218,13 +220,18 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
     e.preventDefault();
     setErro(null);
     if (fechadas) return setErro('As vendas já foram fechadas.');
-    if (escolhidos.length === 0) return setErro('Escolham pelo menos um pedaço.');
+    if (escolhidos.length === 0) return setErro('Escolha pelo menos um pedaço.');
     if (!nome.trim()) {
       setGavetaAberta(true);
-      setErro('Escrevam o nome de quem está comprando.');
+      setErro('Escreva o nome de quem está comprando.');
       window.setTimeout(() => nomeRef.current?.focus(), 50);
       return;
     }
+    // Trava síncrona: o disabled do botão só chega no próximo render, e um duplo toque
+    // ou Enter rápido criaria dois pedidos e dois PIX. Fica travado após o sucesso,
+    // enquanto a rota troca para o pedido.
+    if (pagandoRef.current) return;
+    pagandoRef.current = true;
     iniciar(async () => {
       try {
         const usarBonus = bonus && escolhidos.length >= 2 ? bonus : undefined;
@@ -232,10 +239,11 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
         guardarNome(slug, nome);
         router.push(`/e/${slug}/pedido/${pedido.id}`);
       } catch (err) {
+        pagandoRef.current = false;
         if (bonus && err instanceof ApiError && err.status === 409 && /bônus/i.test(err.message)) {
           guardarBonus(slug, meusBonus(slug).filter((c) => c !== bonus));
           setBonus(null);
-          setErro('Esse bônus já foi usado. O total voltou ao preço normal; toquem em pagar de novo.');
+          setErro('Esse bônus já foi usado. O total voltou ao preço normal; toque em pagar de novo.');
           return;
         }
         setErro(err instanceof ApiError || err instanceof Error ? err.message : 'Não foi possível gerar o PIX agora.');
@@ -291,7 +299,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
 
         {semTempoReal && !falhaCarga ? (
           <button type="button" className={estilo.faixaAviso} onClick={tentar}>
-            Sem conexão em tempo real. Toquem para atualizar a gravata.
+            Sem conexão em tempo real. Toque para atualizar a gravata.
           </button>
         ) : null}
 
@@ -305,7 +313,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
         ) : falhaCarga && !celulas ? (
           <section className={estilo.estado}>
             <h2 className={estilo.estadoTitulo}>Não conseguimos abrir a gravata.</h2>
-            <p className={acesso.apoio}>Confiram a conexão e tentem de novo.</p>
+            <p className={acesso.apoio}>Confira a conexão e tente de novo.</p>
             <button type="button" className={acesso.botao} onClick={tentar}>
               Tentar de novo
             </button>
@@ -313,7 +321,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
         ) : fechadas ? (
           <section className={estilo.estado}>
             <h2 className={estilo.estadoTitulo}>O corte já começou.</h2>
-            <p className={acesso.apoio}>As vendas foram fechadas para o sorteio. Acompanhem pelo telão da festa.</p>
+            <p className={acesso.apoio}>As vendas foram fechadas para o sorteio. Acompanhe pelo telão da festa.</p>
           </section>
         ) : esgotado ? (
           <section className={estilo.estado}>
@@ -326,7 +334,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
           <section className={`${convite.papel} ${estilo.escolha}`} aria-labelledby="escolha-titulo">
             <Ornamento largura={120} />
             <h2 id="escolha-titulo" className={estilo.secaoTitulo}>
-              Escolham seus pedaços
+              Escolha seus pedaços
             </h2>
             <div className={`${acesso.segmentos} ${estilo.modos}`} role="group" aria-label="Como escolher">
               {MODOS.map((m) => (
@@ -431,7 +439,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
                 </div>
                 <p className={estilo.legenda}>
                   <span data-estado="disponivel">livre</span>
-                  <span data-estado="meu">de vocês</span>
+                  <span data-estado="meu">seus</span>
                   <span data-estado="reservado">reservado</span>
                   <span data-estado="pago">vendido</span>
                 </p>
@@ -479,13 +487,13 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
           <Link href={`/e/${slug}/desafios`} className={estilo.cartaoDesafios}>
             <span className={estilo.cartaoDesafiosTitulo}>Desafios da festa</span>
             <span className={estilo.cartaoDesafiosTexto}>
-              Tirem uma foto, apareçam no telão e ganhem 1 pedaço bônus.
+              Tire uma foto, apareça no telão e ganhe 1 pedaço bônus.
             </span>
           </Link>
         ) : null}
       </main>
 
-      {/* Gaveta fixa: o que já é de vocês, o nome e o PIX */}
+      {/* Gaveta fixa: o que já é do convidado, o nome e o PIX */}
       {escolhidos.length > 0 && !fechadas ? (
         <form className={estilo.gaveta} data-aberta={gavetaAberta ? '' : undefined} onSubmit={pagar} aria-label="Seus pedaços">
           <button
@@ -523,6 +531,9 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
                   ref={nomeRef}
                   className={acesso.entrada}
                   autoComplete="name"
+                  autoCapitalize="words"
+                  enterKeyHint="done"
+                  maxLength={40}
                   placeholder="Como aparece no telão"
                   value={nome}
                   onChange={(e) => {
@@ -535,7 +546,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
                 <p className={estilo.bonusLinha}>
                   {escolhidos.length >= 2
                     ? `+1 pedaço bônus do desafio: 1 dos ${escolhidos.length} sai de graça.`
-                    : 'Vocês têm 1 pedaço bônus: com 2 pedaços ou mais, 1 sai de graça.'}
+                    : 'Você tem 1 pedaço bônus: com 2 pedaços ou mais, 1 sai de graça.'}
                 </p>
               ) : digitandoCodigo ? (
                 <div className={estilo.codigoBonus}>
@@ -545,9 +556,11 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
                     placeholder="Código de 6 letras"
                     autoCapitalize="characters"
                     autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={codigo}
                     onChange={(e) => {
-                      setCodigo(e.target.value);
+                      setCodigo(e.target.value.toUpperCase());
                       setRespostaCodigo(null);
                     }}
                   />
@@ -576,7 +589,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
                 {bonus && escolhidos.length >= 2 ? ' · 1 bônus' : ''}
               </span>
             </button>
-            <button type="submit" className={`${acesso.botao} ${estilo.pagar}`} disabled={enviando}>
+            <button type="submit" className={`${acesso.botao} ${estilo.pagar}`} disabled={enviando} aria-busy={enviando}>
               {enviando ? 'Gerando o PIX…' : 'Pagar com PIX'}
             </button>
           </div>

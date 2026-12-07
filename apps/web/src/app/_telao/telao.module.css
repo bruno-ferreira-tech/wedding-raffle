@@ -270,8 +270,13 @@
   font-size: 48px;
   font-weight: 600;
   line-height: 1.1;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  /* Nome longo quebra em até duas linhas equilibradas em vez de sumir na reticência */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .linhaApoio {

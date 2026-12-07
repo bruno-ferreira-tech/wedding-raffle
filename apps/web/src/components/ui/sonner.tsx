@@ -1,15 +1,14 @@
 "use client"
 
-import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
+// O produto é todo noite (DESIGN.md) e não há ThemeProvider: o toast fica sempre escuro,
+// em seda com filete ouro-claro, em vez do marfim do tema claro herdado.
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
-
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme="dark"
       className="toaster group"
       icons={{
         success: (
@@ -30,10 +29,17 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          "--normal-bg": "#14254d",
+          "--normal-text": "#f6f8fb",
+          "--normal-border": "rgb(231 205 140 / 0.35)",
+          "--success-bg": "#14254d",
+          "--success-text": "#f6f8fb",
+          "--success-border": "rgb(231 205 140 / 0.35)",
+          "--error-bg": "#14254d",
+          "--error-text": "#f2a58e",
+          "--error-border": "rgb(242 165 142 / 0.4)",
+          "--border-radius": "12px",
+          fontFamily: "var(--cg-fonte-texto)",
         } as React.CSSProperties
       }
       toastOptions={{

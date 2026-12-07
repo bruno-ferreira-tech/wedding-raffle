@@ -33,12 +33,71 @@ export function nomesDoCasal(coupleNames: string): string[] {
     .filter((nome) => nome.length >= 3);
 }
 
-/** O desafio fala dos noivos? Então a foto de referência ajuda a IA. */
+/** Parentes e conhecidos: em "o pai da noiva" a foto é do pai, não da noiva. */
+const PARENTESCO = new Set([
+  'pai',
+  'mae',
+  'pais',
+  'avo',
+  'avos',
+  'irmao',
+  'irma',
+  'irmaos',
+  'irmas',
+  'tio',
+  'tia',
+  'tios',
+  'tias',
+  'primo',
+  'prima',
+  'primos',
+  'primas',
+  'sogro',
+  'sogra',
+  'sogros',
+  'cunhado',
+  'cunhada',
+  'cunhados',
+  'sobrinho',
+  'sobrinha',
+  'sobrinhos',
+  'filho',
+  'filha',
+  'filhos',
+  'padrinho',
+  'madrinha',
+  'padrinhos',
+  'madrinhas',
+  'amigo',
+  'amiga',
+  'amigos',
+  'amigas',
+  'colega',
+  'colegas',
+  'chefe',
+  'vizinho',
+  'vizinha',
+  'familia',
+  'ex',
+]);
+const DE_ARTIGO = new Set(['de', 'da', 'do', 'das', 'dos']);
+
+/**
+ * O desafio fala dos noivos? Então a foto de referência ajuda a IA. Não conta
+ * quando a palavra só identifica outra pessoa ("pai da noiva", "irmã da Carol").
+ * A mesma regra está em apps/web/src/app/_painel/fotoNoivos.ts.
+ */
 export function usesCouplePhoto(
   challengeText: string,
   coupleNames: string,
 ): boolean {
-  const palavras = new Set(normalizar(challengeText).split(' '));
-  for (const p of palavras) if (PALAVRAS_DO_CASAL.has(p)) return true;
-  return nomesDoCasal(coupleNames).some((nome) => palavras.has(nome));
+  const palavras = normalizar(challengeText).split(' ');
+  const nomes = new Set(nomesDoCasal(coupleNames));
+  return palavras.some((p, i) => {
+    if (!PALAVRAS_DO_CASAL.has(p) && !nomes.has(p)) return false;
+    const deParente =
+      DE_ARTIGO.has(palavras[i - 1] ?? '') &&
+      PARENTESCO.has(palavras[i - 2] ?? '');
+    return !deParente;
+  });
 }

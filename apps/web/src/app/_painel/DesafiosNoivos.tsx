@@ -392,7 +392,7 @@ export function DesafiosNoivos() {
                 Tudo salvo.
               </p>
             ) : null}
-            <button type="submit" className={acesso.botao} disabled={salvando}>
+            <button type="submit" className={acesso.botao} disabled={salvando} aria-busy={salvando}>
               {salvando ? 'Salvando…' : 'Salvar'}
             </button>
           </div>

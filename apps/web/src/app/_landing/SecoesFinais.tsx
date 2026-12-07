@@ -75,7 +75,7 @@ const PERGUNTAS = [
   },
   {
     p: 'Quanto custa?',
-    r: 'Criar a gravata não custa nada e não há mensalidade. A plataforma fica com 4,9% de cada pedaço pago.',
+    r: 'Criar a gravata não custa nada e não há mensalidade. O Corta-Gravata fica com 4,9% de cada pedaço pago.',
   },
   {
     p: 'Como sabemos que o sorteio é justo?',

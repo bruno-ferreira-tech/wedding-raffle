@@ -7,6 +7,8 @@ type Props = {
   params: Promise<{ id: string }>;
 };
 
+export const metadata = { title: 'Seu pedido', robots: { index: false, follow: false } };
+
 // Pedido sem a festa no endereço (links antigos). Mesmo visual da rota /e/[slug]/pedido/[id].
 export default async function PedidoPage({ params }: Props) {
   const { id } = await params;

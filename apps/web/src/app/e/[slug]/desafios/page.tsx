@@ -8,6 +8,8 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
+export const metadata = { title: 'Desafios' };
+
 // Desafios da festa: o convidado tira a foto, o padrinho aprova e ela vai ao telão (guia/telas/desafios.md).
 export default async function DesafiosDaFesta({ params }: Props) {
   const { slug } = await params;
@@ -20,7 +22,7 @@ export default async function DesafiosDaFesta({ params }: Props) {
         <main className={estilo.coluna}>
           <section className={estilo.estado}>
             <h1 className={estilo.estadoTitulo}>Não achamos essa festa.</h1>
-            <p className={acesso.apoio}>Confiram o link ou o QR Code da mesa e tentem de novo.</p>
+            <p className={acesso.apoio}>Confira o link ou o QR Code da mesa e tente de novo.</p>
             <Link href="/" className={acesso.botao}>
               Ir para o início
             </Link>

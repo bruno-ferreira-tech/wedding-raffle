@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { VARIANTES } from '../_herois/variantes';
 
-export const metadata = { title: 'Heros para comparar · Corta-Gravata' };
+export const metadata = { title: 'Heros para comparar', robots: { index: false, follow: false } };
 
 export default function Page() {
   const rodadas = [

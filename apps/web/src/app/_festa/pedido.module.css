@@ -364,6 +364,37 @@
   outline-offset: 2px;
 }
 
+/* Estados dos botões finais do pedido, no mesmo ritmo do .botao (acesso.module.css) */
+.simular,
+.botaoClaro {
+  transition:
+    background-color var(--cg-rapido) var(--cg-saida),
+    border-color var(--cg-rapido) var(--cg-saida),
+    transform var(--cg-rapido) var(--cg-saida);
+}
+
+.simular:active:not(:disabled),
+.botaoClaro:active {
+  transform: scale(0.98);
+}
+
+.simular:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+@media (hover: hover) {
+  .simular:hover:not(:disabled) {
+    border-style: solid;
+    color: var(--cg-papel-claro);
+  }
+
+  .botaoClaro:hover {
+    border-color: var(--cg-ouro-claro);
+    background: rgb(231 205 140 / 0.08);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .etiqueta::before,
   .esqueleto span,

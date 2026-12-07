@@ -9,6 +9,7 @@ import {
   updateDashboardEvent,
   type EventDetail,
 } from '@/lib/api';
+import { atributosChavePix } from '@/lib/pix';
 import acesso from '../_acesso/acesso.module.css';
 import { PreviaFesta } from '../_acesso/PreviaFesta';
 import { VALORES_SUGERIDOS, VALOR_MAXIMO, VALOR_MINIMO, erroDoPin, erroDoValor } from '../_acesso/regras';
@@ -248,7 +249,7 @@ export function ConfigurarFesta() {
               <label htmlFor="cfg-chave" className={acesso.rotulo}>
                 Chave PIX
               </label>
-              <input id="cfg-chave" className={acesso.entrada} value={chave} onChange={(e) => setChave(e.target.value)} />
+              <input id="cfg-chave" className={acesso.entrada} {...atributosChavePix(tipoChave)} value={chave} onChange={(e) => setChave(e.target.value)} />
             </div>
           </fieldset>
 
@@ -299,7 +300,7 @@ export function ConfigurarFesta() {
                 Tudo salvo.
               </p>
             ) : null}
-            <button type="submit" className={acesso.botao} disabled={salvando}>
+            <button type="submit" className={acesso.botao} disabled={salvando} aria-busy={salvando}>
               {salvando ? 'Salvando…' : 'Salvar'}
             </button>
           </div>

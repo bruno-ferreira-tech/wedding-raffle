@@ -136,7 +136,7 @@ export function SecaoSimulador() {
               <dd>{formatBRL(r.brutoCentavos)}</dd>
             </div>
             <div>
-              <dt>Taxa da plataforma, 4,9%</dt>
+              <dt>Taxa do Corta-Gravata, 4,9%</dt>
               <dd>− {formatBRL(r.taxaCentavos)}</dd>
             </div>
             <div>

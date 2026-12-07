@@ -14,6 +14,18 @@ describe('foto dos noivos no painel', () => {
     expect(usaFotoDosNoivos('Foto com o Brunoso', 'Bruno & Carol')).toBe(false);
   });
 
+  it('não marca quando a noiva ou o noivo só identificam outra pessoa', () => {
+    expect(usaFotoDosNoivos('Uma foto com o pai da noiva', 'Bruno & Carol')).toBe(false);
+    expect(usaFotoDosNoivos('Selfie com a avó do noivo', 'Bruno & Carol')).toBe(false);
+    expect(usaFotoDosNoivos('Brinde com os amigos dos noivos', 'Bruno & Carol')).toBe(false);
+    expect(usaFotoDosNoivos('Dance com a irmã da Carol', 'Bruno & Carol')).toBe(false);
+  });
+
+  it('marca quando os noivos aparecem além do parente', () => {
+    expect(usaFotoDosNoivos('Foto com a mãe da noiva e a noiva', 'Bruno & Carol')).toBe(true);
+    expect(usaFotoDosNoivos('Foto dos noivos dançando', 'Bruno & Carol')).toBe(true);
+  });
+
   it('reduz só fotos maiores que o limite, mantendo a proporção', () => {
     expect(dimensoesReduzidas(1200, 800)).toEqual({ largura: 1200, altura: 800 });
     const r = dimensoesReduzidas(4000, 3000);

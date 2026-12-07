@@ -86,7 +86,7 @@ Sem código. Tudo sobre fundo noite `#0B1730`, texto papel-claro, Bodoni nos tí
 1. **Topo da festa.** Nomes do casal em Bodoni, data em texto simples, mensagem do casal em até 3 linhas ("ver mais" abre o resto). A foto real da gravata (`gravata.webp`) deitada sob o título, com a **fita métrica dourada** logo abaixo contando "112 de 200 pedaços vendidos". É a única fita da tela.
 2. **Faixa de fatos.** Uma linha: "Cada pedaço vale R$ 20" (valor escolhido pelo casal) e "Sorteio de prêmio entre os pedaços pagos". Prêmios em lista curta de texto, sem emoji nem selos.
 3. **Como escolher.** Três modos num seletor segmentado de 48 px, sempre visível:
-   - **Escolham para mim** (padrão). Seletor de quantidade grande "menos 3 mais" com atalhos 1, 3, 5, 10 e o valor ao lado ("3 pedaços, R$ 60"). O botão "Sortear meus pedaços" mostra na hora os pedaços sorteados, em fichas que dá para trocar ("outro" por ficha ou "sortear de novo"). É o caminho de quem quer pagar em segundos.
+   - **Escolha para mim** (padrão). Seletor de quantidade grande "menos 3 mais" com atalhos 1, 3, 5, 10 e o valor ao lado ("3 pedaços, R$ 60"). O botão "Sortear meus pedaços" mostra na hora os pedaços sorteados, em fichas que dá para trocar ("outro" por ficha ou "sortear de novo"). É o caminho de quem quer pagar em segundos.
    - **Escolher na gravata.** A grade, em faixas (ver item 4).
    - **Meu número.** Campo numérico para digitar um pedaço ("quero o 0777"); responde "livre" ou "já foi, os livres mais perto são 0775 e 0778".
 4. **Grade em faixas.**
@@ -109,7 +109,7 @@ Sem código. Tudo sobre fundo noite `#0B1730`, texto papel-claro, Bodoni nos tí
 "Cartela" vira "a gravata"; "número" e "bilhete" viram "pedaço"; "Rifa ao vivo" some; "Cartela da Sorte" vira "Escolha seus pedaços"; "Pagar com PIX" continua. O identificador do pedaço segue em 4 dígitos ("0017"), com o rótulo "pedaço".
 
 ### Pontos técnicos para o time decidir (não são visuais)
-- "Escolham para mim" pode ser feito no cliente, sorteando entre as células `disponivel`, já que `createOrder` recebe `numberIds`. Premissa minha: o servidor já rejeita pedaço indisponível com mensagem clara; não verifiquei o back end.
+- "Escolha para mim" pode ser feito no cliente, sorteando entre as células `disponivel`, já que `createOrder` recebe `numberIds`. Premissa minha: o servidor já rejeita pedaço indisponível com mensagem clara; não verifiquei o back end.
 - A cartela hoje vem inteira a cada evento. Para 2.000 pedaços, sugiro carregar contagens por faixa e só a faixa aberta. Depende da API; não verifiquei se existe.
 - `themeId` por evento: se o casal escolher tema, ele deve mudar só detalhes dentro da noite (por exemplo o tom da gravata), nunca o fundo.
 

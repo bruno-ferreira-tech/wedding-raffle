@@ -17,6 +17,8 @@ Secundária: **Simular quanto vocês arrecadam**, que leva ao simulador da pági
 ## Tom
 **(sugestão)** Convite impresso com humor leve. Chique pela tipografia e pelo espaço, divertido pelo gesto de cortar a gravata. Número na frente: o valor de cada pedaço (o casal escolhe), PIX na hora, quanto chega aos noivos.
 
+**Tratamento (decidido em 06/12/2026):** noivos e padrinhos em "vocês"; o convidado, que paga sozinho no celular, em "você" ("Escolha seus pedaços", "Toque em pagar"). Vale para `/e/[slug]`, pedido e desafios.
+
 ## Palavras proibidas
 **(sugestão)** "momento inesquecível", "mágico", "sonho", "realize", "experiência única", "celebre o amor", "plataforma", "solução".
 

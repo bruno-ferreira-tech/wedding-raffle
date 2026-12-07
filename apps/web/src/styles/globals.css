@@ -103,6 +103,9 @@
   html {
     @apply font-sans;
     color-scheme: light;
+    /* Noite no fundo do documento: o que aparece no puxão da rolagem (overscroll)
+       e antes da tela pintar deixa de ser marfim. */
+    background-color: #0b1730;
   }
 
   body {

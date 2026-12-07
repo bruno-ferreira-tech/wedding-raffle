@@ -8,7 +8,10 @@ import {
   isFakePaymentProvider,
   type OrderResponse,
 } from '@/lib/api';
+import { Check, Copy } from 'lucide-react';
 import { formatBRL, formatRaffleNumber } from '@/lib/money';
+import { dataHoraBrasilia, pedacos } from '@/lib/texto';
+import { useCopiar } from '@/lib/useCopiar';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
 import acesso from '../_acesso/acesso.module.css';
 import { Ornamento, convite } from '../_convite/Convite';
@@ -20,7 +23,7 @@ import estilo from './pedido.module.css';
  * Consulta o servidor a cada 2 s só enquanto aguarda o pagamento e pausa com a aba oculta.
  */
 
-const plural = (n: number) => `${n} ${n === 1 ? 'pedaço' : 'pedaços'}`;
+const plural = pedacos;
 
 function relogio(ms: number) {
   if (ms <= 0) return '00:00';
@@ -40,7 +43,8 @@ export function PedidoConvidado({
   const [pedido, setPedido] = useState<OrderResponse | null>(null);
   const [falhaInicial, setFalhaInicial] = useState(false);
   const [semConexao, setSemConexao] = useState(false);
-  const [copiado, setCopiado] = useState(false);
+  const { copiado: chaveCopiada, copiar: copiarTexto } = useCopiar(3000);
+  const copiado = chaveCopiada === 'pix';
   const [simulando, setSimulando] = useState(false);
   const [agora, setAgora] = useState(() => Date.now());
   const [anuncio, setAnuncio] = useState('');
@@ -110,14 +114,11 @@ export function PedidoConvidado({
 
   async function copiar() {
     if (!pedido?.pixCopyPaste) return;
-    try {
-      await navigator.clipboard.writeText(pedido.pixCopyPaste);
-      setCopiado(true);
-      setAnuncio('Código PIX copiado.');
-      window.setTimeout(() => setCopiado(false), 3000);
-    } catch {
-      setAnuncio('Não deu para copiar. Toquem em "Ver o código" e copiem à mão.');
-    }
+    // O toast já é anunciado ao leitor de tela; não repete no aviso da página.
+    await copiarTexto(pedido.pixCopyPaste, 'pix', {
+      sucesso: 'Código PIX copiado. Agora é colar no app do banco.',
+      falha: 'Não deu para copiar. Toque em “Ver o código” e copie à mão.',
+    });
   }
 
   async function simular() {
@@ -131,7 +132,7 @@ export function PedidoConvidado({
 
   const n = pedido?.numberIds.length ?? 0;
   const pagoEm = pedido?.paidAt
-    ? new Date(pedido.paidAt).toLocaleString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    ? dataHoraBrasilia(pedido.paidAt)
     : null;
 
   return (
@@ -160,7 +161,7 @@ export function PedidoConvidado({
         {!pedido && falhaInicial ? (
           <section className={estilo.bloco}>
             <h1 className={estilo.titulo}>Não conseguimos abrir o seu pedido.</h1>
-            <p className={acesso.apoio}>Pode ser a conexão. Tentem de novo em alguns segundos.</p>
+            <p className={acesso.apoio}>Pode ser a conexão. Tente de novo em alguns segundos.</p>
             <button type="button" className={acesso.botao} onClick={() => void buscar()}>
               Tentar de novo
             </button>
@@ -189,9 +190,10 @@ export function PedidoConvidado({
                 <Ornamento largura={120} />
 
                 <button type="button" className={acesso.botao} onClick={copiar} disabled={!pedido.pixCopyPaste}>
-                  {copiado ? 'Código copiado ✓' : 'Copiar código PIX'}
+                  {copiado ? <Check aria-hidden="true" size={18} /> : <Copy aria-hidden="true" size={18} />}
+                  {copiado ? 'Código copiado' : 'Copiar código PIX'}
                 </button>
-                <p className={estilo.instrucao}>Abram o app do banco, escolham PIX copia e cola e colem o código.</p>
+                <p className={estilo.instrucao}>Abra o app do banco, escolha PIX copia e cola e cole o código.</p>
 
                 {restante !== null ? (
                   <p className={estilo.contagem} data-urgente={restante < 120000 ? '' : undefined}>
@@ -204,7 +206,7 @@ export function PedidoConvidado({
                   <figure className={estilo.qr}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`data:image/png;base64,${pedido.pixQrBase64}`} alt="QR Code do PIX" width={208} height={208} />
-                    <figcaption>Ou leiam com outro celular</figcaption>
+                    <figcaption>Ou leia com outro celular</figcaption>
                   </figure>
                 ) : null}
 
@@ -219,7 +221,7 @@ export function PedidoConvidado({
                 <Resumo pedido={pedido} />
 
                 {isFakePaymentProvider(pedido.pixCopyPaste) ? (
-                  <button type="button" className={estilo.simular} onClick={simular} disabled={simulando}>
+                  <button type="button" className={estilo.simular} onClick={simular} disabled={simulando} aria-busy={simulando}>
                     {simulando ? 'Simulando…' : 'Simular PIX (teste)'}
                   </button>
                 ) : null}
@@ -278,8 +280,8 @@ export function PedidoConvidado({
                 </h1>
                 <p className={acesso.apoio}>
                   {status === 'expired'
-                    ? 'Os pedaços voltaram para a gravata e podem ter sido escolhidos por outra pessoa. Se vocês pagaram nesse intervalo, falem com os noivos.'
-                    : 'Vocês podem escolher outros pedaços quando quiserem.'}
+                    ? 'Os pedaços voltaram para a gravata e podem ter sido escolhidos por outra pessoa. Se você pagou nesse intervalo, fale com os noivos.'
+                    : 'Você pode escolher outros pedaços quando quiser.'}
                 </p>
                 <Resumo pedido={pedido} apagado />
                 <div className={estilo.acoes}>

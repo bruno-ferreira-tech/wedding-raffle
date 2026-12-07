@@ -14,6 +14,7 @@ import {
 } from '@/lib/api';
 import { descreverFalha } from '@/lib/falha';
 import { formatBRL, formatRaffleNumber } from '@/lib/money';
+import { pedacos } from '@/lib/texto';
 import { parseRealtimeEvent } from '@/lib/sse';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
 import acesso from '../_acesso/acesso.module.css';
@@ -33,7 +34,7 @@ type Venda = { nome: string; pedacos: number[]; centavos: number; hora: string }
 type Passo = 'pin' | 'quantidade' | 'nome' | 'recibo';
 
 const ATALHOS = [1, 2, 5];
-const plural = (n: number) => `${n} ${n === 1 ? 'pedaço' : 'pedaços'}`;
+const plural = pedacos;
 
 export function PadrinhoFesta({ event }: { event: EventPublicData }) {
   const slug = event.slug;
@@ -55,6 +56,8 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
   const [recibo, setRecibo] = useState<Venda | null>(null);
   const [hoje, setHoje] = useState<Venda[]>([]);
   const [registrando, iniciar] = useTransition();
+  const [vendas, setVendas] = useState(event.salesStatus);
+  const fechadas = vendas === 'closed';
   const nomeRef = useRef<HTMLInputElement>(null);
 
   // Vendas deste celular sobrevivem a recarregar a página (o PIN não fica guardado)
@@ -93,6 +96,8 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
       if (dado && (dado.type === 'sale.completed' || dado.type === 'order.reserved' || dado.type === 'sales.updated')) {
         void carregar().catch(() => undefined);
       }
+      // Os noivos fecharam ou reabriram as vendas no painel: a tela de venda acompanha na hora
+      if (dado?.type === 'sales.updated') setVendas(dado.salesStatus);
       // Fotos dos desafios: o contador da aba e a lista acompanham ao vivo
       if (dado?.type === 'challenge.submitted') setPendentes(dado.pending);
       if (dado?.type === 'challenge.submitted' || dado?.type === 'challenge.approved' || dado?.type === 'challenge.removed') {
@@ -183,6 +188,12 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
           setPin('');
           setErroPin('Digitem o PIN de novo para continuar. A venda não foi registrada.');
           setPasso('pin');
+          return;
+        }
+        // A API usa 409 tanto para "vendas encerradas" quanto para pedaço já vendido: a mensagem separa os dois
+        if (err instanceof ApiError && err.status === 409 && /encerrad/i.test(err.message)) {
+          setVendas('closed');
+          setErro('A venda não foi registrada.');
           return;
         }
         if (err instanceof ApiError && err.status === 409) {
@@ -299,7 +310,20 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
       ) : (
         // No notebook a venda ganha ao lado o caixa do dia, sempre à vista (no celular fica na aba "Hoje")
         <div className={estilo.mesa}>
-          {passo === 'quantidade' ? (
+          {fechadas && passo !== 'recibo' ? (
+            <main className={estilo.coluna}>
+              <h1 className={estilo.titulo}>As vendas foram encerradas.</h1>
+              <p className={acesso.apoio}>
+                Os noivos fecharam as vendas para o sorteio, então não dá mais para registrar pedaços em dinheiro. Se
+                alguém acabou de entregar dinheiro, devolvam ou avisem os noivos.
+              </p>
+              {erro ? (
+                <p className={acesso.alerta} role="alert">
+                  {erro}
+                </p>
+              ) : null}
+            </main>
+          ) : passo === 'quantidade' ? (
         <main className={estilo.coluna}>
           <p className={estilo.valorCada}>{formatBRL(valor)} cada</p>
           {livres === 0 ? (
@@ -377,6 +401,7 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
               id="padrinho-nome"
               ref={nomeRef}
               className={`${acesso.entrada} ${estilo.entradaGrande}`}
+              maxLength={40}
               autoCapitalize="words"
               enterKeyHint="done"
               autoComplete="off"

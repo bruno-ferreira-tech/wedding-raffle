@@ -62,3 +62,22 @@
     --cg-margem: 3rem;
   }
 }
+
+/* Detalhes de toque e seleção, em todas as telas */
+html {
+  /* Sem o clarão azul/cinza do celular ao tocar: os botões já têm :active próprio */
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgb(231 205 140 / 0.9);
+  color: var(--cg-noite);
+}
+
+/* Toque longo ou duplo clique não seleciona o rótulo dos botões */
+button,
+[role='button'],
+summary {
+  -webkit-user-select: none;
+  user-select: none;
+}

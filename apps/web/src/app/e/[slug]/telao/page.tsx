@@ -6,6 +6,8 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
+export const metadata = { title: 'Telão', robots: { index: false, follow: false } };
+
 // Telão da festa, aberto no notebook ligado ao projetor (guia/telas/telao.md).
 export default async function TelaoDaFesta({ params }: Props) {
   const { slug } = await params;

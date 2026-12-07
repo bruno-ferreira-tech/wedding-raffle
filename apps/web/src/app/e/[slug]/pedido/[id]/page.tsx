@@ -8,6 +8,8 @@ type Props = {
   params: Promise<{ slug: string; id: string }>;
 };
 
+export const metadata = { title: 'Seu pedido', robots: { index: false, follow: false } };
+
 // Pedido do convidado dentro da festa (guia/telas/pedido.md).
 export default async function PedidoDaFesta({ params }: Props) {
   const { slug, id } = await params;

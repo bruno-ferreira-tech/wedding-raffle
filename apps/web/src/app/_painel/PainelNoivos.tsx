@@ -20,8 +20,10 @@ import {
   type StateSnapshot,
   type User,
 } from '@/lib/api';
-import { formatBRL, formatRaffleNumber } from '@/lib/money';
+import { formatBRL, formatRaffleNumber, formatReais, parseBRLToCents } from '@/lib/money';
+import { atributosChavePix } from '@/lib/pix';
 import { parseRealtimeEvent } from '@/lib/sse';
+import { useCopiar } from '@/lib/useCopiar';
 import acesso from '../_acesso/acesso.module.css';
 import { Casal, Ornamento, convite } from '../_convite/Convite';
 import { TAMANHOS, VALORES_SUGERIDOS, erroDoPin } from '../_acesso/regras';
@@ -44,7 +46,7 @@ const TIPOS_DE_CHAVE = [
   { id: 'random', nome: 'Aleatória', exemplo: 'Chave aleatória' },
 ];
 
-const centavos = (texto: string) => Math.round(parseFloat(texto.replace(',', '.')) * 100) || 0;
+const centavos = parseBRLToCents;
 
 export function PainelNoivos() {
   const router = useRouter();
@@ -54,7 +56,7 @@ export function PainelNoivos() {
   const [estado, setEstado] = useState<StateSnapshot | null>(null);
   const [saques, setSaques] = useState<Payout[]>([]);
   const [fase, setFase] = useState<'carregando' | 'pronto' | 'sem-festa' | 'erro'>('carregando');
-  const [copiado, setCopiado] = useState<string | null>(null);
+  const { copiado, copiar: copiarTexto } = useCopiar();
 
   const carregar = useCallback(async () => {
     try {
@@ -109,10 +111,7 @@ export function PainelNoivos() {
   }, [festaId]);
 
   function copiar(texto: string, nome: string) {
-    void navigator.clipboard.writeText(texto).then(() => {
-      setCopiado(nome);
-      window.setTimeout(() => setCopiado(null), 2500);
-    });
+    void copiarTexto(texto, nome, { sucesso: 'Link copiado.', falha: 'Não deu para copiar. Toquem em "Abrir" e copiem da barra de endereço.' });
   }
 
   const barra = <BarraPainel atual="geral" />;
@@ -222,7 +221,7 @@ export function PainelNoivos() {
                 <dd>{formatBRL(saldo.grossRevenueCents)}</dd>
               </div>
               <div>
-                <dt>Taxa da plataforma, {saldo.platformFeePercent.toLocaleString('pt-BR')}%</dt>
+                <dt>Taxa do Corta-Gravata, {saldo.platformFeePercent.toLocaleString('pt-BR')}%</dt>
                 <dd>− {formatBRL(saldo.platformFeeCents)}</dd>
               </div>
               <div>
@@ -345,7 +344,7 @@ function Saque({ festa, saldo, aoSacar }: { festa: EventDetail; saldo: BalanceSu
     e.preventDefault();
     setErro(null);
     if (!chave.trim()) return setErro('Informem a chave PIX.');
-    if (pedido <= 0 || pedido > disponivel) return setErro(`O valor vai de R$ 0,01 até ${formatBRL(disponivel)}.`);
+    if (pedido <= 0 || pedido > disponivel) return setErro(`O valor vai de ${formatBRL(1)} até ${formatBRL(disponivel)}.`);
     iniciar(async () => {
       try {
         await requestEventPayout(festa.id, { amountCents: valor ? pedido : undefined, pixKey: chave.trim(), pixKeyType: tipo });
@@ -400,6 +399,7 @@ function Saque({ festa, saldo, aoSacar }: { festa: EventDetail; saldo: BalanceSu
             <input
               id="saque-chave"
               className={acesso.entrada}
+              {...atributosChavePix(tipo)}
               value={chave}
               placeholder={TIPOS_DE_CHAVE.find((t) => t.id === tipo)?.exemplo}
               onChange={(e) => setChave(e.target.value)}
@@ -414,7 +414,7 @@ function Saque({ festa, saldo, aoSacar }: { festa: EventDetail; saldo: BalanceSu
                 id="saque-valor"
                 className={acesso.entrada}
                 inputMode="decimal"
-                placeholder={(disponivel / 100).toFixed(2).replace('.', ',')}
+                placeholder={formatReais(disponivel)}
                 value={valor}
                 onChange={(e) => setValor(e.target.value.replace(/[^\d,.]/g, ''))}
               />
@@ -431,7 +431,7 @@ function Saque({ festa, saldo, aoSacar }: { festa: EventDetail; saldo: BalanceSu
             </p>
           ) : null}
 
-          <button type="submit" className={acesso.botao} disabled={enviando}>
+          <button type="submit" className={acesso.botao} disabled={enviando} aria-busy={enviando}>
             {enviando ? 'Pedindo o saque…' : `Transferir ${formatBRL(pedido > 0 ? pedido : 0)}`}
           </button>
         </form>
@@ -522,7 +522,7 @@ function CriarGravata({ nomeSugerido, aoCriar }: { nomeSugerido: string; aoCriar
             {erro}
           </p>
         ) : null}
-        <button type="submit" className={acesso.botao} disabled={enviando}>
+        <button type="submit" className={acesso.botao} disabled={enviando} aria-busy={enviando}>
           {enviando ? 'Criando a gravata…' : 'Criar a gravata'}
         </button>
       </form>

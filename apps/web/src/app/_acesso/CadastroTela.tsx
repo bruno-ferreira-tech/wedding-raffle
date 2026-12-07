@@ -147,6 +147,8 @@ export function CadastroTela() {
                 rotulo="Nomes do casal"
                 placeholder="Marina e Bruno"
                 autoComplete="off"
+                autoCapitalize="words"
+                enterKeyHint="next"
                 value={casal}
                 onChange={(e) => {
                   setCasal(e.target.value);
@@ -243,6 +245,10 @@ export function CadastroTela() {
               rotulo="E-mail"
               type="email"
               autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="next"
               placeholder="noivos@exemplo.com"
               value={email}
               onChange={(e) => {
@@ -319,7 +325,7 @@ export function CadastroTela() {
           ) : null}
 
           <div className={estilo.acoes}>
-            <button type="submit" className={estilo.botao} disabled={enviando}>
+            <button type="submit" className={estilo.botao} disabled={enviando} aria-busy={enviando}>
               {enviando ? 'Criando a gravata…' : 'Criar a gravata de vocês'}
             </button>
             <button

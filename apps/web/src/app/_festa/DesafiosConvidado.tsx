@@ -157,7 +157,7 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
       setRascunho({ desafio, dataUrl: await prepararFoto(arquivo), origem: 'galeria' });
       setSemCamera(null);
     } catch {
-      setErro('Não deu para abrir essa foto. Tentem tirar outra.');
+      setErro('Não deu para abrir essa foto. Tente tirar outra.');
     } finally {
       setPreparando(false);
     }
@@ -166,7 +166,7 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
   async function enviar() {
     if (!rascunho) return;
     if (!nome.trim()) {
-      setErro('Escrevam o nome que vai aparecer no telão.');
+      setErro('Escreva o nome que vai aparecer no telão.');
       return;
     }
     setEnviando(true);
@@ -187,7 +187,7 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
     } catch (err) {
       setErro(
         err instanceof ApiError && err.status === 429
-          ? 'Muitas fotos seguidas. Esperem uns minutos e tentem de novo.'
+          ? 'Muitas fotos seguidas. Espere uns minutos e tente de novo.'
           : err instanceof ApiError && (err.status === 400 || err.status === 409)
             ? err.message
             : descreverFalha(err, 'A foto não foi enviada.'),
@@ -240,7 +240,7 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
         <main className={estilo.coluna}>
           <p className={estilo.rotulo}>{rascunho.desafio.text}</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={rascunho.dataUrl} alt="A foto que vocês tiraram" className={estilo.previa} />
+          <img src={rascunho.dataUrl} alt="A foto que você tirou" className={estilo.previa} />
           <div className={acesso.campo}>
             <label htmlFor={nomeId} className={acesso.rotulo}>
               Seu nome
@@ -249,6 +249,9 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
               id={nomeId}
               className={acesso.entrada}
               autoComplete="name"
+              autoCapitalize="words"
+              enterKeyHint="done"
+              maxLength={40}
               placeholder="Como aparece no telão"
               value={nome}
               onChange={(e) => {
@@ -258,7 +261,7 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
             />
           </div>
           <p className={estilo.consentimento}>
-            Ao mandar, vocês concordam que a foto pode aparecer no telão da festa. Ela passa por uma checagem
+            Ao mandar, você concorda que a foto pode aparecer no telão da festa. Ela passa por uma checagem
             automática e é apagada 30 dias depois da festa.
           </p>
           {erro ? (
@@ -267,7 +270,7 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
             </p>
           ) : null}
           <div className={estilo.acoes}>
-            <button type="button" className={acesso.botao} disabled={enviando} onClick={() => void enviar()}>
+            <button type="button" className={acesso.botao} disabled={enviando} aria-busy={enviando} onClick={() => void enviar()}>
               {enviando ? 'Mandando…' : 'Mandar a foto'}
             </button>
             <button
@@ -289,17 +292,17 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
         <main className={estilo.coluna}>
           <h1 className={estilo.titulo}>Desafios da festa</h1>
           <p className={acesso.apoio}>
-            Cumpram um desafio, mandem a foto e ela aparece no telão.
+            Cumpra um desafio, mande a foto e ela aparece no telão.
             {bonusAberto ? ' Cada desafio aprovado vale 1 pedaço bônus na próxima compra.' : ''}
           </p>
 
           {codigos.length > 0 ? (
             <section className={estilo.bonus} aria-label="Seu pedaço bônus">
               <p className={estilo.bonusTitulo}>
-                {codigos.length === 1 ? 'Vocês ganharam 1 pedaço bônus' : `Vocês ganharam ${codigos.length} pedaços bônus`}
+                {codigos.length === 1 ? 'Você ganhou 1 pedaço bônus' : `Você ganhou ${codigos.length} pedaços bônus`}
               </p>
               <p className={estilo.bonusTexto}>
-                Vale na próxima compra de 2 pedaços ou mais, neste celular. Em outro celular, usem o código{' '}
+                Vale na próxima compra de 2 pedaços ou mais, neste celular. Em outro celular, use o código{' '}
                 <strong className={estilo.codigo}>{codigos[0]}</strong>.
               </p>
               <Link href={`/e/${slug}`} className={acesso.botao}>
@@ -311,7 +314,7 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
           {semCamera ? (
             <section className={estilo.semCamera} aria-live="polite">
               <p>
-                <strong>{semCamera.motivo}</strong> Se preferirem, escolham uma foto do celular para &quot;
+                <strong>{semCamera.motivo}</strong> Se preferir, escolha uma foto do celular para &quot;
                 {semCamera.desafio.text}&quot;. Ela vai marcada como foto do celular.
               </p>
               <button type="button" className={acesso.botao} onClick={() => escolherDoCelular(semCamera.desafio)}>

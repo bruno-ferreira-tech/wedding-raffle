@@ -7,6 +7,8 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
+export const metadata = { title: 'Padrinhos', robots: { index: false, follow: false } };
+
 // Modo padrinho da festa, com o PIN dos noivos (guia/telas/padrinho.md).
 export default async function PadrinhoDaFesta({ params }: Props) {
   const { slug } = await params;

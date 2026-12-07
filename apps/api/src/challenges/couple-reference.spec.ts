@@ -37,4 +37,28 @@ describe('foto de referência dos noivos', () => {
     // "brunoso" não é "bruno": compara palavras inteiras
     expect(usesCouplePhoto('Foto com o Brunoso', 'Bruno & Carol')).toBe(false);
   });
+
+  it('não marca quando a noiva ou o noivo só identificam outra pessoa', () => {
+    expect(
+      usesCouplePhoto('Uma foto com o pai da noiva', 'Bruno & Carol'),
+    ).toBe(false);
+    expect(usesCouplePhoto('Selfie com a avó do noivo', 'Bruno & Carol')).toBe(
+      false,
+    );
+    expect(
+      usesCouplePhoto('Brinde com os amigos dos noivos', 'Bruno & Carol'),
+    ).toBe(false);
+    expect(usesCouplePhoto('Dance com a irmã da Carol', 'Bruno & Carol')).toBe(
+      false,
+    );
+  });
+
+  it('marca quando os noivos aparecem além do parente', () => {
+    expect(
+      usesCouplePhoto('Foto com a mãe da noiva e a noiva', 'Bruno & Carol'),
+    ).toBe(true);
+    expect(usesCouplePhoto('Foto dos noivos dançando', 'Bruno & Carol')).toBe(
+      true,
+    );
+  });
 });

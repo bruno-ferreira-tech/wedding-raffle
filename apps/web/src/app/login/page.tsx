@@ -76,6 +76,10 @@ export default function LoginPage() {
               rotulo="E-mail"
               type="email"
               autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="next"
               placeholder="noivos@exemplo.com"
               value={email}
               onChange={(e) => {
@@ -104,7 +108,7 @@ export default function LoginPage() {
           ) : null}
 
           <div className={estilo.acoes}>
-            <button type="submit" className={estilo.botao} disabled={enviando}>
+            <button type="submit" className={estilo.botao} disabled={enviando} aria-busy={enviando}>
               {enviando ? 'Entrando…' : 'Entrar no painel'}
             </button>
           </div>
