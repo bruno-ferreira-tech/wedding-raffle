@@ -263,12 +263,16 @@ export class OrdersService {
   // Consulta
   // ---------------------------------------------------------------------------
 
-  async getById(id: number, token?: string): Promise<OrderResponse> {
+  async getById(
+    id: number,
+    token?: string,
+    event?: EventRef,
+  ): Promise<OrderResponse> {
     if (!Number.isInteger(id) || id < 1) {
       throw new BadRequestException('Pedido inválido');
     }
 
-    const order = await this.findAuthorizedOrder(id, token);
+    const order = await this.findAuthorizedOrder(id, token, event);
 
     if (this.isPastGrace(order)) {
       const settled = await this.settleExpiredOrder(order);
@@ -282,15 +286,24 @@ export class OrdersService {
    * Busca o pedido conferindo o token público.
    * - token informado: precisa bater, senão 404 (não revela que o id existe);
    * - sem token: só aceito enquanto REQUIRE_ORDER_TOKEN estiver desligado,
-   *   para o front atual continuar funcionando durante a migração.
+   *   para o front atual continuar funcionando durante a migração;
+   * - casamento informado (slug ou id): o pedido tem que ser dele, senão 404.
+   *   Assim /e/ana-e-beto/pedido/123 nunca mostra um pedido de outra festa.
    */
   private async findAuthorizedOrder(
     id: number,
     token?: string,
+    event?: EventRef,
   ): Promise<OrderRow> {
     const order = await this.findOrder(id);
     if (!order) {
       throw new NotFoundException('Pedido não encontrado');
+    }
+    if (event !== undefined && event !== null && event !== '') {
+      const eventId = await this.resolver.resolveId(event);
+      if (order.eventId !== eventId) {
+        throw new NotFoundException('Pedido não encontrado');
+      }
     }
     if (token !== undefined && token !== '') {
       if (token.length > 128 || !tokensMatch(token, order.publicToken)) {
@@ -308,11 +321,15 @@ export class OrdersService {
   // Confirmação de pagamento (webhook, reconciliador, botão fake)
   // ---------------------------------------------------------------------------
 
-  async confirmFake(id: number, token?: string): Promise<OrderResponse> {
+  async confirmFake(
+    id: number,
+    token?: string,
+    event?: EventRef,
+  ): Promise<OrderResponse> {
     if (process.env.PAYMENT_PROVIDER !== 'fake') {
       throw new NotFoundException();
     }
-    const order = await this.findAuthorizedOrder(id, token);
+    const order = await this.findAuthorizedOrder(id, token, event);
     // Simula a chegada do PIX. Em pedido expirado/cancelado isso reproduz o
     // "pagamento atrasado", o mesmo caminho que um webhook real percorreria.
     return this.toResponse(await this.confirmPaidOrder(order), {
@@ -449,6 +466,9 @@ export class OrdersService {
         if (charge.status === 'paid') {
           return this.confirmPaidOrder(order, charge.amountCents);
         }
+        if (charge.status === 'pending') {
+          await this.cancelChargeQuietly(order);
+        }
       } catch (err) {
         // Provedor fora do ar: não expira agora para não perder um pagamento.
         this.logger.warn(
@@ -460,6 +480,22 @@ export class OrdersService {
 
     await this.expireOrders([order.id]);
     return (await this.findOrder(order.id)) ?? order;
+  }
+
+  /**
+   * Tenta fechar o QR Code no provedor antes de devolver os números. Falha
+   * aqui não impede a expiração: se o convidado pagar mesmo assim, o
+   * pagamento atrasado é tratado por confirmPaidOrder.
+   */
+  private async cancelChargeQuietly(order: OrderRow): Promise<void> {
+    if (!order.providerChargeId || !this.payments.cancelCharge) return;
+    try {
+      await this.payments.cancelCharge(order.providerChargeId);
+    } catch (err) {
+      this.logger.warn(
+        `não consegui cancelar a cobrança do pedido ${order.id} no provedor: ${String(err)}`,
+      );
+    }
   }
 
   /** Confere no provedor um pedido ainda pendente. */

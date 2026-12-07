@@ -64,6 +64,13 @@
       "when": 1796349833153,
       "tag": "0008_foto_dos_noivos",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796593389510,
+      "tag": "0009_isolamento_casamentos",
+      "breakpoints": true
     }
   ]
 }

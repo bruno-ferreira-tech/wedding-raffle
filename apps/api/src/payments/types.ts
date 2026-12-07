@@ -27,6 +27,12 @@ export interface PaymentProvider {
    * depende só do webhook.
    */
   getChargeStatus?(providerChargeId: string): Promise<ChargeStatus>;
+  /**
+   * Cancela no provedor uma cobrança ainda não paga, quando a reserva vence.
+   * Opcional: sem ele, o QR Code só para de aceitar pagamento no prazo do
+   * próprio provedor.
+   */
+  cancelCharge?(providerChargeId: string): Promise<void>;
 }
 
 export const PAYMENT_PROVIDER = Symbol('PAYMENT_PROVIDER');

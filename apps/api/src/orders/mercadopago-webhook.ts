@@ -42,7 +42,8 @@ export function buildManifest(
 ): string {
   let manifest = '';
   if (dataId) {
-    // Ids alfanuméricos vão em minúsculas (ids de pagamento são numéricos).
+    // Ids alfanuméricos vão em minúsculas, como manda a documentação: a
+    // order `ORD01ABC` entra no manifesto como `ord01abc`.
     const id = /^[a-z0-9]+$/i.test(dataId) ? dataId.toLowerCase() : dataId;
     manifest += `id:${id};`;
   }

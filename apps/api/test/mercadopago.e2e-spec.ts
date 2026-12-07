@@ -17,10 +17,11 @@ import { client, startApp, type TestApp } from './helpers';
 class FakeMercadoPago implements PaymentProvider {
   private seq = 900_000;
   readonly charges = new Map<string, ChargeStatus>();
+  readonly canceled: string[] = [];
   down = false;
 
   createPixCharge(input: CreatePixInput): Promise<CreatePixResult> {
-    const id = String(++this.seq);
+    const id = `ORD01TESTE${++this.seq}`;
     this.charges.set(id, { status: 'pending', amountCents: input.amountCents });
     return Promise.resolve({
       provider: 'mercadopago',
@@ -32,6 +33,12 @@ class FakeMercadoPago implements PaymentProvider {
   getChargeStatus(id: string): Promise<ChargeStatus> {
     if (this.down) return Promise.reject(new Error('Mercado Pago fora do ar'));
     return Promise.resolve(this.charges.get(id) ?? { status: 'unknown' });
+  }
+
+  cancelCharge(id: string): Promise<void> {
+    this.canceled.push(id);
+    this.charges.set(id, { status: 'failed' });
+    return Promise.resolve();
   }
 
   pay(id: string, amountCents?: number): void {
@@ -47,8 +54,9 @@ const SECRET = 'segredo-webhook-e2e';
 
 function signedHeaders(dataId: string, requestId = `req-${dataId}`) {
   const ts = String(Date.now());
+  // Como o Mercado Pago faz: id alfanumérico entra em minúsculas no manifesto.
   const v1 = createHmac('sha256', SECRET)
-    .update(`id:${dataId};request-id:${requestId};ts:${ts};`)
+    .update(`id:${dataId.toLowerCase()};request-id:${requestId};ts:${ts};`)
     .digest('hex');
   return { 'x-signature': `ts=${ts},v1=${v1}`, 'x-request-id': requestId };
 }
@@ -59,15 +67,19 @@ describe('Mercado Pago (provedor simulado)', () => {
   let api: ReturnType<typeof client>;
   const originalEnv = { ...process.env };
 
-  async function webhook(dataId: string, headers: Record<string, string>) {
+  async function webhook(
+    dataId: string,
+    headers: Record<string, string>,
+    type = 'order',
+  ) {
     return fetch(
-      `${t.base}/webhooks/mercadopago?data.id=${dataId}&type=payment`,
+      `${t.base}/webhooks/mercadopago?data.id=${dataId}&type=${type}`,
       {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...headers },
         body: JSON.stringify({
-          type: 'payment',
-          action: 'payment.updated',
+          type,
+          action: `${type}.processed`,
           data: { id: dataId },
         }),
       },
@@ -118,7 +130,7 @@ describe('Mercado Pago (provedor simulado)', () => {
   it('pedido gera PIX do Mercado Pago e webhook assinado confirma', async () => {
     const o = await order(1800);
     const chargeId = await chargeIdOf(o.id);
-    expect(chargeId).toMatch(/^\d+$/);
+    expect(chargeId).toMatch(/^ORD01/);
 
     mp.pay(chargeId);
     const res = await webhook(chargeId, signedHeaders(chargeId));
@@ -149,9 +161,34 @@ describe('Mercado Pago (provedor simulado)', () => {
     expect(await statusOf(o.id)).toBe('pending');
   });
 
-  it('aviso de pagamento desconhecido (ex.: teste do painel) responde 200 sem efeito', async () => {
-    const res = await webhook('123456', signedHeaders('123456'));
+  it('aviso de order desconhecida (ex.: teste do painel) responde 200 sem efeito', async () => {
+    const res = await webhook(
+      'ORD01DESCONHECIDA',
+      signedHeaders('ORD01DESCONHECIDA'),
+    );
     expect(res.status).toBe(200);
+  });
+
+  it('aviso da API antiga (type=payment) é ignorado com 200', async () => {
+    const o = await order(1806);
+    const chargeId = await chargeIdOf(o.id);
+    mp.pay(chargeId);
+    const res = await webhook(chargeId, signedHeaders(chargeId), 'payment');
+    expect(res.status).toBe(200);
+    expect(await statusOf(o.id)).toBe('pending');
+  });
+
+  it('reserva vencida sem pagamento: cancela o PIX no Mercado Pago e libera o número', async () => {
+    const o = await order(1807);
+    const chargeId = await chargeIdOf(o.id);
+    await t.sql`update orders set expires_at = now() - interval '5 minutes' where id = ${o.id}`;
+
+    await t.app.get(OrdersMaintenance).tick();
+    expect(await statusOf(o.id)).toBe('expired');
+    expect(mp.canceled).toContain(chargeId);
+    const [n] = await t.sql<{ status: string }[]>`
+      select status from raffle_numbers where event_id = 1 and id = 1807`;
+    expect(n.status).toBe('disponivel');
   });
 
   it('Mercado Pago fora do ar: responde 503 para ele reenviar', async () => {

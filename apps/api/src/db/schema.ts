@@ -1,5 +1,6 @@
 import {
   boolean,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -8,6 +9,7 @@ import {
   serial,
   text,
   timestamp,
+  unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
@@ -141,10 +143,11 @@ export const payouts = pgTable(
 export const raffleNumbers = pgTable(
   'raffle_numbers',
   {
+    // Sem valor padrão: esquecer o casamento num insert tem que dar erro, e
+    // não cair em silêncio no casamento 1.
     eventId: integer('event_id')
       .references(() => events.id)
-      .notNull()
-      .default(1),
+      .notNull(),
     id: integer('id').notNull(), // raffle number (1..N) within the event
     status: numberStatusEnum('status').notNull().default('disponivel'),
     orderId: integer('order_id'),
@@ -155,6 +158,13 @@ export const raffleNumbers = pgTable(
     primaryKey({ columns: [table.eventId, table.id] }),
     index('raffle_numbers_event_status_idx').on(table.eventId, table.status),
     index('raffle_numbers_order_id_idx').on(table.orderId),
+    // O pedido que reserva o número tem que ser do MESMO casamento. Quem
+    // garante é o banco, não só o código.
+    foreignKey({
+      name: 'raffle_numbers_order_event_fk',
+      columns: [table.orderId, table.eventId],
+      foreignColumns: [orders.id, orders.eventId],
+    }),
   ],
 );
 
@@ -164,8 +174,7 @@ export const orders = pgTable(
     id: serial('id').primaryKey(),
     eventId: integer('event_id')
       .references(() => events.id)
-      .notNull()
-      .default(1),
+      .notNull(),
     buyerName: text('buyer_name').notNull(),
     source: orderSourceEnum('source').notNull(),
     status: orderStatusEnum('status').notNull().default('pending'),
@@ -191,6 +200,8 @@ export const orders = pgTable(
     index('orders_status_expires_idx').on(table.status, table.expiresAt),
     uniqueIndex('orders_provider_charge_id_uq').on(table.providerChargeId),
     uniqueIndex('orders_public_token_uq').on(table.publicToken),
+    // Alvo das chaves compostas (pedido + casamento) das outras tabelas.
+    unique('orders_id_event_uq').on(table.id, table.eventId),
   ],
 );
 
@@ -210,8 +221,7 @@ export const drawResults = pgTable(
     id: serial('id').primaryKey(),
     eventId: integer('event_id')
       .references(() => events.id)
-      .notNull()
-      .default(1),
+      .notNull(),
     prizeIndex: integer('prize_index').notNull(),
     prizeLabel: text('prize_label').notNull(),
     numberId: integer('number_id').notNull(),
@@ -229,6 +239,12 @@ export const drawResults = pgTable(
       table.eventId,
       table.numberId,
     ),
+    // O número sorteado tem que existir na cartela DESTE casamento.
+    foreignKey({
+      name: 'draw_results_number_event_fk',
+      columns: [table.eventId, table.numberId],
+      foreignColumns: [raffleNumbers.eventId, raffleNumbers.id],
+    }),
   ],
 );
 

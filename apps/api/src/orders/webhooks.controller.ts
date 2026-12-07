@@ -13,6 +13,7 @@ import type { RawBodyRequest } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { mercadoPagoWebhookSecret } from '../config/env';
+import { isMercadoPagoOrderId } from '../payments/mercado-pago-pix';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payments/types';
 import { verifyMercadoPagoSignature } from './mercadopago-webhook';
 import { OrdersService } from './orders.service';
@@ -109,8 +110,11 @@ export class WebhooksController {
     };
     const query = req.query as Record<string, string | undefined>;
 
+    // API de Orders: o aviso vem com type=order e data.id = id da order
+    // (`ORD01...`). Outros tipos (inclusive `payment`, da API antiga) são
+    // ignorados com 200 para o Mercado Pago não ficar reenviando.
     const topic = body.type ?? body.topic ?? query.type ?? query.topic;
-    if (topic && topic !== 'payment') {
+    if (topic && topic !== 'order') {
       return { ok: true };
     }
 
@@ -132,26 +136,26 @@ export class WebhooksController {
     }
 
     const rawId = body.data?.id ?? query['data.id'] ?? body.id ?? query.id;
-    const paymentId = rawId === undefined ? '' : String(rawId);
-    // Só dígitos: o id vai para a URL da API do Mercado Pago.
-    if (!/^\d{1,20}$/.test(paymentId)) {
+    const orderId = rawId === undefined ? '' : String(rawId);
+    // Só letras e dígitos: o id vai para a URL da API do Mercado Pago.
+    if (!isMercadoPagoOrderId(orderId)) {
       return { ok: true };
     }
 
     // O corpo do webhook não é confiável; a fonte da verdade é a API.
     let charge;
     try {
-      charge = await this.payments.getChargeStatus(paymentId);
+      charge = await this.payments.getChargeStatus(orderId);
     } catch (err) {
       this.logger.warn(
-        `Mercado Pago indisponível ao consultar ${paymentId}: ${String(err)}`,
+        `Mercado Pago indisponível ao consultar ${orderId}: ${String(err)}`,
       );
       throw new ServiceUnavailableException('Tente novamente');
     }
 
     if (charge.status === 'paid') {
       await this.orders.confirmPaidByProviderChargeId(
-        paymentId,
+        orderId,
         charge.amountCents,
       );
     }

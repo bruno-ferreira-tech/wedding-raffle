@@ -41,7 +41,6 @@ services:
       # A imagem roda com NODE_ENV=production; PIX simulado precisa ser explícito.
       ALLOW_FAKE_PAYMENTS: ${ALLOW_FAKE_PAYMENTS:-true}
       DEFAULT_EVENT_ID: ${DEFAULT_EVENT_ID:-}
-      PUBLIC_API_URL: ${PUBLIC_API_URL:-}
       PLATFORM_FEE_PERCENT: ${PLATFORM_FEE_PERCENT:-4.9}
       DB_POOL_MAX: ${DB_POOL_MAX:-20}
       REALTIME_DRIVER: ${REALTIME_DRIVER:-memory}

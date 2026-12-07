@@ -26,6 +26,20 @@ describe('assinatura do webhook do Mercado Pago', () => {
     expect(buildManifest('ABC9', undefined, '1')).toBe('id:abc9;ts:1;');
   });
 
+  it('id de order (ORD...) entra em minúsculas e a assinatura confere', () => {
+    expect(buildManifest('ORD01JQ4S4KY8', 'req-1', '1700')).toBe(
+      'id:ord01jq4s4ky8;request-id:req-1;ts:1700;',
+    );
+    expect(
+      verifyMercadoPagoSignature({
+        signatureHeader: sign('ord01jq4s4ky8', 'req-1', '1700'),
+        requestId: 'req-1',
+        dataId: 'ORD01JQ4S4KY8',
+        secret: SECRET,
+      }),
+    ).toBe(true);
+  });
+
   it('lê ts e v1 do cabeçalho, com ou sem espaços', () => {
     const v1 = 'a'.repeat(64);
     expect(parseSignatureHeader(`ts=1700, v1=${v1}`)).toEqual({

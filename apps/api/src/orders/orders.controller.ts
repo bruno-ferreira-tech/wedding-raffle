@@ -9,6 +9,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { EventResolver } from '../common/event-resolver.service';
 import { isProduction } from '../config/env';
 import { OrdersService } from './orders.service';
 
@@ -26,12 +27,19 @@ export class OrdersController {
     return this.orders.create(body);
   }
 
+  /**
+   * `slug` (ou `eventId`) é opcional por compatibilidade, mas a página do
+   * pedido dentro da festa deve sempre enviar: com ele, pedido de outro
+   * casamento responde 404.
+   */
   @Get(':id')
   getById(
     @Param('id', ParseIntPipe) id: number,
     @Query('token') token?: string,
+    @Query('slug') slug?: string,
+    @Query('eventId') eventId?: string,
   ) {
-    return this.orders.getById(id, token);
+    return this.orders.getById(id, token, EventResolver.pick(slug, eventId));
   }
 
   @Post(':id/confirm-fake')
@@ -39,11 +47,17 @@ export class OrdersController {
   confirmFake(
     @Param('id', ParseIntPipe) id: number,
     @Query('token') token?: string,
+    @Query('slug') slug?: string,
+    @Query('eventId') eventId?: string,
   ) {
     // Nunca em produção, mesmo que alguém suba com PAYMENT_PROVIDER=fake.
     if (isProduction() && process.env.ALLOW_FAKE_PAYMENTS !== 'true') {
       throw new NotFoundException();
     }
-    return this.orders.confirmFake(id, token);
+    return this.orders.confirmFake(
+      id,
+      token,
+      EventResolver.pick(slug, eventId),
+    );
   }
 }

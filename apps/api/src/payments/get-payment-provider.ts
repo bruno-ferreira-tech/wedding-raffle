@@ -43,7 +43,6 @@ export function getPaymentProvider(): PaymentProvider {
       }
       return new MercadoPagoPixPaymentProvider(
         token,
-        process.env.PUBLIC_API_URL,
         process.env.MERCADO_PAGO_PAYER_EMAIL,
       );
     }

@@ -50,31 +50,36 @@ npm run test:e2e --workspace=@wedding/api  # integração e concorrência
 
 O e2e sobe sozinho um Postgres descartável (binário via npm, sem Docker) numa pasta temporária, aplica as migrações e roda os cenários: 100 convidados no mesmo número, pedidos sobrepostos, webhook repetido, PIX atrasado, SSE isolado com 100 telas, força bruta de PIN, saque e sorteio com cliques simultâneos, entradas inválidas e o token do pedido. Para usar outro banco, defina `TEST_DATABASE_URL` (os dados dele são apagados).
 
-O fluxo do Mercado Pago tem e2e próprio com um dublê do provedor (`test/mercadopago.e2e-spec.ts`): webhook assinado, assinatura falsa, aviso repetido, Mercado Pago fora do ar, webhook que nunca chega, valor divergente e PIX pago depois do vencimento.
+O fluxo do Mercado Pago tem e2e próprio com um dublê do provedor (`test/mercadopago.e2e-spec.ts`): webhook assinado, assinatura falsa, aviso repetido, aviso da API antiga, Mercado Pago fora do ar, webhook que nunca chega, valor divergente, PIX pago depois do vencimento e cancelamento do PIX quando a reserva vence.
 
 ## Mercado Pago
 
-Como o PIX funciona aqui:
+A integração usa a **API de Orders** (`/v1/orders`), que substitui a antiga `/v1/payments`. Como o PIX funciona aqui:
 
-1. `POST /orders` reserva os números e cria o pagamento PIX em `/v1/payments` (chave de idempotência por pedido, `external_reference` = id do pedido).
-2. O convidado paga pelo QR Code. O Mercado Pago chama `POST /webhooks/mercadopago`.
-3. A API confere a assinatura (`x-signature`, se `MERCADO_PAGO_WEBHOOK_SECRET` estiver definido), reconsulta o pagamento na API com o próprio token e confirma o pedido se estiver `approved` e com o valor certo.
+1. `POST /orders` reserva os números e cria uma order PIX no Mercado Pago (`type: online`, `processing_mode: automatic`, chave de idempotência por pedido, `external_reference` = id do pedido). O id da order (`ORD01...`) fica em `provider_charge_id`.
+2. O convidado paga pelo QR Code. O Mercado Pago chama `POST /webhooks/mercadopago` com `type=order`.
+3. A API confere a assinatura (`x-signature`, se `MERCADO_PAGO_WEBHOOK_SECRET` estiver definido; o id da order entra em minúsculas no manifesto), reconsulta a order com o próprio token e confirma o pedido se ela estiver `processed` e com o valor certo.
 4. Rede de segurança: a cada 30 s a API confere no Mercado Pago os pedidos pendentes e, antes de expirar uma reserva, pergunta se ela foi paga.
+5. Reserva vencida sem pagamento: a API cancela a order no Mercado Pago (`/v1/orders/{id}/cancel`) e devolve os números. Se o cancelamento falhar, os números voltam mesmo assim, e um pagamento que chegue depois segue o fluxo de pagamento atrasado (recupera os números ou marca para estorno).
+
+O prazo mínimo de um PIX na API de Orders é de 30 minutos. Com `RESERVATION_MINUTES` menor que isso, o QR Code nasce com 30 minutos e é cancelado quando a reserva vence (passo 5).
 
 ### Configurar (teste)
 
-1. Em [Suas integrações](https://www.mercadopago.com.br/developers/panel/app), crie uma aplicação e copie o **Access Token de teste** para `MERCADO_PAGO_ACCESS_TOKEN`.
-2. Crie usuários de teste (vendedor e comprador) no mesmo painel.
-3. Exponha a API: `cloudflared tunnel --url http://localhost:3001` e coloque a URL gerada em `PUBLIC_API_URL`.
-4. Em Webhooks, aponte para `<PUBLIC_API_URL>/webhooks/mercadopago`, marque o evento **Pagamentos** e copie a chave secreta para `MERCADO_PAGO_WEBHOOK_SECRET`.
+1. Em [Suas integrações](https://www.mercadopago.com.br/developers/panel/app), crie uma aplicação **Checkout Transparente** com tipo **API de Orders** e copie o **Access Token de teste** para `MERCADO_PAGO_ACCESS_TOKEN`.
+2. A conta precisa ter uma **chave PIX cadastrada** para gerar QR Code.
+3. Exponha a API com HTTPS público (domínio do Dokploy ou `cloudflared tunnel --url http://localhost:3001`).
+4. Em Webhooks, aponte para `https://<sua-api>/webhooks/mercadopago`, marque o evento **Order** e copie a chave secreta para `MERCADO_PAGO_WEBHOOK_SECRET`. A URL do webhook é configurada só no painel; a API não envia `notification_url`.
 5. `PAYMENT_PROVIDER=mercadopago` e reinicie a API.
+
+Pagamento de teste: compre um número com o nome do comprador **APRO**. Com credenciais de teste, o Mercado Pago aprova esse PIX sozinho e o pedido deve ficar pago sem ninguém pagar o QR Code.
 
 ### Ensaio antes da festa
 
-- [ ] Pedido de 1 número: o QR aparece e o pagamento com o comprador de teste confirma sozinho no telão.
-- [ ] "Simular notificação" do painel responde 200 (pagamento inexistente é ignorado).
+- [ ] Pedido de 1 número com o nome APRO (credenciais de teste): o QR aparece e o pedido fica pago sozinho no telão.
+- [ ] Teste de notificação do painel responde 200 (order inexistente é ignorada) e o log não mostra "assinatura inválida".
 - [ ] Derrubar o túnel, pagar, religar: o reconciliador confirma em até 30 s.
-- [ ] Deixar um PIX expirar sem pagar: os números voltam para a cartela.
+- [ ] Deixar um PIX expirar sem pagar: os números voltam para a cartela e a order aparece cancelada no painel.
 - [ ] Vários pagamentos ao mesmo tempo (amigos com PIX de R$ 1 em produção).
 - [ ] Plano B testado: venda pelo console do padrinho.
 
