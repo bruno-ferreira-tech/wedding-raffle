@@ -19,6 +19,7 @@ import { pedacos } from '@/lib/texto';
 import { parseRealtimeEvent } from '@/lib/sse';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
 import { Casal, Ornamento, convite } from '../_convite/Convite';
+import { BoasVindasConvidado } from './BoasVindasConvidado';
 import acesso from '../_acesso/acesso.module.css';
 import { guardarBonus, guardarNome, meusBonus, nomeGuardado, normalizarCodigo, totalComBonus } from './desafios';
 import estilo from './festa.module.css';
@@ -258,6 +259,13 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
 
   return (
     <div className={acesso.pagina}>
+      <BoasVindasConvidado
+        slug={slug}
+        casal={event.coupleNames}
+        valorCents={valor}
+        premio={event.prizes[0]?.label}
+        vendasAbertas={!fechadas}
+      />
       <header className={acesso.barra}>
         <Link href="/" className={acesso.marca} aria-label="Corta-Gravata, página inicial">
           <SimboloFaixas className={acesso.simbolo} />

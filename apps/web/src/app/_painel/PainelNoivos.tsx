@@ -29,6 +29,7 @@ import { Casal, Ornamento, convite } from '../_convite/Convite';
 import { TAMANHOS, VALORES_SUGERIDOS, erroDoPin } from '../_acesso/regras';
 import estilo from './painel.module.css';
 import { BarraPainel } from './BarraPainel';
+import { ProximosPassos } from './ProximosPassos';
 
 /*
  * Painel dos noivos (guia/telas/painel.md e escolhas.md): fundo noite; o telão em miniatura
@@ -178,6 +179,8 @@ export function PainelNoivos() {
             {festa.salesStatus === 'closed' ? 'Vendas fechadas para o sorteio' : 'Vendas abertas'}
           </span>
         </div>
+
+        <ProximosPassos festa={festa} />
 
         <div className={estilo.grade}>
           {/* O telão em miniatura, com os números reais */}

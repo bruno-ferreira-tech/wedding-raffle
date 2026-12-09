@@ -20,6 +20,7 @@ import { SimboloFaixas } from '../_landing/AberturaMesa';
 import acesso from '../_acesso/acesso.module.css';
 import { convite } from '../_convite/Convite';
 import { livresFora, sortearPedacos } from '../_festa/escolha';
+import { BoasVindasPadrinho } from './BoasVindasPadrinho';
 import { FotosPadrinho } from './FotosPadrinho';
 import estilo from './padrinho.module.css';
 
@@ -242,6 +243,7 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
 
   return (
     <div className={`${acesso.pagina} ${estilo.pagina}`}>
+      <BoasVindasPadrinho slug={slug} ativo={passo !== 'pin'} />
       <header className={estilo.barra}>
         <Link href="/" className={acesso.marca} aria-label="Corta-Gravata, página inicial">
           <SimboloFaixas className={acesso.simbolo} />
