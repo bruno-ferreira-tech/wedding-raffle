@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
+import { type FormEvent, useCallback, useEffect, useId, useRef, useState, useTransition } from 'react';
 import {
   ApiError,
   checkBonusCode,
@@ -14,47 +14,49 @@ import {
   type NumberBoardCell,
   type SalesStatus,
 } from '@/lib/api';
-import { formatBRL, formatRaffleNumber, totalCents } from '@/lib/money';
+import { formatBRL } from '@/lib/money';
 import { pedacos } from '@/lib/texto';
 import { parseRealtimeEvent } from '@/lib/sse';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
 import { Casal, Ornamento, convite } from '../_convite/Convite';
 import { BoasVindasConvidado } from './BoasVindasConvidado';
 import acesso from '../_acesso/acesso.module.css';
-import { guardarBonus, guardarNome, meusBonus, nomeGuardado, normalizarCodigo, totalComBonus } from './desafios';
+import { codigoNaMensagem, guardarBonus, guardarNome, meusBonus, nomeGuardado, normalizarCodigo, totalComBonus } from './desafios';
 import estilo from './festa.module.css';
-import {
-  ATALHOS_DE_QUANTIDADE,
-  faixas,
-  livresFora,
-  perdidos,
-  sortearPedacos,
-  trocarPedaco,
-  vizinhosLivres,
-} from './escolha';
+import { ATALHOS_DE_QUANTIDADE } from './escolha';
 
 /*
- * Página da festa do convidado (guia/telas/festa.md e escolhas.md):
- * topo com a gravata e a fita de vendidos; três modos de escolher
- * ("Escolha para mim", "Escolher na gravata", "Meu pedaço");
- * gaveta fixa no rodapé com o resumo, o nome e o botão de pagar.
- * Fundo noite e linguagem das telas de acesso (acesso.module.css).
+ * Página da festa do convidado: topo com o convite e a fita de vendidos e um
+ * cartão só com nome, quantidade e pagar. O convidado não escolhe números:
+ * a API sorteia os pedaços livres na hora de reservar.
  */
 
-type Modo = 'auto' | 'grade' | 'meu';
-const MODOS: { id: Modo; nome: string }[] = [
-  { id: 'auto', nome: 'Escolha para mim' },
-  { id: 'grade', nome: 'Na gravata' },
-  { id: 'meu', nome: 'Meu pedaço' },
-];
-
 const plural = pedacos;
+
+function numerosDoSorteio(n: number): string {
+  return `${n.toLocaleString('pt-BR')} ${n === 1 ? 'número' : 'números'}`;
+}
+
+/** "1 pedaço cortado", "43 pedaços cortados". */
+function pedacosCortados(n: number): string {
+  return `${n.toLocaleString('pt-BR')} ${n === 1 ? 'pedaço cortado' : 'pedaços cortados'}`;
+}
+
+/** "A, B e C"; com mais de 4 prêmios, mostra os 4 primeiros e "e mais N". */
+function listaDePremios(nomes: string[]): string {
+  const MOSTRAR = 4;
+  if (nomes.length <= 1) return nomes.join('');
+  if (nomes.length <= MOSTRAR) return `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`;
+  return `${nomes.slice(0, MOSTRAR).join(', ')} e mais ${nomes.length - MOSTRAR}`;
+}
 
 export function FestaConvidado({ event }: { event: EventPublicData }) {
   const router = useRouter();
   const slug = event.slug;
   const valor = event.ticketPriceCents;
   const nomeId = useId();
+  const dicaNomeId = useId();
+  const quantidadeId = useId();
   const nomeRef = useRef<HTMLInputElement>(null);
   const pagandoRef = useRef(false);
 
@@ -63,19 +65,13 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
   const [carregando, setCarregando] = useState(true);
   const [falhaCarga, setFalhaCarga] = useState(false);
   const [semTempoReal, setSemTempoReal] = useState(false);
-  const [escolhidos, setEscolhidos] = useState<number[]>([]);
-  const [modo, setModo] = useState<Modo>('auto');
   const [quantidade, setQuantidade] = useState(3);
-  const [faixaAtual, setFaixaAtual] = useState(1);
-  const [busca, setBusca] = useState('');
-  const [respostaBusca, setRespostaBusca] = useState<string | null>(null);
+  const [textoQuantidade, setTextoQuantidade] = useState('3');
   const [nome, setNome] = useState('');
-  const [gavetaAberta, setGavetaAberta] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [aviso, setAviso] = useState('');
   const [enviando, iniciar] = useTransition();
-  // Pedaço bônus ganho num desafio (guardado neste celular ou digitado)
-  const [bonus, setBonus] = useState<string | null>(null);
+  // Pedaços bônus ganhos em desafios (guardados neste celular ou digitados): todos entram no mesmo PIX
+  const [bonus, setBonus] = useState<string[]>([]);
   const [digitandoCodigo, setDigitandoCodigo] = useState(false);
   const [codigo, setCodigo] = useState('');
   const [respostaCodigo, setRespostaCodigo] = useState<string | null>(null);
@@ -83,7 +79,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
   useEffect(() => {
     const guardado = nomeGuardado(slug);
     if (guardado) setNome((n) => n || guardado);
-    // Confere os bônus deste celular: o primeiro que ainda vale entra na compra
+    // Confere os bônus deste celular: todos os que ainda valem entram na compra
     let cancelado = false;
     (async () => {
       const validos: string[] = [];
@@ -93,7 +89,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
       }
       if (cancelado) return;
       guardarBonus(slug, validos);
-      setBonus(validos[0] ?? null);
+      setBonus([...new Set(validos)]);
     })();
     return () => {
       cancelado = true;
@@ -105,33 +101,20 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
     if (!c) return setRespostaCodigo('O código tem 6 letras.');
     const r = await checkBonusCode(slug, c).catch(() => null);
     if (!r) return setRespostaCodigo('Sem conexão. Tente de novo.');
+    if (bonus.includes(c)) return setRespostaCodigo('Esse código já está na compra.');
     if (!r.valid) return setRespostaCodigo('Esse código não vale mais.');
     guardarBonus(slug, [c, ...meusBonus(slug)]);
-    setBonus(c);
+    setBonus((atuais) => [...atuais, c]);
     setDigitandoCodigo(false);
     setCodigo('');
     setRespostaCodigo(null);
   }
-  const escolhidosRef = useRef<number[]>([]);
-  useEffect(() => {
-    escolhidosRef.current = escolhidos;
-  }, [escolhidos]);
 
   const carregar = useCallback(async () => {
     const [estado, cels] = await Promise.all([fetchState({ slug }), fetchNumberBoard({ slug })]);
     setVendas(estado.salesStatus);
     setCelulas(cels);
     setFalhaCarga(false);
-    // Pedaços escolhidos que alguém comprou antes: saem e o convidado é avisado
-    const foram = perdidos(cels, escolhidosRef.current);
-    if (foram.length > 0) {
-      setEscolhidos((atual) => atual.filter((id) => !foram.includes(id)));
-      setAviso(
-        `${foram.length === 1 ? 'O pedaço' : 'Os pedaços'} ${foram.map(formatRaffleNumber).join(', ')} ${
-          foram.length === 1 ? 'foi vendido' : 'foram vendidos'
-        } agora. Escolha outro.`,
-      );
-    }
   }, [slug]);
 
   const tentar = useCallback(() => {
@@ -145,7 +128,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
     tentar();
   }, [tentar]);
 
-  // Tempo real: a gravata atualiza a cada venda; se a conexão cai, avisa sem travar
+  // Tempo real: a fita atualiza a cada venda; se a conexão cai, avisa sem travar
   useEffect(() => {
     const es = new EventSource(getEventsUrl({ slug }));
     es.onopen = () => setSemTempoReal(false);
@@ -160,72 +143,54 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
     return () => es.close();
   }, [carregar, slug]);
 
-  const total = celulas?.length ?? event.totalNumbers;
   const vendidos = celulas?.filter((c) => c.status === 'pago').length ?? 0;
-  const livres = celulas ? livresFora(celulas, []).length : null;
-  const listaFaixas = useMemo(() => (celulas ? faixas(celulas) : []), [celulas]);
+  const livres = celulas ? celulas.filter((c) => c.status === 'disponivel').length : null;
   const fechadas = vendas === 'closed';
   const esgotado = livres === 0;
-  const maxQuantidade = Math.max(1, Math.min(20, livres ?? 20));
+  const maxQuantidade = Math.max(1, livres ?? event.totalNumbers);
+  const qtd = Math.min(quantidade, maxQuantidade);
+  const conta = totalComBonus(qtd, valor, bonus.length);
+  const semNome = !nome.trim();
 
-  function escolherAuto() {
-    if (!celulas) return;
-    const novos = sortearPedacos(celulas, quantidade, escolhidos);
-    setEscolhidos((atual) => [...atual, ...novos].sort((a, b) => a - b));
-    setErro(null);
-    setAviso(`${plural(novos.length)} ${novos.length === 1 ? 'escolhido' : 'escolhidos'} para você.`);
+  function alterarQuantidade(proximo: number) {
+    const limitado = Math.max(1, Math.min(maxQuantidade, proximo));
+    setQuantidade(limitado);
+    setTextoQuantidade(String(limitado));
   }
 
-  function alternar(id: number) {
-    if (!celulas) return;
-    const cel = celulas.find((c) => c.id === id);
-    if (!cel || cel.status !== 'disponivel') return;
-    setErro(null);
-    setEscolhidos((atual) => (atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id].sort((a, b) => a - b)));
-  }
-
-  function trocar(id: number) {
-    if (!celulas) return;
-    const nova = trocarPedaco(celulas, escolhidos, id);
-    if (nova) setEscolhidos(nova);
-  }
-
-  function procurar(e: FormEvent) {
-    e.preventDefault();
-    if (!celulas) return;
-    const id = Number(busca);
-    const cel = celulas.find((c) => c.id === id);
-    if (!cel) {
-      setRespostaBusca(`Essa gravata vai do pedaço ${formatRaffleNumber(1)} ao ${formatRaffleNumber(total)}.`);
+  function digitarQuantidade(valorDigitado: string) {
+    const digitos = valorDigitado.replace(/\D/g, '');
+    if (!digitos) {
+      setTextoQuantidade('');
       return;
     }
-    if (escolhidos.includes(id)) {
-      setRespostaBusca(`O pedaço ${formatRaffleNumber(id)} já está com você.`);
+    const numero = Number.parseInt(digitos, 10);
+    if (!Number.isFinite(numero) || numero < 1) {
+      setTextoQuantidade('');
       return;
     }
-    if (cel.status === 'disponivel') {
-      setEscolhidos((atual) => [...atual, id].sort((a, b) => a - b));
-      setRespostaBusca(`O pedaço ${formatRaffleNumber(id)} é seu.`);
-      setBusca('');
-      return;
-    }
-    const perto = vizinhosLivres(celulas, id);
-    setRespostaBusca(
-      perto.length
-        ? `O ${formatRaffleNumber(id)} já foi. Os livres mais perto são ${perto.map(formatRaffleNumber).join(' e ')}.`
-        : `O ${formatRaffleNumber(id)} já foi, e não sobrou pedaço livre.`,
-    );
+    alterarQuantidade(numero);
   }
+
+  function confirmarQuantidade() {
+    setTextoQuantidade(String(qtd));
+  }
+
+  // Se a gravata esvaziou enquanto o convidado olhava, a quantidade acompanha
+  useEffect(() => {
+    if (quantidade > maxQuantidade) {
+      setQuantidade(maxQuantidade);
+      setTextoQuantidade(String(maxQuantidade));
+    }
+  }, [quantidade, maxQuantidade]);
 
   function pagar(e: FormEvent) {
     e.preventDefault();
     setErro(null);
     if (fechadas) return setErro('As vendas já foram fechadas.');
-    if (escolhidos.length === 0) return setErro('Escolha pelo menos um pedaço.');
-    if (!nome.trim()) {
-      setGavetaAberta(true);
-      setErro('Escreva o nome de quem está comprando.');
-      window.setTimeout(() => nomeRef.current?.focus(), 50);
+    if (semNome) {
+      setErro('Escreva seu nome para pagar.');
+      nomeRef.current?.focus();
       return;
     }
     // Trava síncrona: o disabled do botão só chega no próximo render, e um duplo toque
@@ -235,16 +200,26 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
     pagandoRef.current = true;
     iniciar(async () => {
       try {
-        const usarBonus = bonus && escolhidos.length >= 2 ? bonus : undefined;
-        const pedido = await createOrder({ buyerName: nome.trim(), numberIds: escolhidos, slug, bonusCode: usarBonus });
+        const usarBonus = bonus.slice(0, conta.gratis);
+        const pedido = await createOrder({
+          buyerName: nome.trim(),
+          quantity: qtd,
+          slug,
+          bonusCodes: usarBonus.length > 0 ? usarBonus : undefined,
+        });
         guardarNome(slug, nome);
-        router.push(`/e/${slug}/pedido/${pedido.id}`);
+        // URL usa o token aleatório (sem ID sequencial) para ninguém abrir o pedido de outra pessoa
+        const destino = pedido.publicToken ? encodeURIComponent(pedido.publicToken) : String(pedido.id);
+        router.push(`/e/${slug}/pedido/${destino}`);
       } catch (err) {
         pagandoRef.current = false;
-        if (bonus && err instanceof ApiError && err.status === 409 && /bônus/i.test(err.message)) {
-          guardarBonus(slug, meusBonus(slug).filter((c) => c !== bonus));
-          setBonus(null);
-          setErro('Esse bônus já foi usado. O total voltou ao preço normal; toque em pagar de novo.');
+        if (bonus.length > 0 && err instanceof ApiError && err.status === 409 && /bônus/i.test(err.message)) {
+          // Tira o bônus que a API citou; sem citação, tira todos e volta ao preço normal
+          const usado = codigoNaMensagem(err.message);
+          const restantes = usado ? bonus.filter((c) => c !== usado) : [];
+          guardarBonus(slug, meusBonus(slug).filter((c) => restantes.includes(c) || !bonus.includes(c)));
+          setBonus(restantes);
+          setErro('Um bônus já tinha sido usado e saiu da compra. O total foi refeito; toque em pagar de novo.');
           return;
         }
         setErro(err instanceof ApiError || err instanceof Error ? err.message : 'Não foi possível gerar o PIX agora.');
@@ -253,9 +228,6 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
     });
   }
 
-  const faixaMostrada = listaFaixas.find((f) => f.inicio === faixaAtual) ?? listaFaixas[0];
-  const celulasDaFaixa = celulas && faixaMostrada ? celulas.filter((c) => c.id >= faixaMostrada.inicio && c.id <= faixaMostrada.fim) : [];
-  const resta = total > 0 ? 1 - vendidos / total : 1;
 
   return (
     <div className={acesso.pagina}>
@@ -271,10 +243,12 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
           <SimboloFaixas className={acesso.simbolo} />
           <span>Corta-Gravata</span>
         </Link>
-        <span className={estilo.aoVivo}>{fechadas ? 'vendas fechadas' : 'ao vivo'}</span>
+        <span className={estilo.aoVivo} data-fechada={fechadas ? '' : undefined}>
+          {fechadas ? 'Vendas encerradas' : 'Vendas abertas'}
+        </span>
       </header>
 
-      <main className={estilo.coluna} data-com-gaveta={escolhidos.length > 0 ? '' : undefined}>
+      <main className={estilo.coluna}>
         {/* Topo: o convite da festa e a faixa de seda que encurta a cada pedaço vendido */}
         <section className={estilo.topo} aria-labelledby="festa-titulo">
           <p className={convite.sobrescrito}>o corte da gravata de</p>
@@ -289,21 +263,21 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
           <Ornamento largura={170} className={estilo.ornamentoTopo} />
           {event.welcomeMessage ? <p className={estilo.mensagem}>{event.welcomeMessage}</p> : null}
 
-          <div className={estilo.fitaSeda} role="img" aria-label={`${vendidos} de ${total} pedaços cortados`}>
-            <span className={estilo.sedaResta} style={{ ['--resta' as string]: `${(Math.max(0.3, resta) * 100).toFixed(2)}%` }} />
+          {/* A gravata inteira, sem parte vazia: mostra o que já aconteceu, nunca quanto falta.
+              A cada pedaço novo um brilho corre pelas listras (a chave reinicia a animação). */}
+          <div className={estilo.fitaSeda} role="img" aria-label={pedacosCortados(vendidos)}>
+            <span className={estilo.sedaResta} />
+            <span key={vendidos} className={estilo.sedaBrilho} aria-hidden="true" />
           </div>
           <p className={estilo.fitaTexto}>
-            <span>
-              {vendidos.toLocaleString('pt-BR')} de {total.toLocaleString('pt-BR')} pedaços cortados
-            </span>
+            <span>{pedacosCortados(vendidos)}</span>
             <span className={estilo.valor}>{formatBRL(valor)} cada</span>
           </p>
           <p className={estilo.fatos}>
             Cada pedaço pago concorre ao sorteio na festa
-            {event.prizes.length > 0 ? `: ${event.prizes.map((p) => p.label).join(', ')}.` : '.'}
+            {event.prizes.length > 0 ? `: ${listaDePremios(event.prizes.map((p) => p.label))}.` : '.'}
           </p>
         </section>
-
 
         {semTempoReal && !falhaCarga ? (
           <button type="button" className={estilo.faixaAviso} onClick={tentar}>
@@ -311,7 +285,7 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
           </button>
         ) : null}
 
-        {/* Estados que substituem a escolha */}
+        {/* Estados que substituem a compra */}
         {carregando && !celulas ? (
           <div className={estilo.esqueleto} aria-busy="true" aria-label="Carregando a gravata">
             {Array.from({ length: 12 }, (_, i) => (
@@ -339,197 +313,13 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
             </p>
           </section>
         ) : (
-          <section className={`${convite.papel} ${estilo.escolha}`} aria-labelledby="escolha-titulo">
+          <form className={`${convite.papel} ${estilo.escolha} ${estilo.compra}`} onSubmit={pagar} aria-labelledby="compra-titulo" noValidate>
             <Ornamento largura={120} />
-            <h2 id="escolha-titulo" className={estilo.secaoTitulo}>
-              Escolha seus pedaços
+            <h2 id="compra-titulo" className={estilo.secaoTitulo}>
+              Quantos pedaços você quer?
             </h2>
-            <div className={`${acesso.segmentos} ${estilo.modos}`} role="group" aria-label="Como escolher">
-              {MODOS.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  className={acesso.segmento}
-                  aria-pressed={modo === m.id}
-                  onClick={() => setModo(m.id)}
-                >
-                  {m.nome}
-                </button>
-              ))}
-            </div>
 
-            {modo === 'auto' ? (
-              <div className={estilo.painelModo}>
-                <div className={estilo.quantidade}>
-                  <button
-                    type="button"
-                    className={estilo.passo}
-                    aria-label="Um pedaço a menos"
-                    disabled={quantidade <= 1}
-                    onClick={() => setQuantidade((q) => Math.max(1, q - 1))}
-                  >
-                    −
-                  </button>
-                  <p className={estilo.quantidadeValor} aria-live="polite">
-                    <strong>{plural(quantidade)}</strong>
-                    <span>{formatBRL(totalCents(quantidade, valor))}</span>
-                  </p>
-                  <button
-                    type="button"
-                    className={estilo.passo}
-                    aria-label="Um pedaço a mais"
-                    disabled={quantidade >= maxQuantidade}
-                    onClick={() => setQuantidade((q) => Math.min(maxQuantidade, q + 1))}
-                  >
-                    +
-                  </button>
-                </div>
-                <div className={estilo.atalhos}>
-                  {ATALHOS_DE_QUANTIDADE.filter((n) => n <= maxQuantidade).map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      className={estilo.atalho}
-                      aria-pressed={quantidade === n}
-                      onClick={() => setQuantidade(n)}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-                {livres !== null && livres < 10 ? <p className={acesso.dica}>Restam só {plural(livres)}.</p> : null}
-                <button type="button" className={estilo.botaoSecundario} onClick={escolherAuto}>
-                  Separar {plural(quantidade)}
-                </button>
-              </div>
-            ) : null}
-
-            {modo === 'grade' ? (
-              <div className={estilo.painelModo}>
-                <div className={estilo.faixas} role="tablist" aria-label="Faixas da gravata">
-                  {listaFaixas.map((f) => (
-                    <button
-                      key={f.inicio}
-                      type="button"
-                      role="tab"
-                      aria-selected={faixaMostrada?.inicio === f.inicio}
-                      className={estilo.faixa}
-                      onClick={() => setFaixaAtual(f.inicio)}
-                    >
-                      <span>
-                        {f.inicio} a {f.fim}
-                      </span>
-                      <small>{f.livres} livres</small>
-                    </button>
-                  ))}
-                </div>
-                <div className={estilo.grade} role="group" aria-label={`Pedaços de ${faixaMostrada?.inicio} a ${faixaMostrada?.fim}`}>
-                  {celulasDaFaixa.map((c) => {
-                    const meu = escolhidos.includes(c.id);
-                    const estado = meu ? 'meu' : c.status;
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        className={estilo.celula}
-                        data-estado={estado}
-                        disabled={c.status !== 'disponivel' && !meu}
-                        aria-pressed={meu}
-                        aria-label={`Pedaço ${formatRaffleNumber(c.id)}${
-                          c.status === 'pago' ? ', vendido' : c.status === 'reservado' ? ', reservado, pode voltar' : ''
-                        }`}
-                        onClick={() => alternar(c.id)}
-                      >
-                        {c.id}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className={estilo.legenda}>
-                  <span data-estado="disponivel">livre</span>
-                  <span data-estado="meu">seus</span>
-                  <span data-estado="reservado">reservado</span>
-                  <span data-estado="pago">vendido</span>
-                </p>
-              </div>
-            ) : null}
-
-            {modo === 'meu' ? (
-              <form className={estilo.painelModo} onSubmit={procurar}>
-                <div className={estilo.busca}>
-                  <div className={acesso.campo}>
-                    <label htmlFor={`${nomeId}-busca`} className={acesso.rotulo}>
-                      Número do pedaço
-                    </label>
-                    <input
-                      id={`${nomeId}-busca`}
-                      className={acesso.entrada}
-                      inputMode="numeric"
-                      placeholder={`1 a ${total}`}
-                      value={busca}
-                      onChange={(e) => {
-                        setBusca(e.target.value.replace(/\D/g, '').slice(0, 4));
-                        setRespostaBusca(null);
-                      }}
-                    />
-                  </div>
-                  <button type="submit" className={estilo.botaoSecundario} disabled={!busca}>
-                    Quero esse
-                  </button>
-                </div>
-                {respostaBusca ? (
-                  <p className={acesso.dica} aria-live="polite">
-                    {respostaBusca}
-                  </p>
-                ) : null}
-              </form>
-            ) : null}
-          </section>
-        )}
-
-        <p className={estilo.somenteLeitor} aria-live="polite">
-          {aviso}
-        </p>
-        {aviso ? <p className={estilo.avisoVisivel}>{aviso}</p> : null}
-        {!fechadas ? (
-          <Link href={`/e/${slug}/desafios`} className={estilo.cartaoDesafios}>
-            <span className={estilo.cartaoDesafiosTitulo}>Desafios da festa</span>
-            <span className={estilo.cartaoDesafiosTexto}>
-              Tire uma foto, apareça no telão e ganhe 1 pedaço bônus.
-            </span>
-          </Link>
-        ) : null}
-      </main>
-
-      {/* Gaveta fixa: o que já é do convidado, o nome e o PIX */}
-      {escolhidos.length > 0 && !fechadas ? (
-        <form className={estilo.gaveta} data-aberta={gavetaAberta ? '' : undefined} onSubmit={pagar} aria-label="Seus pedaços">
-          <button
-            type="button"
-            className={estilo.alca}
-            aria-expanded={gavetaAberta}
-            aria-label={gavetaAberta ? 'Fechar seus pedaços' : 'Ver seus pedaços'}
-            onClick={() => setGavetaAberta((a) => !a)}
-          />
-          {gavetaAberta ? (
-            <div className={estilo.gavetaCorpo}>
-              <ul className={estilo.fichas}>
-                {escolhidos.map((id) => (
-                  <li key={id} className={estilo.ficha}>
-                    <span>{formatRaffleNumber(id)}</span>
-                    <button type="button" aria-label={`Trocar o pedaço ${formatRaffleNumber(id)}`} onClick={() => trocar(id)}>
-                      trocar
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Tirar o pedaço ${formatRaffleNumber(id)}`}
-                      onClick={() => setEscolhidos((a) => a.filter((x) => x !== id))}
-                    >
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
+            <div className={estilo.painelModo}>
               <div className={acesso.campo}>
                 <label htmlFor={nomeId} className={acesso.rotulo}>
                   Seu nome
@@ -543,20 +333,102 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
                   enterKeyHint="done"
                   maxLength={40}
                   placeholder="Como aparece no telão"
+                  aria-describedby={dicaNomeId}
+                  aria-invalid={erro !== null && semNome ? true : undefined}
                   value={nome}
                   onChange={(e) => {
                     setNome(e.target.value);
                     setErro(null);
                   }}
                 />
-              </div>
-              {bonus ? (
-                <p className={estilo.bonusLinha}>
-                  {escolhidos.length >= 2
-                    ? `+1 pedaço bônus do desafio: 1 dos ${escolhidos.length} sai de graça.`
-                    : 'Você tem 1 pedaço bônus: com 2 pedaços ou mais, 1 sai de graça.'}
+                <p id={dicaNomeId} className={acesso.dica}>
+                  Se você ganhar, é esse nome que aparece no telão.
                 </p>
-              ) : digitandoCodigo ? (
+              </div>
+
+              <div className={estilo.quantidade}>
+                <button
+                  type="button"
+                  className={estilo.passo}
+                  aria-label="Um pedaço a menos"
+                  disabled={qtd <= 1}
+                  onClick={() => alterarQuantidade(qtd - 1)}
+                >
+                  −
+                </button>
+                <div className={estilo.quantidadeValor}>
+                  <div className={estilo.quantidadeLinha}>
+                    <input
+                      id={quantidadeId}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      aria-label="Quantidade de pedaços"
+                      className={estilo.quantidadeEntrada}
+                      value={textoQuantidade}
+                      style={{ width: `${Math.max(2, (textoQuantidade || '1').length) + 1}ch` }}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onChange={(e) => digitarQuantidade(e.target.value)}
+                      onBlur={confirmarQuantidade}
+                    />
+                    <label htmlFor={quantidadeId} className={estilo.quantidadeUnidade}>
+                      {qtd === 1 ? 'pedaço' : 'pedaços'}
+                    </label>
+                  </div>
+                  <span aria-live="polite">
+                    {formatBRL(conta.centavos)}
+                    {conta.gratis ? ` · ${conta.gratis} bônus` : ''}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className={estilo.passo}
+                  aria-label="Um pedaço a mais"
+                  disabled={qtd >= maxQuantidade}
+                  onClick={() => alterarQuantidade(qtd + 1)}
+                >
+                  +
+                </button>
+              </div>
+              <div className={estilo.atalhos} role="group" aria-label="Quantidades rápidas">
+                {ATALHOS_DE_QUANTIDADE.filter((n) => n <= maxQuantidade).map((n) => (
+                  <button key={n} type="button" className={estilo.atalho} aria-pressed={qtd === n} onClick={() => alterarQuantidade(n)}>
+                    {n}
+                  </button>
+                ))}
+                {maxQuantidade > 10 ? (
+                  <button
+                    type="button"
+                    className={estilo.atalho}
+                    aria-label="Adicionar 10 pedaços"
+                    disabled={qtd >= maxQuantidade}
+                    onClick={() => alterarQuantidade(qtd + 10)}
+                  >
+                    +10
+                  </button>
+                ) : null}
+              </div>
+
+              <p className={estilo.ganho}>
+                Você ganha {numerosDoSorteio(qtd)} para o sorteio, escolhidos na hora.
+                {livres !== null && livres < 10 ? ` Restam só ${plural(livres)}.` : ''}
+              </p>
+
+              {bonus.length > 0 ? (
+                <p className={estilo.bonusLinha}>
+                  {conta.gratis > 0
+                    ? conta.gratis === 1
+                      ? `+1 pedaço bônus do desafio: 1 dos ${qtd} sai de graça.`
+                      : `+${conta.gratis} pedaços bônus dos desafios: ${conta.gratis} dos ${qtd} saem de graça.`
+                    : bonus.length === 1
+                      ? 'Você tem 1 pedaço bônus: com 2 pedaços ou mais, 1 sai de graça.'
+                      : `Você tem ${bonus.length} pedaços bônus: com ${bonus.length + 1} pedaços, ${bonus.length} saem de graça.`}
+                  {conta.gratis > 0 && bonus.length > conta.gratis
+                    ? ` Com ${bonus.length + 1} pedaços, os ${bonus.length} bônus entram.`
+                    : ''}
+                </p>
+              ) : null}
+              {digitandoCodigo ? (
                 <div className={estilo.codigoBonus}>
                   <input
                     className={acesso.entrada}
@@ -572,37 +444,41 @@ export function FestaConvidado({ event }: { event: EventPublicData }) {
                       setRespostaCodigo(null);
                     }}
                   />
-                  <button type="button" className={acesso.botao} onClick={() => void usarCodigo()}>
+                  <button type="button" className={estilo.botaoSecundario} onClick={() => void usarCodigo()}>
                     Usar
                   </button>
                   {respostaCodigo ? <p className={acesso.dica}>{respostaCodigo}</p> : null}
                 </div>
               ) : (
                 <button type="button" className={estilo.linkCodigo} onClick={() => setDigitandoCodigo(true)}>
-                  Tenho um código de pedaço bônus
+                  {bonus.length > 0 ? 'Tenho outro código de pedaço bônus' : 'Tenho um código de pedaço bônus'}
                 </button>
               )}
+
+              {erro ? (
+                <p className={estilo.erroCompra} role="alert">
+                  {erro}
+                </p>
+              ) : null}
+
+              <div className={estilo.pagarFixo}>
+                <button type="submit" className={`${acesso.botao} ${estilo.pagarCartao}`} disabled={enviando} aria-busy={enviando}>
+                  {enviando ? 'Gerando o PIX…' : `Pagar ${formatBRL(conta.centavos)} com PIX`}
+                </button>
+              </div>
             </div>
-          ) : null}
-          {erro ? (
-            <p className={estilo.erroGaveta} role="alert">
-              {erro}
-            </p>
-          ) : null}
-          <div className={estilo.gavetaBarra}>
-            <button type="button" className={estilo.resumo} onClick={() => setGavetaAberta((a) => !a)}>
-              <strong>{plural(escolhidos.length)}</strong>
-              <span>
-                {formatBRL(totalComBonus(escolhidos.length, valor, !!bonus).centavos)}
-                {bonus && escolhidos.length >= 2 ? ' · 1 bônus' : ''}
-              </span>
-            </button>
-            <button type="submit" className={`${acesso.botao} ${estilo.pagar}`} disabled={enviando} aria-busy={enviando}>
-              {enviando ? 'Gerando o PIX…' : 'Pagar com PIX'}
-            </button>
-          </div>
-        </form>
-      ) : null}
+          </form>
+        )}
+
+        {!fechadas ? (
+          <Link href={`/e/${slug}/desafios`} className={estilo.cartaoDesafios}>
+            <span className={estilo.cartaoDesafiosTitulo}>Desafios da festa</span>
+            <span className={estilo.cartaoDesafiosTexto}>
+              Tire uma foto, apareça no telão e ganhe 1 pedaço bônus.
+            </span>
+          </Link>
+        ) : null}
+      </main>
     </div>
   );
 }

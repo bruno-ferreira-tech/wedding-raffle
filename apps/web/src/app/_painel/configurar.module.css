@@ -136,3 +136,45 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Endereço da festa: o domínio fica fixo à esquerda, só o final é editável */
+.endereco {
+  display: flex;
+  align-items: center;
+  gap: var(--cg-espaco-2);
+  min-width: 0;
+}
+
+.enderecoPrefixo {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+.endereco input[readonly] {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.sugestao {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cg-ouro-claro);
+  font: inherit;
+  font-size: var(--cg-texto-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+
+.sugestao:focus-visible {
+  outline: 2px solid var(--cg-ouro-claro);
+  outline-offset: 2px;
+}

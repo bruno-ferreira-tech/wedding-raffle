@@ -81,6 +81,8 @@ Cuidado: duas URLs de prévia (Quantity Stepper e Number Input) têm sufixo de v
 
 Sem código. Tudo sobre fundo noite `#0B1730`, texto papel-claro, Bodoni nos títulos e Hanken nos textos e números tabulares. Ouro só no valor, no pedaço escolhido e no botão de pagar.
 
+> **Mudança de dezembro de 2026:** o convidado não escolhe mais os pedaços. Saíram os três modos, a grade, a busca por número e a gaveta do rodapé. A tela tem um cartão só: "Seu nome", a quantidade (menos e mais, atalhos 1, 3, 5, 10) e o botão "Pagar R$ X com PIX", que acompanha a rolagem dentro do cartão. A API sorteia os números livres ao reservar (`createOrder({ quantity })`), e o pedido mostra os números que a pessoa ganhou. O texto abaixo descreve a versão anterior e fica como histórico.
+
 ### Estrutura de cima para baixo (celular, uma coluna)
 
 1. **Topo da festa.** Nomes do casal em Bodoni, data em texto simples, mensagem do casal em até 3 linhas ("ver mais" abre o resto). A foto real da gravata (`gravata.webp`) deitada sob o título, com a **fita métrica dourada** logo abaixo contando "112 de 200 pedaços vendidos". É a única fita da tela.

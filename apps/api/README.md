@@ -16,7 +16,8 @@ Variáveis em `.env.example` na raiz. A API valida a configuração ao subir e n
 
 | Situação | Como é garantido |
 | --- | --- |
-| Dois convidados no mesmo número | `UPDATE ... WHERE status = 'disponivel'` dentro de transação; só um afeta a linha, o outro recebe 409 com a lista `unavailable`. Números são reservados sempre em ordem crescente para evitar deadlock. |
+| Pedido por quantidade (`{ "quantity": 3 }`) | A API sorteia os números livres dentro da transação com `ORDER BY random() ... FOR UPDATE SKIP LOCKED`: pedidos simultâneos pulam as linhas que outro acabou de pegar e recebem números diferentes, sem esperar e sem 409. Sem números suficientes, 409 com `available` ("Restam só 2 pedaços."). Antes de recusar, libera reservas vencidas da gravata e tenta de novo. |
+| Dois convidados no mesmo número (modo antigo, `numberIds`) | `UPDATE ... WHERE status = 'disponivel'` dentro de transação; só um afeta a linha, o outro recebe 409 com a lista `unavailable`. Números são reservados sempre em ordem crescente para evitar deadlock. |
 | Compra no instante em que o casal fecha as vendas | A reserva segura `FOR SHARE` na linha do evento; fechar faz `UPDATE` nela, então espera as reservas em andamento e cancela as pendentes na mesma transação. |
 | Webhook repetido ou simultâneo | Transição `pending → paid` condicional; só a primeira confirma. |
 | PIX que chega depois da reserva vencer | Recupera os números se ainda estiverem livres e o sorteio não começou; senão marca o pedido como `refund_required` (estorno manual), nunca ignora. |
@@ -39,7 +40,7 @@ Teste de carga numa máquina de desenvolvimento (API e gerador de carga na mesma
 - Slug ou id inexistente responde 404; nenhum dado de um casamento vaza para outro (inclusive no SSE).
 - `confirm-fake` não existe em produção.
 - Saque só vai para a chave PIX cadastrada no casamento. Chave diferente no corpo do pedido dá 400; casamento sem chave cadastrada não saca.
-- Pedido tem `publicToken` (devolvido só na criação). `GET /orders/:id?token=...` confere o token; com `REQUIRE_ORDER_TOKEN=true`, consulta sem token dá 404. Token errado sempre dá 404.
+- Pedido tem `publicToken` (devolvido só na criação). `GET /orders/:id?token=...` confere o token; com `REQUIRE_ORDER_TOKEN` ligado (padrão; só `false` desliga), consulta sem token dá 404. Token errado sempre dá 404.
 
 ## Testes
 

@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { cleanText, stripControlChars } from '../common/text';
+import { slugify } from './slug';
 
 /**
  * Validação dos dados do casamento. Funções puras para serem testadas sem
@@ -23,6 +24,26 @@ export const LIMITS = {
 } as const;
 
 export class EventInputError extends Error {}
+
+export const SLUG_MIN = 3;
+export const SLUG_MAX = 60;
+
+/**
+ * Endereço da festa escolhido pelo casal. Aceita texto livre ("Bruno & Cris")
+ * e devolve o formato de endereço ("bruno-e-cris").
+ */
+export function parseSlug(value: unknown): string {
+  if (typeof value !== 'string') {
+    throw new EventInputError('Endereço inválido.');
+  }
+  const slug = slugify(value).slice(0, SLUG_MAX).replace(/-+$/, '');
+  if (slug.length < SLUG_MIN) {
+    throw new EventInputError(
+      `O endereço precisa de pelo menos ${SLUG_MIN} letras ou números.`,
+    );
+  }
+  return slug;
+}
 
 export function generatePadrinhoPin(): string {
   return String(randomInt(0, 1_000_000)).padStart(6, '0');

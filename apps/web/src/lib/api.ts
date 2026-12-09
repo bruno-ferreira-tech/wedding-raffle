@@ -15,6 +15,14 @@ export type RecentSale = {
   numberId: number;
   buyerName: string;
   updatedAt: string;
+  /** Pedido do pedaço: o telão junta os pedaços de um pedido numa linha só. */
+  orderId?: number | null;
+  /** O que foi pago no pedido inteiro (com bônus, 1 pedaço sai de graça). */
+  paidCents?: number | null;
+  /** O pedido usou pedaço bônus de desafio. */
+  bonus?: boolean;
+  /** Quantos pedaços do pedido saíram de graça por bônus. */
+  bonusCount?: number;
 };
 
 export type StateSnapshot = {
@@ -26,7 +34,16 @@ export type StateSnapshot = {
   };
   arrecadadoCents: number;
   recentSales: RecentSale[];
+  /** Maior pedido pago da noite; em empate fica quem pagou primeiro. */
+  maiorCorte?: MaiorCorte | null;
   drawResults: DrawResult[];
+};
+
+export type MaiorCorte = {
+  orderId: number;
+  buyerName: string;
+  totalCents: number;
+  pedacos: number;
 };
 
 export type NumberCheck = {
@@ -59,8 +76,12 @@ export type OrderResponse = {
   expiresAt: string | null;
   paidAt: string | null;
   createdAt: string;
-  /** 1 dos pedaços veio de graça, pelo bônus de um desafio. */
+  /** Algum pedaço veio de graça, pelo bônus de um desafio. */
   bonus?: boolean;
+  /** Quantos pedaços vieram de graça (1 por desafio cumprido). */
+  bonusCount?: number;
+  /** Segredo do pedido: só vem na criação. Sem ele a API não abre o pedido. */
+  publicToken?: string;
   numbers: Array<{
     id: number;
     status: string;
@@ -108,6 +129,8 @@ export type EventDetail = {
   prizes: EventPrize[];
   createdAt: string;
   updatedAt: string;
+  /** O endereço (slug) só pode mudar antes da primeira venda. */
+  slugEditable?: boolean;
 };
 
 export type EventSummary = {
@@ -266,6 +289,8 @@ export function padrinhoMarkPaid(
     pin: string;
     buyerName: string;
     numberIds: number[];
+    /** Códigos de 6 letras de desafios: cada um deixa 1 pedaço de graça; 1 pedaço é sempre pago. */
+    bonusCodes?: string[];
   },
 ): Promise<OrderResponse> {
   return apiFetch<OrderResponse>(
@@ -452,11 +477,12 @@ export function removePadrinhoPhoto(
 
 export function createOrder(input: {
   buyerName: string;
-  numberIds: number[];
+  /** Quantos pedaços: a API sorteia os números livres. */
+  quantity: number;
   slug?: string;
   eventId?: number;
-  /** Código do pedaço bônus de um desafio: 1 dos pedaços sai de graça. */
-  bonusCode?: string;
+  /** Códigos de pedaço bônus de desafios: cada um deixa 1 pedaço de graça; 1 é sempre pago. */
+  bonusCodes?: string[];
 }): Promise<OrderResponse> {
   return apiFetch<OrderResponse>('/orders', {
     method: 'POST',
@@ -464,12 +490,35 @@ export function createOrder(input: {
   });
 }
 
-export function fetchOrder(id: number): Promise<OrderResponse> {
-  return apiFetch<OrderResponse>(`/orders/${id}`);
+function orderQuery(token?: string | null, slug?: string): string {
+  const qs = new URLSearchParams();
+  if (token) qs.set('token', token);
+  if (slug) qs.set('slug', slug);
+  const s = qs.toString();
+  return s ? `?${s}` : '';
 }
 
-export function confirmFakePayment(id: number): Promise<OrderResponse> {
-  return apiFetch<OrderResponse>(`/orders/${id}/confirm-fake`, {
+/** Consulta o pedido: o token (segredo do dono) e o slug (isolamento entre festas) vão na query. */
+export function fetchOrder(id: number, token?: string | null, slug?: string): Promise<OrderResponse> {
+  return apiFetch<OrderResponse>(`/orders/${id}${orderQuery(token, slug)}`);
+}
+
+/** Consulta o pedido direto pelo token público (URL sem ID sequencial). */
+export function fetchOrderByToken(token: string, slug?: string): Promise<OrderResponse> {
+  const qs = slug ? `?slug=${encodeURIComponent(slug)}` : '';
+  return apiFetch<OrderResponse>(`/orders/by-token/${encodeURIComponent(token)}${qs}`);
+}
+
+export function confirmFakePayment(id: number, token?: string | null, slug?: string): Promise<OrderResponse> {
+  return apiFetch<OrderResponse>(`/orders/${id}/confirm-fake${orderQuery(token, slug)}`, {
+    method: 'POST',
+    body: '{}',
+  });
+}
+
+export function confirmFakePaymentByToken(token: string, slug?: string): Promise<OrderResponse> {
+  const qs = slug ? `?slug=${encodeURIComponent(slug)}` : '';
+  return apiFetch<OrderResponse>(`/orders/by-token/${encodeURIComponent(token)}/confirm-fake${qs}`, {
     method: 'POST',
     body: '{}',
   });
@@ -542,6 +591,8 @@ export function updateDashboardEvent(
   id: number,
   dto: Partial<{
     title: string;
+    /** Novo endereço da festa; a API recusa depois da primeira venda. */
+    slug: string;
     coupleNames: string;
     eventDate: string | null;
     coverImageUrl: string | null;

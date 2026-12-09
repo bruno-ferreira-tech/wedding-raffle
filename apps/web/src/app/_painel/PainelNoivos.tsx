@@ -171,7 +171,8 @@ export function PainelNoivos() {
       <main className={estilo.conteudo}>
         <div className={estilo.cabecalho}>
           <div>
-            <p className={convite.sobrescrito}>Olá, {usuario?.name}. O corte da gravata de</p>
+            {/* Sem o nome da conta: ele vem do cadastro e não é editável; o do casal, logo abaixo, é */}
+            <p className={convite.sobrescrito}>Olá! O corte da gravata de</p>
             <h1 className={estilo.titulo}>
               <Casal nomes={festa.coupleNames} />
             </h1>
@@ -188,7 +189,9 @@ export function PainelNoivos() {
           <figure className={estilo.tela} aria-label="Telão da festa agora">
             <div className={estilo.telaTopo}>
               <span>{festa.coupleNames}</span>
-              <span className={estilo.aoVivo}>ao vivo</span>
+              <span className={estilo.aoVivo} data-fechada={festa.salesStatus === 'closed' ? '' : undefined}>
+                {festa.salesStatus === 'closed' ? 'Vendas encerradas' : 'Vendas abertas'}
+              </span>
             </div>
             <div className={estilo.telaCentro}>
               <p className={estilo.telaRotulo}>arrecadado no corte da gravata</p>

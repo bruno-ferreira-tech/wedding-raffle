@@ -8,7 +8,7 @@ describe('parseCreateOrderInput', () => {
   it('accepts a trimmed name and unique ids, returned sorted', () => {
     expect(
       parseCreateOrderInput({ buyerName: '  Ana  ', numberIds: [2000, 1, 42] }),
-    ).toEqual({ buyerName: 'Ana', numberIds: [1, 42, 2000] });
+    ).toEqual({ buyerName: 'Ana', quantity: 3, numberIds: [1, 42, 2000] });
   });
 
   it('rejects empty or whitespace-only name', () => {
@@ -78,6 +78,51 @@ describe('limites por casamento', () => {
     });
     expect(out.buyerName.startsWith('Ana Maria')).toBe(true);
     expect(out.buyerName.length).toBe(80);
+  });
+});
+
+describe('pedido por quantidade (a API sorteia os números)', () => {
+  it('aceita só a quantidade, sem números', () => {
+    expect(parseCreateOrderInput({ buyerName: 'Ana', quantity: 3 })).toEqual({
+      buyerName: 'Ana',
+      quantity: 3,
+    });
+  });
+
+  it('recusa quantidade inválida, acima do limite ou maior que a gravata', () => {
+    for (const quantity of [0, -1, 1.5, '3', NaN]) {
+      expect(() =>
+        parseCreateOrderInput({ buyerName: 'Ana', quantity }),
+      ).toThrow(/Quantidade inválida/);
+    }
+    expect(() =>
+      parseCreateOrderInput(
+        { buyerName: 'Ana', quantity: 11 },
+        { maxCount: 10 },
+      ),
+    ).toThrow(/Máximo de 10/);
+    expect(() =>
+      parseCreateOrderInput(
+        { buyerName: 'Ana', quantity: 60 },
+        { maxNumberId: 50 },
+      ),
+    ).toThrow(/maior que a gravata/);
+  });
+
+  it('não aceita quantidade e números juntos', () => {
+    expect(() =>
+      parseCreateOrderInput({
+        buyerName: 'Ana',
+        quantity: 2,
+        numberIds: [1, 2],
+      }),
+    ).toThrow(/não os dois/);
+  });
+
+  it('continua exigindo o nome', () => {
+    expect(() =>
+      parseCreateOrderInput({ buyerName: ' ', quantity: 1 }),
+    ).toThrow(/nome/i);
   });
 });
 

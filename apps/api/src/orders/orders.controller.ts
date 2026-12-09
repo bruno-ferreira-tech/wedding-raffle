@@ -28,6 +28,35 @@ export class OrdersController {
   }
 
   /**
+   * Consulta direta pelo token público (URL sem ID sequencial).
+   * Fica antes de `:id` para o NestJS casar a rota literal primeiro.
+   */
+  @Get('by-token/:token')
+  getByToken(
+    @Param('token') token: string,
+    @Query('slug') slug?: string,
+    @Query('eventId') eventId?: string,
+  ) {
+    return this.orders.getByToken(token, EventResolver.pick(slug, eventId));
+  }
+
+  @Post('by-token/:token/confirm-fake')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  confirmFakeByToken(
+    @Param('token') token: string,
+    @Query('slug') slug?: string,
+    @Query('eventId') eventId?: string,
+  ) {
+    if (isProduction() && process.env.ALLOW_FAKE_PAYMENTS !== 'true') {
+      throw new NotFoundException();
+    }
+    return this.orders.confirmFakeByToken(
+      token,
+      EventResolver.pick(slug, eventId),
+    );
+  }
+
+  /**
    * `slug` (ou `eventId`) é opcional por compatibilidade, mas a página do
    * pedido dentro da festa deve sempre enviar: com ele, pedido de outro
    * casamento responde 404.

@@ -80,14 +80,12 @@
   position: relative;
   height: 40px;
   margin-top: 30px;
-  border: 1px dashed rgb(231 205 140 / 0.3);
-  border-radius: 3px;
 }
 
 .sedaResta {
   position: absolute;
   inset: -1px auto -1px -1px;
-  width: var(--resta);
+  width: calc(100% + 2px);
   background:
     repeating-linear-gradient(
       -35deg,
@@ -99,7 +97,33 @@
     ),
     linear-gradient(180deg, #24376c, var(--cg-seda) 55%, #132048);
   clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%);
-  transition: width 700ms var(--cg-saida);
+}
+
+/* Brilho que corre pela gravata a cada pedaço cortado */
+.sedaBrilho {
+  position: absolute;
+  inset: -1px;
+  background: linear-gradient(100deg, transparent 38%, rgb(255 246 220 / 0.38) 50%, transparent 62%) no-repeat;
+  background-size: 300% 100%;
+  background-position: 160% 0;
+  clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%);
+  animation: brilhoSeda 1800ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+@keyframes brilhoSeda {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sedaBrilho {
+    animation: none;
+  }
 }
 
 .fitaTexto {
@@ -180,6 +204,45 @@
   font-variant-numeric: tabular-nums;
 }
 
+.quantidadeLinha {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+}
+
+.quantidadeEntrada {
+  min-width: 2.5ch;
+  max-width: 6.5ch;
+  min-height: 44px;
+  padding: 2px 8px;
+  border: 1px solid rgb(201 154 63 / 0.55);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.72);
+  color: var(--cg-tinta);
+  font-family: var(--cg-fonte-titulo);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.quantidadeEntrada:focus {
+  border-color: var(--cg-ouro);
+  outline: 2px solid rgb(201 154 63 / 0.3);
+  outline-offset: 1px;
+}
+
+.quantidadeUnidade {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--cg-tinta);
+  cursor: pointer;
+}
+
 .quantidadeValor strong {
   font-family: var(--cg-fonte-titulo);
   font-size: 2rem;
@@ -209,6 +272,11 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+
+.atalho:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .atalho[aria-pressed='true'] {
@@ -570,7 +638,7 @@
 @media (hover: hover) {
   .celula[data-estado='disponivel']:hover,
   .passo:not(:disabled):hover,
-  .atalho:hover,
+  .atalho:not(:disabled):hover,
   .faixa:not([aria-selected='true']):hover {
     border-color: var(--cg-ouro-claro);
   }
@@ -676,4 +744,68 @@
   background: var(--cg-noite);
   color: var(--cg-papel-claro);
   box-shadow: none;
+}
+
+/* ---------- Cartão de compra: nome, quantidade e pagar ---------- */
+
+.compra {
+  text-align: left;
+}
+
+.compra .secaoTitulo {
+  text-align: center;
+}
+
+/* No papel claro o placeholder da noite some; aqui ele fica em tinta suave */
+.compra input::placeholder {
+  color: #7a849a;
+}
+
+.compra input:hover {
+  border-color: rgb(11 23 48 / 0.3);
+}
+
+.compra .quantidade {
+  margin-top: var(--cg-espaco-2);
+}
+
+.ganho {
+  font-size: var(--cg-texto-sm);
+  line-height: 1.45;
+  color: var(--cg-tinta-suave);
+  text-align: center;
+}
+
+.erroCompra {
+  font-size: var(--cg-texto-sm);
+  font-weight: 500;
+  color: #a1281e;
+}
+
+/* O botão acompanha a rolagem dentro do cartão: no celular ele fica sempre à
+   vista enquanto o cartão está na tela, sem gaveta nem gesto escondido. */
+.pagarFixo {
+  position: sticky;
+  bottom: calc(var(--cg-espaco-3) + env(safe-area-inset-bottom));
+  z-index: 2;
+  margin: var(--cg-espaco-2) -8px 0;
+  padding: var(--cg-espaco-4) 8px 0;
+  /* Faixa de papel atrás do botão: o que rola por baixo some em vez de aparecer pela borda */
+  background: linear-gradient(180deg, rgb(246 248 251 / 0), var(--cg-papel-claro) 40%);
+}
+
+.pagarCartao {
+  width: 100%;
+  box-shadow: 0 10px 24px rgb(11 23 48 / 0.25);
+}
+
+/* Vendas encerradas: o ponto apaga (anel vazio, sem pulsar) e o texto fica suave */
+.aoVivo[data-fechada] {
+  color: rgb(246 248 251 / 0.62);
+}
+
+.aoVivo[data-fechada]::before {
+  border: 1.5px solid rgb(246 248 251 / 0.5);
+  background: transparent;
+  animation: none;
 }

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import {
+  checkBonusCode,
   ApiError,
   fetchNumberBoard,
   fetchPadrinhoPhotos,
@@ -20,6 +21,7 @@ import { parseRealtimeEvent } from '@/lib/sse';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
 import acesso from '../_acesso/acesso.module.css';
 import { convite } from '../_convite/Convite';
+import { codigoNaMensagem, normalizarCodigo } from '../_festa/desafios';
 import { livresFora, sortearPedacos } from '../_festa/escolha';
 import { BoasVindasPadrinho } from './BoasVindasPadrinho';
 import { FotosPadrinho } from './FotosPadrinho';
@@ -32,7 +34,10 @@ import estilo from './padrinho.module.css';
  * deste celular. Fundo noite e linguagem das telas de acesso.
  */
 
-type Venda = { nome: string; pedacos: number[]; centavos: number; hora: string };
+/** bonus (sim ou não) é das vendas antigas guardadas no aparelho; bonusCount diz quantos. */
+type Venda = { nome: string; pedacos: number[]; centavos: number; hora: string; bonus?: boolean; bonusCount?: number };
+
+const bonusDaVenda = (v: Venda) => v.bonusCount ?? (v.bonus ? 1 : 0);
 type Passo = 'pin' | 'quantidade' | 'nome' | 'recibo';
 
 const ATALHOS = [1, 2, 5];
@@ -55,6 +60,13 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
   const [quantidade, setQuantidade] = useState(1);
   const [nome, setNome] = useState('');
   const [erro, setErro] = useState<string | null>(null);
+  // Pedaço bônus de desafio, também para quem paga em dinheiro
+  const [abrindoBonus, setAbrindoBonus] = useState(false);
+  const [codigo, setCodigo] = useState('');
+  // Vários desafios cumpridos, uma venda só: cada código deixa 1 pedaço de graça
+  const [bonus, setBonus] = useState<string[]>([]);
+  const [respostaBonus, setRespostaBonus] = useState<string | null>(null);
+  const [conferindo, setConferindo] = useState(false);
   const [recibo, setRecibo] = useState<Venda | null>(null);
   const [hoje, setHoje] = useState<Venda[]>([]);
   const [registrando, iniciar] = useTransition();
@@ -161,8 +173,38 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
 
   const livres = celulas ? livresFora(celulas, []).length : null;
   const maximo = Math.max(0, Math.min(50, livres ?? 50));
-  const centavos = quantidade * valor;
+  // Cada bônus deixa 1 pedaço de graça e 1 pedaço é sempre pago: mesma regra do PIX
+  const gratis = Math.max(0, Math.min(bonus.length, quantidade - 1));
+  const centavos = (quantidade - gratis) * valor;
   const ultimosNomes = [...new Set(hoje.map((v) => v.nome))].slice(0, 3);
+
+  async function conferirBonus() {
+    const c = normalizarCodigo(codigo);
+    if (!c) return setRespostaBonus('O código tem 6 letras.');
+    if (bonus.includes(c)) return setRespostaBonus('Esse código já está nesta venda.');
+    setConferindo(true);
+    setRespostaBonus(null);
+    try {
+      const r = await checkBonusCode(slug, c);
+      if (!r.valid) {
+        setRespostaBonus('Esse código não vale: já foi usado ou não existe.');
+        return;
+      }
+      setBonus((atuais) => [...atuais, c]);
+      setAbrindoBonus(false);
+      setCodigo('');
+    } catch {
+      setRespostaBonus('Sem conexão para conferir. Tentem de novo.');
+    } finally {
+      setConferindo(false);
+    }
+  }
+
+  function tirarBonus(c: string) {
+    setBonus((atuais) => atuais.filter((b) => b !== c));
+    setCodigo('');
+    setRespostaBonus(null);
+  }
 
   function registrar() {
     if (!celulas) return;
@@ -174,23 +216,46 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
     }
     iniciar(async () => {
       try {
-        await padrinhoMarkPaid(slug, { pin, buyerName: nome.trim(), numberIds: pedacos });
+        const usarBonus = bonus.slice(0, gratis);
+        await padrinhoMarkPaid(slug, {
+          pin,
+          buyerName: nome.trim(),
+          numberIds: pedacos,
+          bonusCodes: usarBonus.length > 0 ? usarBonus : undefined,
+        });
         const venda: Venda = {
           nome: nome.trim(),
           pedacos,
-          centavos: pedacos.length * valor,
+          centavos: (pedacos.length - usarBonus.length) * valor,
           hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          bonus: usarBonus.length > 0,
+          bonusCount: usarBonus.length,
         };
         guardarHoje([venda, ...hoje]);
         setRecibo(venda);
         setPasso('recibo');
-        avisar('Venda registrada.', `${venda.nome} · ${formatBRL(venda.centavos)}`);
+        avisar(
+          usarBonus.length === 0
+            ? 'Venda registrada.'
+            : usarBonus.length === 1
+              ? 'Venda registrada com bônus.'
+              : `Venda registrada com ${usarBonus.length} bônus.`,
+          `${venda.nome} · ${formatBRL(venda.centavos)}`,
+        );
+        setBonus([]);
         void carregar().catch(() => undefined);
       } catch (err) {
         if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
           setPin('');
           setErroPin('Digitem o PIN de novo para continuar. A venda não foi registrada.');
           setPasso('pin');
+          return;
+        }
+        // Bônus usado por outra pessoa no meio do caminho: sai o que a API citou e pede para registrar de novo
+        if (err instanceof ApiError && (err.status === 409 || err.status === 400) && /bônus/i.test(err.message)) {
+          const usado = codigoNaMensagem(err.message);
+          setBonus((atuais) => (usado ? atuais.filter((c) => c !== usado) : []));
+          setErro('Um bônus já tinha sido usado e saiu da venda. O total foi refeito; toquem em "Recebi o dinheiro" de novo.');
           return;
         }
         // A API usa 409 tanto para "vendas encerradas" quanto para pedaço já vendido: a mensagem separa os dois
@@ -212,6 +277,10 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
   function novaVenda() {
     setQuantidade(1);
     setNome('');
+    setBonus([]);
+    setCodigo('');
+    setRespostaBonus(null);
+    setAbrindoBonus(false);
     setRecibo(null);
     setErro(null);
     setPasso('quantidade');
@@ -233,6 +302,7 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
                 <p>{v.nome}</p>
                 <p className={estilo.suave}>
                   {v.pedacos.map(formatRaffleNumber).join(', ')} · {v.hora}
+                  {bonusDaVenda(v) > 0 ? ` · ${bonusDaVenda(v)} bônus` : ''}
                 </p>
               </div>
               <strong>{formatBRL(v.centavos)}</strong>
@@ -254,8 +324,13 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
         {passo === 'pin' ? (
           <span />
         ) : (
-          <span className={estilo.conexao} data-off={semConexao ? '' : undefined}>
-            {semConexao ? 'reconectando' : 'ao vivo'}
+          // Sem conexão o aviso de reconectar vem primeiro: a tela pode estar atrasada
+          <span
+            className={estilo.conexao}
+            data-off={semConexao ? '' : undefined}
+            data-fechada={!semConexao && fechadas ? '' : undefined}
+          >
+            {semConexao ? 'Reconectando' : fechadas ? 'Vendas encerradas' : 'Vendas abertas'}
           </span>
         )}
       </header>
@@ -395,6 +470,7 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
         <main className={estilo.coluna}>
           <p className={estilo.valorCada}>
             {plural(quantidade)}, {formatBRL(centavos)}
+            {gratis > 0 ? ` com ${gratis} de bônus` : ''}
           </p>
           <h1 className={estilo.titulo}>Quem está pagando?</h1>
           <div className={acesso.campo}>
@@ -422,6 +498,47 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
               ))}
             </div>
           ) : null}
+          <div className={estilo.bonus}>
+            {bonus.map((c, i) => (
+              <p key={c} className={estilo.bonusOk} role="status">
+                <span>
+                  Bônus <strong>{c}</strong>: {i < gratis ? '1 pedaço sai de graça.' : `vale com ${i + 2} pedaços ou mais.`}
+                </span>
+                <button type="button" className={estilo.linkBonus} onClick={() => tirarBonus(c)}>
+                  Tirar
+                </button>
+              </p>
+            ))}
+            {abrindoBonus ? (
+              <div className={estilo.codigoBonus}>
+                <input
+                  className={acesso.entrada}
+                  aria-label="Código do pedaço bônus"
+                  placeholder="Código de 6 letras"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  maxLength={6}
+                  value={codigo}
+                  onChange={(e) => {
+                    setCodigo(e.target.value.toUpperCase());
+                    setRespostaBonus(null);
+                  }}
+                />
+                <button type="button" className={estilo.atalho} disabled={conferindo} onClick={() => void conferirBonus()}>
+                  {conferindo ? 'Conferindo…' : 'Usar'}
+                </button>
+                {respostaBonus ? (
+                  <p className={estilo.respostaBonus} role="status">
+                    {respostaBonus}
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <button type="button" className={estilo.linkBonus} onClick={() => setAbrindoBonus(true)}>
+                {bonus.length > 0 ? 'Tem outro código de bônus?' : 'O convidado tem um código de bônus?'}
+              </button>
+            )}
+          </div>
           {erro ? (
             <p className={acesso.alerta} role="alert">
               {erro}
@@ -453,6 +570,10 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
             <p className={estilo.reciboNome}>{recibo.nome}</p>
             <p className={estilo.reciboPedacos}>{recibo.pedacos.map(formatRaffleNumber).join(', ')}</p>
             <p className={estilo.total}>{formatBRL(recibo.centavos)}</p>
+            {bonusDaVenda(recibo) === 1 ? <p className={estilo.suave}>com 1 pedaço bônus de desafio</p> : null}
+            {bonusDaVenda(recibo) > 1 ? (
+              <p className={estilo.suave}>com {bonusDaVenda(recibo)} pedaços bônus de desafio</p>
+            ) : null}
             <p className={estilo.suave}>às {recibo.hora}</p>
           </div>
           <div className={estilo.rodape}>

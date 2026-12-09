@@ -6,16 +6,25 @@ import { fetchPublicEvent } from '@/lib/api';
 
 type Props = {
   params: Promise<{ slug: string; id: string }>;
+  searchParams: Promise<{ t?: string | string[] }>;
 };
 
-export const metadata = { title: 'Seu pedido', robots: { index: false, follow: false } };
+export const metadata = { title: 'Seu pedido', robots: { index: false, follow: false }, referrer: 'no-referrer' };
 
 // Pedido do convidado dentro da festa (guia/telas/pedido.md).
-export default async function PedidoDaFesta({ params }: Props) {
+// O segmento [id] recebe o token aleatório do pedido (sem ordem numérica).
+// Links antigos com ID numérico só são aceitos quando acompanhados de ?t=<token>.
+export default async function PedidoDaFesta({ params, searchParams }: Props) {
   const { slug, id } = await params;
-  const orderId = Number(id);
+  const { t } = await searchParams;
+  const tokenQuery = Array.isArray(t) ? t[0] : t;
 
-  if (!Number.isInteger(orderId) || orderId < 1) {
+  const ehIdNumerico = /^\d+$/.test(id);
+  const orderId = ehIdNumerico ? Number(id) : undefined;
+  const ehTokenDireto = !ehIdNumerico && /^[A-Za-z0-9_-]{16,128}$/.test(id);
+  const valido = ehTokenDireto || (ehIdNumerico && Number.isInteger(orderId) && (orderId ?? 0) >= 1 && !!tokenQuery);
+
+  if (!valido) {
     return (
       <div className={acesso.pagina}>
         <main className={estilo.coluna}>
@@ -37,5 +46,9 @@ export default async function PedidoDaFesta({ params }: Props) {
     // Sem o nome do casal o comprovante mostra a marca
   }
 
-  return <PedidoConvidado orderId={orderId} backHref={`/e/${slug}`} coupleNames={coupleNames} />;
+  return ehTokenDireto ? (
+    <PedidoConvidado orderToken={id} slug={slug} backHref={`/e/${slug}`} coupleNames={coupleNames} />
+  ) : (
+    <PedidoConvidado orderId={orderId} slug={slug} token={tokenQuery} backHref={`/e/${slug}`} coupleNames={coupleNames} />
+  );
 }

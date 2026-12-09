@@ -16,12 +16,7 @@ describe('verifyStripeWebhookSignature', () => {
   it('accepts a valid signature within tolerance', () => {
     const header = sign(body, timestamp);
     expect(
-      verifyStripeWebhookSignature(
-        body,
-        header,
-        secret,
-        timestamp * 1000,
-      ),
+      verifyStripeWebhookSignature(body, header, secret, timestamp * 1000),
     ).toBe(true);
   });
 

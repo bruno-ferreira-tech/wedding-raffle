@@ -1,0 +1,314 @@
+/* O sorteio no telão (Sorteio.tsx). Medidas em px do palco de 1920x1080.
+   Só transform e opacity animam; cada efeito toca uma vez. */
+
+/* ---------- A roleta ---------- */
+
+.casa {
+  position: relative;
+  display: block;
+  width: 200px;
+  height: 280px;
+  overflow: hidden;
+  border: 1.5px solid rgb(231 205 140 / 0.5);
+  border-radius: 2px;
+  background: rgb(11 23 48 / 0.55);
+  font-family: var(--cg-fonte-titulo);
+  font-size: 230px;
+  font-weight: 600;
+  line-height: 280px;
+  text-align: center;
+  font-variant-numeric: lining-nums tabular-nums;
+  transition:
+    border-color 300ms ease,
+    color 300ms ease;
+}
+
+/* Sombra em cima e embaixo, como a janela de um rolo de verdade */
+.casa::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(6 12 28 / 0.75), transparent 28%, transparent 72%, rgb(6 12 28 / 0.75));
+}
+
+.fita {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+.fita span {
+  display: block;
+  height: 280px;
+}
+
+.estatico {
+  display: block;
+  height: 280px;
+  animation: aparece 300ms ease-out;
+}
+
+@keyframes aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Casa travada: filete e número em ouro, com um tranco curto de escala */
+.casa[data-travado] {
+  border-color: var(--cg-ouro);
+  color: var(--cg-ouro-claro);
+  animation: trava 360ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.casa[data-travado]::after {
+  background: linear-gradient(180deg, rgb(6 12 28 / 0.5), transparent 22%, transparent 78%, rgb(6 12 28 / 0.5));
+}
+
+@keyframes trava {
+  40% {
+    transform: scale(1.06);
+  }
+}
+
+/* ---------- A cortina: o tecido da gravata, com pregas ---------- */
+
+.cortina {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cortinaEsquerda,
+.cortinaDireita {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  background:
+    /* pregas: faixas de sombra e luz na vertical */
+    repeating-linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.28) 0 22px,
+      rgb(255 255 255 / 0.05) 22px 58px,
+      rgb(0 0 0 / 0.12) 58px 84px
+    ),
+    /* as listras douradas da gravata */
+    repeating-linear-gradient(
+      -35deg,
+      transparent 0 70px,
+      rgb(201 154 63 / 0.55) 70px 73px,
+      transparent 73px 80px,
+      rgb(231 205 140 / 0.35) 80px 81.5px,
+      transparent 81.5px 100px
+    ),
+    linear-gradient(180deg, #22376f, var(--cg-seda) 50%, #101c3f);
+  box-shadow: 0 0 80px rgb(0 0 0 / 0.6);
+  animation-duration: 800ms;
+  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+  animation-fill-mode: both;
+}
+
+.cortinaEsquerda {
+  left: 0;
+  border-right: 4px solid var(--cg-ouro);
+  animation-name: fechaEsquerda;
+}
+
+.cortinaDireita {
+  right: 0;
+  border-left: 4px solid var(--cg-ouro);
+  animation-name: fechaDireita;
+}
+
+/* Ao abrir: parte fechada, espera um instante e abre devagar */
+.cortina[data-abrindo] .cortinaEsquerda,
+.cortina[data-abrindo] .cortinaDireita {
+  animation-duration: 1400ms;
+  animation-delay: 200ms;
+}
+
+.cortina[data-abrindo] .cortinaEsquerda {
+  animation-name: abreEsquerda;
+}
+
+.cortina[data-abrindo] .cortinaDireita {
+  animation-name: abreDireita;
+}
+
+@keyframes fechaEsquerda {
+  from {
+    transform: translateX(-102%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes fechaDireita {
+  from {
+    transform: translateX(102%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes abreEsquerda {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-102%);
+  }
+}
+
+@keyframes abreDireita {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(102%);
+  }
+}
+
+/* ---------- Os holofotes: dois feixes dourados presos no alto ---------- */
+
+.holofotes {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.holofotes span {
+  position: absolute;
+  top: -140px;
+  width: 620px;
+  height: 1500px;
+  transform-origin: 50% 0;
+  background: linear-gradient(180deg, rgb(231 205 140 / 0.62), rgb(231 205 140 / 0.2) 55%, transparent 92%);
+  clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+
+/* O nome da animação vai escrito em cada lado: o CSS Modules renomeia keyframes, não variáveis */
+.holofotes span[data-lado='esquerda'] {
+  left: calc(14% - 310px);
+  animation:
+    acende 600ms ease-out 250ms forwards,
+    varreEsquerda 2800ms cubic-bezier(0.77, 0, 0.175, 1) 250ms both;
+}
+
+.holofotes span[data-lado='direita'] {
+  right: calc(14% - 310px);
+  animation:
+    acende 600ms ease-out 250ms forwards,
+    varreDireita 2800ms cubic-bezier(0.77, 0, 0.175, 1) 250ms both;
+}
+
+@keyframes acende {
+  to {
+    opacity: 0.85;
+  }
+}
+
+/* Cada feixe cruza a tela uma vez e para mirando o nome, no centro */
+@keyframes varreEsquerda {
+  0% {
+    transform: rotate(28deg);
+  }
+  55% {
+    transform: rotate(-40deg);
+  }
+  100% {
+    transform: rotate(-24deg);
+  }
+}
+
+@keyframes varreDireita {
+  0% {
+    transform: rotate(-28deg);
+  }
+  55% {
+    transform: rotate(40deg);
+  }
+  100% {
+    transform: rotate(24deg);
+  }
+}
+
+/* ---------- A chuva de pedaços da gravata ---------- */
+
+.chuva {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.chuva span {
+  position: absolute;
+  top: -160px;
+  width: calc(40px * var(--tamanho));
+  height: calc(96px * var(--tamanho));
+  background:
+    repeating-linear-gradient(
+      -35deg,
+      transparent 0 12px,
+      var(--cg-ouro) 12px 14px,
+      transparent 14px 17px,
+      var(--cg-ouro-claro) 17px 18px,
+      transparent 18px 26px
+    ),
+    linear-gradient(180deg, #2a3f7a, var(--cg-seda));
+  /* A ponta da gravata: reta em cima, em bico embaixo */
+  clip-path: polygon(0 0, 100% 0, 100% 74%, 50% 100%, 0 74%);
+  opacity: 0;
+  animation: cai 4200ms cubic-bezier(0.4, 0, 0.75, 0.6) both;
+}
+
+@keyframes cai {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(1400px) rotate(var(--giro));
+  }
+}
+
+/* ---------- Movimento reduzido: sem giro, sem cortina, sem varrer, sem chuva ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .casa[data-travado] {
+    animation: none;
+  }
+
+  .cortina,
+  .chuva {
+    display: none;
+  }
+
+  .holofotes span[data-lado='esquerda'],
+  .holofotes span[data-lado='direita'] {
+    animation: acende 600ms ease-out forwards;
+  }
+
+  .holofotes span[data-lado='esquerda'] {
+    transform: rotate(-24deg);
+  }
+
+  .holofotes span[data-lado='direita'] {
+    transform: rotate(24deg);
+  }
+}

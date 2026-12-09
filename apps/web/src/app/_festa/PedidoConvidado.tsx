@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   confirmFakePayment,
+  confirmFakePaymentByToken,
   fetchOrder,
+  fetchOrderByToken,
   isFakePaymentProvider,
   type OrderResponse,
 } from '@/lib/api';
@@ -32,11 +34,20 @@ function relogio(ms: number) {
 }
 
 export function PedidoConvidado({
+  orderToken,
   orderId,
+  slug,
+  token: tokenDaUrl,
   backHref,
   coupleNames,
 }: {
-  orderId: number;
+  /** Token aleatório do pedido (URL padrão /pedido/<token>). */
+  orderToken?: string;
+  /** ID numérico legado (só funciona acompanhado de ?t=<token>). */
+  orderId?: number;
+  slug?: string;
+  /** Segredo do pedido em links legados (?t=). Sem fallback local. */
+  token?: string;
   backHref: string;
   coupleNames?: string;
 }) {
@@ -55,7 +66,15 @@ export function PedidoConvidado({
   const jaCarregou = useRef(false);
   const buscar = useCallback(async () => {
     try {
-      const p = await fetchOrder(orderId);
+      const p = orderToken
+        ? await fetchOrderByToken(orderToken, slug)
+        : orderId !== undefined
+          ? await fetchOrder(orderId, tokenDaUrl, slug)
+          : null;
+      if (!p) {
+        setFalhaInicial(true);
+        return;
+      }
       jaCarregou.current = true;
       setPedido(p);
       setSemConexao(false);
@@ -64,7 +83,7 @@ export function PedidoConvidado({
       if (jaCarregou.current) setSemConexao(true);
       else setFalhaInicial(true);
     }
-  }, [orderId]);
+  }, [orderToken, orderId, slug, tokenDaUrl]);
 
   useEffect(() => {
     void buscar();
@@ -124,13 +143,19 @@ export function PedidoConvidado({
   async function simular() {
     setSimulando(true);
     try {
-      setPedido(await confirmFakePayment(orderId));
+      if (orderToken) {
+        setPedido(await confirmFakePaymentByToken(orderToken, slug));
+      } else if (orderId !== undefined) {
+        setPedido(await confirmFakePayment(orderId, tokenDaUrl, slug));
+      }
     } finally {
       setSimulando(false);
     }
   }
 
   const n = pedido?.numberIds.length ?? 0;
+  // Pedidos antigos só dizem se teve bônus; os novos dizem quantos
+  const gratis = pedido?.bonusCount ?? (pedido?.bonus ? 1 : 0);
   const pagoEm = pedido?.paidAt
     ? dataHoraBrasilia(pedido.paidAt)
     : null;
@@ -182,7 +207,7 @@ export function PedidoConvidado({
                 </h1>
                 <p className={acesso.apoio}>
                   Pagamento de {plural(n)}
-                  {pedido.bonus ? ', com 1 de graça pelo bônus do desafio' : ''}.
+                  {gratis === 1 ? ', com 1 de graça pelo bônus do desafio' : gratis > 1 ? `, com ${gratis} de graça pelos bônus dos desafios` : ''}.
                 </p>
                 <div className={`${convite.papel} ${estilo.cartaoPix}`}>
                 <p className={convite.sobrescrito}>valor do PIX</p>

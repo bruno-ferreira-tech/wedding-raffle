@@ -5,16 +5,23 @@ import estilo from '@/app/_festa/festa.module.css';
 
 type Props = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ t?: string | string[] }>;
 };
 
-export const metadata = { title: 'Seu pedido', robots: { index: false, follow: false } };
+export const metadata = { title: 'Seu pedido', robots: { index: false, follow: false }, referrer: 'no-referrer' };
 
 // Pedido sem a festa no endereço (links antigos). Mesmo visual da rota /e/[slug]/pedido/[id].
-export default async function PedidoPage({ params }: Props) {
+export default async function PedidoPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const orderId = Number(id);
+  const { t } = await searchParams;
+  const tokenQuery = Array.isArray(t) ? t[0] : t;
 
-  if (!Number.isInteger(orderId) || orderId < 1) {
+  const ehIdNumerico = /^\d+$/.test(id);
+  const orderId = ehIdNumerico ? Number(id) : undefined;
+  const ehTokenDireto = !ehIdNumerico && /^[A-Za-z0-9_-]{16,128}$/.test(id);
+  const valido = ehTokenDireto || (ehIdNumerico && Number.isInteger(orderId) && (orderId ?? 0) >= 1 && !!tokenQuery);
+
+  if (!valido) {
     return (
       <div className={acesso.pagina}>
         <main className={estilo.coluna}>
@@ -29,5 +36,9 @@ export default async function PedidoPage({ params }: Props) {
     );
   }
 
-  return <PedidoConvidado orderId={orderId} backHref="/" />;
+  return ehTokenDireto ? (
+    <PedidoConvidado orderToken={id} backHref="/" />
+  ) : (
+    <PedidoConvidado orderId={orderId} token={tokenQuery} backHref="/" />
+  );
 }

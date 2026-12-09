@@ -65,7 +65,7 @@ export function PreviaFesta({ casal, valor, tamanho }: { casal?: string; valor: 
           <span>
             <Casal nomes={nome} />
           </span>
-          <span className={estilo.aoVivo}>ao vivo</span>
+          <span className={estilo.aoVivo}>Vendas abertas</span>
         </div>
 
         <div className={estilo.telaCentro}>

@@ -34,9 +34,16 @@ export function situacaoDoDesafio(
 }
 
 /** Total da compra: com bônus e 2 pedaços ou mais, um sai de graça. */
-export function totalComBonus(pedacos: number, valorCentavos: number, temBonus: boolean) {
-  const gratis = temBonus && pedacos >= 2 ? 1 : 0;
+/** Cada bônus deixa 1 pedaço de graça, mas 1 pedaço é sempre pago. */
+export function totalComBonus(pedacos: number, valorCentavos: number, bonus: number | boolean) {
+  const disponiveis = typeof bonus === 'number' ? bonus : bonus ? 1 : 0;
+  const gratis = Math.max(0, Math.min(disponiveis, pedacos - 1));
   return { gratis, centavos: (pedacos - gratis) * valorCentavos };
+}
+
+/** O código de 6 letras citado numa mensagem de erro da API, se houver. */
+export function codigoNaMensagem(mensagem: string): string | null {
+  return /\b([A-Z]{6})\b/.exec(mensagem)?.[1] ?? null;
 }
 
 export function normalizarCodigo(valor: string): string | null {

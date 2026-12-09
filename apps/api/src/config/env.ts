@@ -78,7 +78,7 @@ export function reservationMinutes(): number {
 }
 
 export function maxNumbersPerOrder(): number {
-  return readInt('MAX_NUMBERS_PER_ORDER', 100, 1, 1000);
+  return readInt('MAX_NUMBERS_PER_ORDER', 5000, 1, 5000);
 }
 
 export function maxSseConnections(): number {
@@ -86,12 +86,12 @@ export function maxSseConnections(): number {
 }
 
 /**
- * Quando true, GET /orders/:id exige ?token= (o publicToken devolvido na
- * criação). Desligado por padrão para o front atual seguir funcionando;
- * ligue assim que o front passar a enviar o token.
+ * GET /orders/:id exige ?token= (o publicToken devolvido na criação): sem ele,
+ * quem troca o número na URL abriria o pedido de outra pessoa. Ligado por
+ * padrão; só desliga com REQUIRE_ORDER_TOKEN=false (testes e legado).
  */
 export function requireOrderToken(): boolean {
-  return process.env.REQUIRE_ORDER_TOKEN === 'true';
+  return process.env.REQUIRE_ORDER_TOKEN !== 'false';
 }
 
 /**

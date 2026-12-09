@@ -26,7 +26,10 @@ export class EventResolver {
   private static readonly TTL_MS = 5 * 60_000;
   private static readonly CACHE_MAX = 5_000;
 
-  /** slug → id. Slug não muda depois de criado, então o cache é seguro. */
+  /**
+   * slug → id. O slug só muda antes da primeira venda, e quem muda chama
+   * forgetSlug; o endereço antigo deixa de funcionar na hora.
+   */
   private readonly slugCache = new Map<string, { id: number; at: number }>();
   /** ids já confirmados como existentes. */
   private readonly idCache = new Map<number, number>();
@@ -81,6 +84,11 @@ export class EventResolver {
     if (this.slugCache.size >= EventResolver.CACHE_MAX) this.slugCache.clear();
     this.slugCache.set(ref, { id: row.id, at: Date.now() });
     return row.id;
+  }
+
+  /** Esquece um slug que deixou de existir (o casal trocou o endereço). */
+  forgetSlug(slug: string): void {
+    this.slugCache.delete(slug);
   }
 
   private async assertExists(id: number): Promise<number> {

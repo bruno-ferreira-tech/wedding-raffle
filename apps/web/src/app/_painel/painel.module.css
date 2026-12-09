@@ -602,3 +602,14 @@
     transition: none;
   }
 }
+
+/* Vendas encerradas: o ponto apaga (anel vazio, sem pulsar) e o texto fica suave */
+.aoVivo[data-fechada] {
+  color: rgb(246 248 251 / 0.62);
+}
+
+.aoVivo[data-fechada]::before {
+  border: 1.5px solid rgb(246 248 251 / 0.5);
+  background: transparent;
+  animation: none;
+}

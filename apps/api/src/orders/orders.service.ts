@@ -49,6 +49,8 @@ export type OrderResponse = {
   createdAt: string;
   /** O pedido levou 1 pedaço bônus de um desafio, sem cobrar. */
   bonus: boolean;
+  /** Quantos pedaços saíram de graça por bônus de desafio. */
+  bonusCount: number;
   /**
    * Segredo para acompanhar o pedido (GET /orders/:id?token=...). Só aparece
    * na resposta de criação ou para quem já apresentou o token.
@@ -110,10 +112,10 @@ export class OrdersService {
     );
     const event = await this.loadSalesInfo(eventId);
     const input = this.parseInput(body, event.totalNumbers);
-    const bonusCode = await this.parseBonusCode(body, eventId, input.numberIds);
+    const bonusCodes = await this.parseBonusCodes(body, eventId, input.quantity);
 
-    // Com bônus, um dos pedaços sai de graça.
-    const paidCount = input.numberIds.length - (bonusCode ? 1 : 0);
+    // Cada bônus deixa um pedaço de graça; pelo menos um é sempre pago.
+    const paidCount = input.quantity - bonusCodes.length;
     const amount = totalCents(paidCount, event.ticketPriceCents);
     const feeCents = this.computeFee(amount);
     const now = new Date();
@@ -121,21 +123,9 @@ export class OrdersService {
 
     const orderRow = await this.db.transaction(async (tx) => {
       await this.assertSalesOpen(tx, eventId);
-      await this.releaseExpiredHolding(tx, eventId, input.numberIds, now);
+      const numberIds = await this.resolveNumbers(tx, eventId, input, now);
 
-      let bonusCreditId: number | null = null;
-      if (bonusCode) {
-        const check = await this.challenges.findUsableBonus(
-          tx,
-          eventId,
-          bonusCode,
-          true,
-        );
-        if (!check.valid || !check.creditId) {
-          throw new ConflictException('Esse bônus já foi usado.');
-        }
-        bonusCreditId = check.creditId;
-      }
+      const bonusCreditIds = await this.lockBonuses(tx, eventId, bonusCodes);
 
       const [created] = await tx
         .insert(orders)
@@ -146,20 +136,28 @@ export class OrdersService {
           status: 'pending',
           totalCents: amount,
           feeCents,
-          numberIds: input.numberIds,
+          numberIds,
           expiresAt,
           publicToken: generateOrderToken(),
-          bonusCreditId,
+          bonusCreditId: bonusCreditIds[0] ?? null,
         })
         .returning();
 
-      await this.claimNumbers(tx, eventId, input, created.id, 'reservado', now);
+      await this.claimNumbers(
+        tx,
+        eventId,
+        input.buyerName,
+        numberIds,
+        created.id,
+        'reservado',
+        now,
+      );
 
-      if (bonusCreditId) {
+      if (bonusCreditIds.length > 0) {
         await tx
           .update(bonusCredits)
           .set({ status: 'reservado', orderId: created.id })
-          .where(eq(bonusCredits.id, bonusCreditId));
+          .where(inArray(bonusCredits.id, bonusCreditIds));
       }
       return created;
     });
@@ -222,14 +220,21 @@ export class OrdersService {
     const body = (rawBody ?? {}) as Record<string, unknown>;
     const event = await this.loadSalesInfo(eventId);
     const input = this.parseInput(body, event.totalNumbers);
+    // O convidado que cumpriu um desafio também pode usar o bônus pagando em
+    // dinheiro: mesma regra do PIX (2 pedaços ou mais, 1 sai de graça)
+    const bonusCodes = await this.parseBonusCodes(body, eventId, input.quantity);
 
-    const amount = totalCents(input.numberIds.length, event.ticketPriceCents);
+    const paidCount = input.quantity - bonusCodes.length;
+    const amount = totalCents(paidCount, event.ticketPriceCents);
     const feeCents = this.computeFee(amount);
     const paidAt = new Date();
 
     const orderRow = await this.db.transaction(async (tx) => {
       await this.assertSalesOpen(tx, eventId);
-      await this.releaseExpiredHolding(tx, eventId, input.numberIds, paidAt);
+      const numberIds = await this.resolveNumbers(tx, eventId, input, paidAt);
+
+      // Confere de novo com as linhas dos bônus travadas: dois usos ao mesmo tempo não passam
+      const bonusCreditIds = await this.lockBonuses(tx, eventId, bonusCodes);
 
       const [created] = await tx
         .insert(orders)
@@ -240,13 +245,29 @@ export class OrdersService {
           status: 'paid',
           totalCents: amount,
           feeCents,
-          numberIds: input.numberIds,
+          numberIds,
           paidAt,
           publicToken: generateOrderToken(),
+          bonusCreditId: bonusCreditIds[0] ?? null,
         })
         .returning();
 
-      await this.claimNumbers(tx, eventId, input, created.id, 'pago', paidAt);
+      await this.claimNumbers(
+        tx,
+        eventId,
+        input.buyerName,
+        numberIds,
+        created.id,
+        'pago',
+        paidAt,
+      );
+      // Pago na hora: os bônus já saem como usados
+      if (bonusCreditIds.length > 0) {
+        await tx
+          .update(bonusCredits)
+          .set({ status: 'usado', orderId: created.id, usedAt: paidAt })
+          .where(inArray(bonusCredits.id, bonusCreditIds));
+      }
       return created;
     });
 
@@ -280,6 +301,49 @@ export class OrdersService {
     }
 
     return this.toResponse(order, { includeToken: !!token });
+  }
+
+  async getByToken(
+    token: string,
+    event?: EventRef,
+  ): Promise<OrderResponse> {
+    const order = await this.findAuthorizedOrderByToken(token, event);
+
+    if (this.isPastGrace(order)) {
+      const settled = await this.settleExpiredOrder(order);
+      return this.toResponse(settled, { includeToken: true });
+    }
+
+    return this.toResponse(order, { includeToken: true });
+  }
+
+  /**
+   * Busca o pedido direto pelo token público (URL sem ID sequencial).
+   * - token inválido ou inexistente: 404;
+   * - casamento informado (slug ou id): o pedido tem que ser dele, senão 404.
+   */
+  private async findAuthorizedOrderByToken(
+    token: string,
+    event?: EventRef,
+  ): Promise<OrderRow> {
+    if (!token || token.length > 128) {
+      throw new NotFoundException('Pedido não encontrado');
+    }
+    const [order] = await this.db
+      .select()
+      .from(orders)
+      .where(eq(orders.publicToken, token))
+      .limit(1);
+    if (!order || !tokensMatch(token, order.publicToken)) {
+      throw new NotFoundException('Pedido não encontrado');
+    }
+    if (event !== undefined && event !== null && event !== '') {
+      const eventId = await this.resolver.resolveId(event);
+      if (order.eventId !== eventId) {
+        throw new NotFoundException('Pedido não encontrado');
+      }
+    }
+    return order;
   }
 
   /**
@@ -320,6 +384,19 @@ export class OrdersService {
   // ---------------------------------------------------------------------------
   // Confirmação de pagamento (webhook, reconciliador, botão fake)
   // ---------------------------------------------------------------------------
+
+  async confirmFakeByToken(
+    token: string,
+    event?: EventRef,
+  ): Promise<OrderResponse> {
+    if (process.env.PAYMENT_PROVIDER !== 'fake') {
+      throw new NotFoundException();
+    }
+    const order = await this.findAuthorizedOrderByToken(token, event);
+    return this.toResponse(await this.confirmPaidOrder(order), {
+      includeToken: true,
+    });
+  }
 
   async confirmFake(
     id: number,
@@ -560,47 +637,97 @@ export class OrdersService {
   // ---------------------------------------------------------------------------
 
   /**
-   * Código de bônus opcional. Confere antes da transação para calcular o
-   * valor; a transação confere de novo com a linha travada.
+   * Códigos de bônus opcionais: `bonusCodes` (lista) e/ou `bonusCode` (um só,
+   * como antes). Cada um deixa 1 pedaço de graça e pelo menos 1 pedaço é pago.
+   * Confere antes da transação para calcular o valor; a transação confere de
+   * novo com as linhas travadas.
    */
-  private async parseBonusCode(
+  private async parseBonusCodes(
     body: Record<string, unknown>,
     eventId: number,
-    numberIds: number[],
-  ): Promise<string | null> {
-    if (
-      body.bonusCode === undefined ||
-      body.bonusCode === null ||
-      body.bonusCode === ''
-    ) {
-      return null;
+    quantity: number,
+  ): Promise<string[]> {
+    const brutos: unknown[] = [];
+    if (Array.isArray(body.bonusCodes)) brutos.push(...body.bonusCodes);
+    else if (body.bonusCodes !== undefined && body.bonusCodes !== null) {
+      throw new BadRequestException('Códigos de bônus inválidos.');
     }
-    const code = normalizeBonusCode(body.bonusCode);
-    if (!code) {
-      throw new BadRequestException('Código de bônus inválido.');
+    if (body.bonusCode !== undefined && body.bonusCode !== null) {
+      brutos.push(body.bonusCode);
     }
-    if (numberIds.length < 2) {
+    const codes: string[] = [];
+    for (const bruto of brutos) {
+      if (bruto === '') continue;
+      const code = normalizeBonusCode(bruto);
+      if (!code) throw new BadRequestException('Código de bônus inválido.');
+      if (!codes.includes(code)) codes.push(code);
+    }
+    if (codes.length === 0) return [];
+    if (quantity < codes.length + 1) {
       throw new BadRequestException(
-        'O bônus vale junto com uma compra: escolha pelo menos 2 pedaços.',
+        codes.length === 1
+          ? 'O bônus vale junto com uma compra: escolha pelo menos 2 pedaços.'
+          : `Com ${codes.length} bônus, escolha pelo menos ${codes.length + 1} pedaços: 1 precisa ser pago.`,
       );
     }
-    const check = await this.challenges.findUsableBonus(this.db, eventId, code);
-    if (!check.valid) {
-      throw new ConflictException('Esse bônus não existe ou já foi usado.');
+    for (const code of codes) {
+      const check = await this.challenges.findUsableBonus(this.db, eventId, code);
+      if (!check.valid) {
+        throw new ConflictException(
+          `O bônus ${code} não existe ou já foi usado.`,
+        );
+      }
     }
-    return code;
+    return codes;
   }
 
+  /** Trava e confere cada bônus dentro da transação; devolve os ids na mesma ordem. */
+  private async lockBonuses(
+    tx: Tx,
+    eventId: number,
+    codes: string[],
+  ): Promise<number[]> {
+    const ids: number[] = [];
+    // Em ordem alfabética: duas compras com os mesmos códigos travam na mesma ordem
+    for (const code of [...codes].sort()) {
+      const check = await this.challenges.findUsableBonus(tx, eventId, code, true);
+      if (!check.valid || !check.creditId) {
+        throw new ConflictException(`O bônus ${code} já foi usado.`);
+      }
+      ids.push(check.creditId);
+    }
+    return ids;
+  }
+
+  /** O pedido foi pago: os bônus reservados nele passam a usados. */
   private async markBonusUsed(
     tx: Tx,
     order: OrderRow,
     at: Date,
   ): Promise<void> {
-    if (!order.bonusCreditId) return;
     await tx
       .update(bonusCredits)
-      .set({ status: 'usado', orderId: order.id, usedAt: at })
-      .where(eq(bonusCredits.id, order.bonusCreditId));
+      .set({ status: 'usado', usedAt: at })
+      .where(
+        and(
+          eq(bonusCredits.orderId, order.id),
+          eq(bonusCredits.status, 'reservado'),
+        ),
+      );
+  }
+
+  /** Quantos bônus este pedido levou (reservados ou já usados). */
+  private async countBonuses(orderId: number): Promise<number> {
+    const [row] = await this.db
+      .select({ total: count() })
+      .from(bonusCredits)
+      .where(
+        and(
+          eq(bonusCredits.orderId, orderId),
+          inArray(bonusCredits.status, ['reservado', 'usado']),
+        ),
+      );
+    return Number(row?.total ?? 0);
   }
 
   private parseInput(
@@ -609,7 +736,11 @@ export class OrdersService {
   ): CreateOrderInput {
     try {
       return parseCreateOrderInput(
-        { buyerName: body.buyerName, numberIds: body.numberIds },
+        {
+          buyerName: body.buyerName,
+          numberIds: body.numberIds,
+          quantity: body.quantity,
+        },
         { maxNumberId: totalNumbers, maxCount: maxNumbersPerOrder() },
       );
     } catch (err) {
@@ -657,6 +788,72 @@ export class OrdersService {
   }
 
   /**
+   * Define os números do pedido dentro da transação. Com números escolhidos
+   * (modo antigo), devolve os mesmos depois de liberar reservas vencidas.
+   * Só com a quantidade, sorteia números livres no próprio banco.
+   */
+  private async resolveNumbers(
+    tx: Tx,
+    eventId: number,
+    input: CreateOrderInput,
+    now: Date,
+  ): Promise<number[]> {
+    if (input.numberIds) {
+      await this.releaseExpiredHolding(tx, eventId, input.numberIds, now);
+      return input.numberIds;
+    }
+
+    let picked = await this.pickFreeNumbers(tx, eventId, input.quantity);
+    if (picked.length < input.quantity) {
+      // Perto do fim pode haver números presos em reservas vencidas que o
+      // ciclo de limpeza ainda não devolveu. Libera e tenta mais uma vez.
+      await this.releaseExpiredHolding(tx, eventId, undefined, now);
+      picked = await this.pickFreeNumbers(tx, eventId, input.quantity);
+    }
+    if (picked.length < input.quantity) {
+      const available = await this.countFreeNumbers(tx, eventId);
+      throw new ConflictException({
+        statusCode: 409,
+        message:
+          available === 0
+            ? 'Todos os pedaços já foram cortados.'
+            : `Restam só ${available} pedaço${available === 1 ? '' : 's'}.`,
+        available,
+      });
+    }
+    return picked;
+  }
+
+  /**
+   * Sorteia números livres e já os trava. `FOR UPDATE SKIP LOCKED` faz cada
+   * pedido simultâneo pular as linhas que outro pedido acabou de pegar: 100
+   * convidados ao mesmo tempo recebem números diferentes, sem esperar uns
+   * pelos outros e sem erro de conflito.
+   */
+  private async pickFreeNumbers(
+    tx: Tx,
+    eventId: number,
+    quantity: number,
+  ): Promise<number[]> {
+    const rows = (await tx.execute<{ id: number }>(
+      sql`select id from raffle_numbers
+        where event_id = ${eventId} and status = 'disponivel'
+        order by random()
+        limit ${quantity}
+        for update skip locked`,
+    )) as unknown as Array<{ id: number }>;
+    return rows.map((r) => Number(r.id)).sort((a, b) => a - b);
+  }
+
+  private async countFreeNumbers(tx: Tx, eventId: number): Promise<number> {
+    const rows = (await tx.execute<{ n: number }>(
+      sql`select count(*)::int as n from raffle_numbers
+        where event_id = ${eventId} and status = 'disponivel'`,
+    )) as unknown as Array<{ n: number }>;
+    return Number(rows[0]?.n ?? 0);
+  }
+
+  /**
    * Reserva atômica: UPDATE condicional em status = 'disponivel'. Se dois
    * convidados disputam o mesmo número, o Postgres serializa as linhas e só
    * um UPDATE afeta a linha; o outro recebe 409 e a transação é desfeita.
@@ -664,7 +861,8 @@ export class OrdersService {
   private async claimNumbers(
     tx: Tx,
     eventId: number,
-    input: CreateOrderInput,
+    buyerName: string,
+    numberIds: number[],
     orderId: number,
     status: 'reservado' | 'pago',
     at: Date,
@@ -674,21 +872,21 @@ export class OrdersService {
       .set({
         status,
         orderId,
-        buyerName: input.buyerName,
+        buyerName,
         updatedAt: at,
       })
       .where(
         and(
           eq(raffleNumbers.eventId, eventId),
-          inArray(raffleNumbers.id, input.numberIds),
+          inArray(raffleNumbers.id, numberIds),
           eq(raffleNumbers.status, 'disponivel'),
         ),
       )
       .returning({ id: raffleNumbers.id });
 
-    if (claimed.length !== input.numberIds.length) {
+    if (claimed.length !== numberIds.length) {
       const got = new Set(claimed.map((c) => c.id));
-      const missing = input.numberIds.filter((n) => !got.has(n));
+      const missing = numberIds.filter((n) => !got.has(n));
       throw new ConflictException({
         statusCode: 409,
         message: `Número(s) indisponível(is): ${missing.join(', ')}`,
@@ -700,12 +898,12 @@ export class OrdersService {
   /**
    * Antes de reservar, devolve à cartela os números que estão presos em
    * pedidos já vencidos (com folga). Assim o convidado não fica bloqueado
-   * esperando o ciclo de limpeza.
+   * esperando o ciclo de limpeza. Sem `numberIds`, olha a cartela inteira.
    */
   private async releaseExpiredHolding(
     tx: Tx,
     eventId: number,
-    numberIds: number[],
+    numberIds: number[] | undefined,
     now: Date,
   ): Promise<void> {
     const holders = tx
@@ -714,7 +912,7 @@ export class OrdersService {
       .where(
         and(
           eq(raffleNumbers.eventId, eventId),
-          inArray(raffleNumbers.id, numberIds),
+          numberIds ? inArray(raffleNumbers.id, numberIds) : undefined,
           eq(raffleNumbers.status, 'reservado'),
         ),
       );
@@ -997,6 +1195,7 @@ export class OrdersService {
       );
 
     numbers.sort((a, b) => a.id - b.id);
+    const bonusCount = await this.countBonuses(order.id);
 
     return {
       id: order.id,
@@ -1010,7 +1209,8 @@ export class OrdersService {
       expiresAt: order.expiresAt ? order.expiresAt.toISOString() : null,
       paidAt: order.paidAt ? order.paidAt.toISOString() : null,
       createdAt: order.createdAt.toISOString(),
-      bonus: order.bonusCreditId !== null,
+      bonus: bonusCount > 0,
+      bonusCount,
       ...(opts.includeToken && order.publicToken
         ? { publicToken: order.publicToken }
         : {}),

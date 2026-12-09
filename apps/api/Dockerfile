@@ -4,7 +4,7 @@ WORKDIR /app
 FROM base AS deps
 COPY package.json package-lock.json ./
 COPY apps/api/package.json ./apps/api/
-RUN npm ci --workspace=@wedding/api --include-workspace-root
+RUN npm ci --workspace=@wedding/api --include-workspace-root && mkdir -p apps/api/node_modules
 
 FROM base AS builder
 COPY package.json package-lock.json ./

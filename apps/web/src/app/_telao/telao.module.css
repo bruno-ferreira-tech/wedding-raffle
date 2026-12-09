@@ -9,7 +9,7 @@
   background: var(--cg-noite);
   color: var(--cg-papel-claro);
   font-family: var(--cg-fonte-texto);
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums lining-nums;
   cursor: none;
 }
@@ -34,7 +34,29 @@
 .seda {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 70% 75% at 50% 46%, #1e3164 0%, #15264f 42%, var(--cg-noite) 100%);
+  background: radial-gradient(ellipse 70% 75% at 50% 46%, #22386d 0%, #16284f 45%, var(--cg-noite) 100%);
+  overflow: hidden;
+}
+
+/* Luz que desliza pela seda bem devagar: a tela respira e nada fica parado no mesmo ponto */
+.seda::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(ellipse 38% 34% at 50% 48%, rgb(96 128 210 / 0.16), transparent 70%);
+  animation: luzNaSeda 90s ease-in-out infinite alternate;
+}
+
+@keyframes luzNaSeda {
+  0% {
+    transform: translate(-9%, -5%);
+  }
+  50% {
+    transform: translate(6%, 4%);
+  }
+  100% {
+    transform: translate(9%, -3%);
+  }
 }
 
 /* Par de fios dourados subindo para a direita, como as listras da gravata */
@@ -44,17 +66,17 @@
   background: repeating-linear-gradient(
     -35deg,
     transparent 0 200px,
-    var(--cg-ouro) 200px 203px,
-    transparent 203px 213px,
-    var(--cg-ouro) 213px 214px,
-    transparent 214px 240px
+    var(--cg-ouro) 200px 202px,
+    transparent 202px 212px,
+    var(--cg-ouro) 212px 213px,
+    transparent 213px 240px
   );
-  opacity: 0.13;
+  opacity: 0.08;
   transition: opacity 900ms var(--cg-saida);
 }
 
 .palco[data-destaque] .listras {
-  opacity: 0.3;
+  opacity: 0.22;
   animation: varre 1400ms var(--cg-saida);
 }
 
@@ -67,7 +89,7 @@
 .grao {
   position: absolute;
   inset: 0;
-  opacity: 0.07;
+  opacity: 0.035;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
@@ -177,12 +199,27 @@
   display: block;
   margin-top: 6px;
   font-family: var(--cg-fonte-titulo);
-  font-size: 220px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  color: var(--cg-ouro-claro);
+  font-size: 196px;
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.005em;
   white-space: nowrap;
+  /* Camada 1: o brilho que passa depois de cada venda (fica fora do texto em repouso).
+     Camada 2: o dourado, mais claro em cima, como luz batendo no metal. */
+  background-image:
+    linear-gradient(100deg, transparent 42%, rgb(255 249 232 / 0.9) 50%, transparent 58%),
+    linear-gradient(180deg, #f4e6bd 0%, #e4c784 55%, #c9a258 100%);
+  background-size:
+    300% 100%,
+    100% 100%;
+  background-position:
+    160% 0,
+    0 0;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 48px rgb(231 205 140 / 0.14));
 }
 
 .totalMedio {
@@ -198,7 +235,9 @@
 
 .contagem {
   margin: 0;
-  font-size: 46px;
+  font-size: 40px;
+  font-weight: 400;
+  color: rgb(246 248 251 / 0.86);
 }
 
 .aCaminho {
@@ -379,8 +418,7 @@
   justify-content: space-between;
   align-items: flex-end;
   gap: 64px;
-  padding-top: 28px;
-  border-top: 1px solid rgb(231 205 140 / 0.25);
+  padding-top: 24px;
 }
 
 .rodape > div:first-child {
@@ -476,8 +514,8 @@
 .faixaMetade {
   position: absolute;
   inset: 0;
-  background: var(--cg-papel-claro);
-  box-shadow: 0 40px 90px rgb(0 0 0 / 0.45);
+  background: #f8f3e7;
+  box-shadow: 0 28px 80px rgb(0 0 0 / 0.28);
   transition:
     transform 650ms var(--cg-troca) 220ms,
     opacity 650ms var(--cg-troca) 220ms;
@@ -764,5 +802,655 @@
 
   .digitoGira {
     animation-duration: 2s;
+  }
+}
+
+/* ---------- Antes da primeira venda: convite com o passo a passo ---------- */
+
+.convite {
+  gap: 0;
+}
+
+.casalConvite {
+  margin: 0;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 128px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.convite .ornamento {
+  margin: 28px auto;
+}
+
+/* O losango do ornamento respira devagar: a tela não parece travada, sem chamar atenção */
+.convite .ornamento::after {
+  animation: respira 5s ease-in-out infinite;
+}
+
+@keyframes respira {
+  50% {
+    opacity: 0.45;
+    transform: translate(-50%, -50%) rotate(45deg) scale(1.35);
+  }
+}
+
+.conviteCorpo {
+  display: flex;
+  align-items: center;
+  gap: 88px;
+  margin-top: 60px;
+  text-align: left;
+}
+
+.conviteQr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.conviteQr .url {
+  font-size: 28px;
+}
+
+.passos {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 46px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.passos li {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.passoNumero {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 2px solid var(--cg-ouro);
+  border-radius: 50%;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 42px;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--cg-ouro-claro);
+}
+
+.emJogo {
+  margin: 64px 0 0;
+  font-size: 38px;
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.78);
+}
+
+.emJogo b {
+  font-weight: 700;
+  color: var(--cg-papel-claro);
+}
+
+.losangoTexto {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 26px;
+  vertical-align: 0.2em;
+  background: var(--cg-ouro);
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .convite .ornamento::after {
+    animation: none;
+  }
+}
+
+/* ---------- Rei do PIX (na cena de repouso) ---------- */
+
+.maiorCorte {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  margin: 48px 0 0;
+  padding: 20px 44px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.045);
+  box-shadow: inset 0 0 0 1px rgb(231 205 140 / 0.16);
+  animation: reina 900ms var(--cg-saida) backwards;
+}
+
+/* Quando muda quem reina, o bloco entra de novo e um brilho dourado acende uma vez atrás */
+@keyframes reina {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.maiorCorte::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -40px -80px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(231 205 140 / 0.35), transparent);
+  opacity: 0;
+  animation: brilhoRei 1600ms ease-out;
+  pointer-events: none;
+}
+
+@keyframes brilhoRei {
+  30% {
+    opacity: 1;
+  }
+}
+
+.maiorCorteRotulo {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 36px;
+  font-style: italic;
+  font-weight: 400;
+  color: rgb(246 248 251 / 0.72);
+}
+
+.maiorCorteNome {
+  max-width: 640px;
+  overflow: hidden;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 48px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.maiorCorteValor {
+  font-size: 36px;
+  font-weight: 500;
+  color: var(--cg-ouro-claro);
+}
+
+/* Coroa pendurada no canto superior direito, de lado, balançando bem devagar */
+.coroa {
+  position: absolute;
+  top: -50px;
+  right: -40px;
+  width: 92px;
+  height: 72px;
+  transform-origin: 20% 90%;
+  transform: rotate(24deg);
+  filter: drop-shadow(0 4px 12px rgb(0 0 0 / 0.3));
+  animation:
+    chegaCoroa 1600ms var(--cg-saida),
+    balanca 6s ease-in-out 1600ms infinite;
+}
+
+@keyframes chegaCoroa {
+  0% {
+    opacity: 0;
+    transform: translateY(-30px) rotate(40deg);
+  }
+  45% {
+    opacity: 1;
+    transform: rotate(12deg);
+  }
+  75% {
+    transform: rotate(28deg);
+  }
+}
+
+@keyframes balanca {
+  50% {
+    transform: rotate(17deg);
+  }
+}
+
+/* ---------- Rodapé discreto ---------- */
+
+.ultimos {
+  min-width: 0;
+}
+
+.ultimosRotulo {
+  margin: 0 0 8px;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 28px;
+  font-style: italic;
+  font-weight: 400;
+  color: rgb(246 248 251 / 0.55);
+}
+
+.ultimosNomes {
+  display: flex;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  font-size: 32px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: rgb(246 248 251 / 0.8);
+}
+
+.ultimosNomes li {
+  animation: entraNome 700ms var(--cg-saida) backwards;
+}
+
+@keyframes entraNome {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.ultimosNomes li + li::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 22px;
+  background: var(--cg-ouro);
+  opacity: 0.7;
+  transform: rotate(45deg);
+  vertical-align: 0.22em;
+}
+
+.qrDiscreto {
+  margin: 0;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 30px;
+  font-style: italic;
+  font-weight: 400;
+  color: rgb(246 248 251 / 0.7);
+}
+
+.qrLegendado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+}
+
+.qrLegenda {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: rgb(246 248 251 / 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coroa {
+    animation: none;
+  }
+}
+
+/* Vendas encerradas: o ponto apaga (anel vazio, sem pulsar) e o texto fica suave */
+.aoVivo[data-fechada] {
+  color: rgb(246 248 251 / 0.62);
+}
+
+.aoVivo[data-fechada]::before {
+  border: 1.5px solid rgb(246 248 251 / 0.5);
+  background: transparent;
+  animation: none;
+}
+
+/* ---------- Aviso compacto: quem cortou, por cima da foto, sem tirá-la da tela ---------- */
+
+.fotoMoldura {
+  transition: translate 420ms var(--cg-saida);
+}
+
+/* A moldura desce um pouco para o aviso não cobrir a foto */
+.cenaFoto[data-aviso] .fotoMoldura {
+  translate: 0 46px;
+}
+
+.aviso {
+  position: absolute;
+  z-index: 3;
+  top: 22px;
+  right: 104px;
+  left: 104px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: 100px;
+  padding: 0 40px;
+  background: var(--cg-papel-claro);
+  color: var(--cg-noite);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.4);
+  animation: avisoEntra 520ms var(--cg-saida) backwards;
+}
+
+.aviso::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1.5px solid var(--cg-ouro);
+  pointer-events: none;
+}
+
+.aviso[data-saindo] {
+  animation: avisoSai 520ms var(--cg-saida) forwards;
+}
+
+@keyframes avisoEntra {
+  from {
+    opacity: 0;
+    transform: translateY(-130%);
+  }
+}
+
+@keyframes avisoSai {
+  to {
+    opacity: 0;
+    transform: translateY(-130%);
+  }
+}
+
+.avisoRotulo {
+  flex: none;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 32px;
+  font-style: italic;
+  color: var(--cg-tinta-suave);
+}
+
+.avisoNome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avisoApoio {
+  flex: none;
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cg-tinta);
+}
+
+.avisoApoio b {
+  font-weight: 700;
+  color: var(--cg-ouro-texto);
+}
+
+.avisoFila {
+  flex: none;
+  min-width: 56px;
+  padding: 6px 14px;
+  background: var(--cg-noite);
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--cg-ouro-claro);
+}
+
+/* ---------- Novo Rei do PIX: papel de ouro, coroa que cai, raios e brilho ---------- */
+
+.faixa[data-rei] .faixaMetade {
+  background: linear-gradient(100deg, #f3e2b0 0%, #e7cd8c 38%, #f8edc8 55%, #d9b45f 100%);
+}
+
+/* O brilho que varre a faixa uma vez, logo depois que ela entra */
+.faixa[data-rei]::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 18%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.65), transparent);
+  pointer-events: none;
+  animation: brilho 1100ms var(--cg-saida) 700ms both;
+}
+
+@keyframes brilho {
+  from {
+    opacity: 1;
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(560%) skewX(-18deg);
+  }
+}
+
+.faixaMiolo > .coroaRei {
+  width: 100px;
+  height: 80px;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.3));
+  animation: coroaCai 900ms cubic-bezier(0.34, 1.56, 0.64, 1) 350ms backwards;
+}
+
+@keyframes coroaCai {
+  from {
+    opacity: 0;
+    transform: translateY(-260px) rotate(-14deg) scale(1.4);
+  }
+}
+
+.raios {
+  position: absolute;
+  z-index: 2;
+  top: 540px;
+  left: 960px;
+  width: 2600px;
+  height: 2600px;
+  margin: -1300px 0 0 -1300px;
+  background: repeating-conic-gradient(rgb(231 205 140 / 0.3) 0deg 6deg, transparent 6deg 20deg);
+  mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+  pointer-events: none;
+  animation: raiosVida 8000ms linear both;
+}
+
+@keyframes raiosVida {
+  0% {
+    opacity: 0;
+    transform: rotate(0deg) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(32deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fotoMoldura {
+    transition: none;
+  }
+
+  .aviso,
+  .aviso[data-saindo],
+  .faixa[data-rei]::after,
+  .faixaMiolo > .coroaRei,
+  .raios {
+    animation: none;
+  }
+
+  .aviso[data-saindo] {
+    opacity: 0;
+  }
+
+  .raios {
+    opacity: 0.5;
+  }
+}
+/* Ponto que respira enquanto existe PIX a caminho */
+.pontoPix {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 12px 0 4px;
+  border-radius: 50%;
+  background: var(--cg-ouro-claro);
+  vertical-align: 0.18em;
+  animation: pontoPix 3s ease-in-out infinite;
+}
+
+@keyframes pontoPix {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seda::after,
+  .maiorCorte,
+  .maiorCorte::before,
+  .ultimosNomes li,
+  .pontoPix {
+    animation: none;
+  }
+
+  .maiorCorte::before {
+    opacity: 0;
+  }
+}
+
+/* ---------- Rodapé que reveza: últimos cortes e prêmios ---------- */
+
+/* Os dois painéis ocupam o mesmo lugar e trocam com um esmaecimento */
+.revezamento {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.revezamento > .ultimos {
+  grid-area: 1 / 1;
+  align-self: end;
+  opacity: 0;
+  transform: translateY(8px);
+  /* Quem sai some em 400 ms; quem entra espera essa saída para não encavalar os textos */
+  transition:
+    opacity 400ms ease-in,
+    transform 400ms ease-in;
+}
+
+.revezamento > .ultimos[data-visivel] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 700ms var(--cg-saida) 420ms,
+    transform 700ms var(--cg-saida) 420ms;
+}
+
+.revezamento .ultimosRotulo {
+  font-size: 32px;
+  color: rgb(246 248 251 / 0.66);
+}
+
+.revezamento .ultimosNomes {
+  align-items: flex-end;
+  font-size: inherit;
+  color: inherit;
+}
+
+.revezamento .ultimosNomes li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* O losango separador fica entre as colunas, na altura do nome */
+.revezamento .ultimosNomes li + li::before {
+  position: absolute;
+  margin: 0;
+  display: none;
+}
+
+.revezamento .ultimosNomes li + li {
+  margin-left: 0;
+  padding-left: 44px;
+  background: linear-gradient(var(--cg-ouro), var(--cg-ouro)) 18px 24px / 7px 7px no-repeat;
+}
+
+.ultimoNome {
+  overflow: hidden;
+  max-width: 300px;
+  font-family: var(--cg-fonte-titulo);
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgb(246 248 251 / 0.92);
+}
+
+.ultimoValor {
+  font-size: 26px;
+  font-weight: 500;
+  color: rgb(231 205 140 / 0.75);
+}
+
+/* O mais recente em dourado e um pouco maior; os anteriores vão perdendo força */
+.revezamento .ultimosNomes li:first-child .ultimoNome {
+  font-size: 46px;
+  color: var(--cg-ouro-claro);
+}
+
+.revezamento .ultimosNomes li:nth-child(4),
+.revezamento .ultimosNomes li:nth-child(5) {
+  opacity: 0.6;
+}
+
+.revezamento .ultimosNomes li:nth-child(3) {
+  opacity: 0.8;
+}
+
+.premiosRodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 32px;
+  font-weight: 500;
+  color: rgb(246 248 251 / 0.78);
+}
+
+.premiosRodape li[data-principal] {
+  font-family: var(--cg-fonte-titulo);
+  font-size: 48px;
+  font-weight: 500;
+  color: var(--cg-ouro-claro);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .revezamento > .ultimos {
+    transition: none;
+    transform: none;
   }
 }

@@ -9,6 +9,7 @@ import {
   updateDashboardEvent,
   type EventDetail,
 } from '@/lib/api';
+import { paraEndereco } from '@/lib/endereco';
 import { atributosChavePix } from '@/lib/pix';
 import { avisar } from '@/lib/avisos';
 import acesso from '../_acesso/acesso.module.css';
@@ -39,6 +40,8 @@ export function ConfigurarFesta() {
   const [festa, setFesta] = useState<EventDetail | null>(null);
   const [fase, setFase] = useState<'carregando' | 'pronto' | 'erro'>('carregando');
   const [casal, setCasal] = useState('');
+  const [endereco, setEndereco] = useState('');
+  const [dominio, setDominio] = useState('');
   const [data, setData] = useState('');
   const [mensagem, setMensagem] = useState('');
   const [valor, setValor] = useState(20);
@@ -61,6 +64,7 @@ export function ConfigurarFesta() {
       const f = await fetchDashboardEvent(lista[0].id);
       setFesta(f);
       setCasal(f.coupleNames);
+      setEndereco(f.slug);
       setData(f.eventDate ? f.eventDate.slice(0, 10) : '');
       setMensagem(f.welcomeMessage ?? '');
       const reais = Math.round(f.ticketPriceCents / 100);
@@ -88,7 +92,14 @@ export function ConfigurarFesta() {
     void carregar();
   }, [carregar]);
 
+  useEffect(() => {
+    setDominio(window.location.host);
+  }, []);
+
   const valorEscolhido = outro ? Number(outro) || 0 : valor;
+  const enderecoEditavel = festa?.slugEditable !== false;
+  const enderecoFinal = paraEndereco(endereco);
+  const enderecoDoNome = paraEndereco(casal);
 
   function salvar(e: FormEvent) {
     e.preventDefault();
@@ -100,9 +111,14 @@ export function ConfigurarFesta() {
     if (ev) return setErro(ev);
     const ep = erroDoPin(pin);
     if (ep) return setErro(`PIN dos padrinhos: ${ep}`);
+    const mudouEndereco = enderecoEditavel && enderecoFinal !== festa.slug;
+    if (mudouEndereco && enderecoFinal.length < 3) {
+      return setErro('O endereço da festa precisa de pelo menos 3 letras ou números.');
+    }
     iniciar(async () => {
       try {
         await updateDashboardEvent(festa.id, {
+          ...(mudouEndereco ? { slug: enderecoFinal } : {}),
           coupleNames: casal.trim(),
           title: `Casamento de ${casal.trim()}`,
           eventDate: data ? new Date(`${data}T12:00:00`).toISOString() : null,
@@ -164,6 +180,39 @@ export function ConfigurarFesta() {
                 </label>
                 <input id="cfg-data" type="date" className={acesso.entrada} value={data} onChange={(e) => setData(e.target.value)} />
               </div>
+            </div>
+            <div className={acesso.campo}>
+              <label htmlFor="cfg-endereco" className={acesso.rotulo}>
+                Endereço da festa
+              </label>
+              <div className={config.endereco}>
+                <span className={config.enderecoPrefixo} aria-hidden="true">
+                  {dominio ? `${dominio}/e/` : '/e/'}
+                </span>
+                <input
+                  id="cfg-endereco"
+                  className={acesso.entrada}
+                  value={endereco}
+                  readOnly={!enderecoEditavel}
+                  aria-describedby="cfg-endereco-dica"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={80}
+                  onChange={(e) => setEndereco(e.target.value)}
+                  onBlur={() => setEndereco((v) => paraEndereco(v) || v)}
+                />
+              </div>
+              <p id="cfg-endereco-dica" className={acesso.dica}>
+                {enderecoEditavel
+                  ? 'É o link e o QR Code que os convidados usam. Pode mudar até a primeira venda; depois fica fixo.'
+                  : 'Fixo desde a primeira venda: já está no QR Code das mesas e nos links dos convidados.'}
+              </p>
+              {enderecoEditavel && enderecoDoNome.length >= 3 && enderecoDoNome !== enderecoFinal ? (
+                <button type="button" className={config.sugestao} onClick={() => setEndereco(enderecoDoNome)}>
+                  Usar {enderecoDoNome}
+                </button>
+              ) : null}
             </div>
             <div className={acesso.campo}>
               <label htmlFor="cfg-mensagem" className={acesso.rotulo}>

@@ -5,12 +5,18 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, sum } from 'drizzle-orm';
+import { and, asc, count, desc, eq, sql, sum } from 'drizzle-orm';
 import { CoalescingCache } from '../common/coalescing-cache';
 import { serialize, type Serialized } from '../common/serialized';
 import { EventResolver, type EventRef } from '../common/event-resolver.service';
 import { DB, type Db } from '../db/db.module';
-import { drawResults, events, orders, raffleNumbers } from '../db/schema';
+import {
+  bonusCredits,
+  drawResults,
+  events,
+  orders,
+  raffleNumbers,
+} from '../db/schema';
 import {
   EVENT_BUS,
   REALTIME_EVENT_NAMES,
@@ -29,7 +35,25 @@ export type StateSnapshot = {
     numberId: number;
     buyerName: string;
     updatedAt: string;
+    /** Pedido do pedaço: o telão junta os pedaços de um pedido numa linha só. */
+    orderId: number | null;
+    /** O que foi pago no pedido inteiro (com bônus, 1 pedaço sai de graça). */
+    paidCents: number | null;
+    /** O pedido usou um pedaço bônus de desafio. */
+    bonus: boolean;
+    /** Quantos pedaços do pedido saíram de graça por bônus de desafio. */
+    bonusCount: number;
   }>;
+  /**
+   * O maior pedido pago da noite (PIX ou dinheiro com os padrinhos). Em
+   * empate fica quem pagou primeiro: para tomar o lugar é preciso passar.
+   */
+  maiorCorte: {
+    orderId: number;
+    buyerName: string;
+    totalCents: number;
+    pedacos: number;
+  } | null;
   drawResults: Array<{
     prizeIndex: number;
     prizeLabel: string;
@@ -91,39 +115,56 @@ export class StateService implements OnModuleInit, OnModuleDestroy {
       throw new NotFoundException('Casamento não encontrado.');
     }
 
-    const [statusCounts, [revenue], recentRows, winners] = await Promise.all([
-      this.db
-        .select({ status: raffleNumbers.status, total: count() })
-        .from(raffleNumbers)
-        .where(eq(raffleNumbers.eventId, eventId))
-        .groupBy(raffleNumbers.status),
-      // Soma o que foi efetivamente pago, não "pagos × preço atual": se o
-      // casal mudar o preço no meio da festa, o total não fica errado.
-      this.db
-        .select({ total: sum(orders.totalCents) })
-        .from(orders)
-        .where(and(eq(orders.eventId, eventId), eq(orders.status, 'paid'))),
-      this.db
-        .select({
-          numberId: raffleNumbers.id,
-          buyerName: raffleNumbers.buyerName,
-          updatedAt: raffleNumbers.updatedAt,
-        })
-        .from(raffleNumbers)
-        .where(
-          and(
-            eq(raffleNumbers.eventId, eventId),
-            eq(raffleNumbers.status, 'pago'),
-          ),
-        )
-        .orderBy(desc(raffleNumbers.updatedAt))
-        .limit(30),
-      this.db
-        .select()
-        .from(drawResults)
-        .where(eq(drawResults.eventId, eventId))
-        .orderBy(asc(drawResults.prizeIndex)),
-    ]);
+    const [statusCounts, [revenue], recentRows, winners, [maior]] =
+      await Promise.all([
+        this.db
+          .select({ status: raffleNumbers.status, total: count() })
+          .from(raffleNumbers)
+          .where(eq(raffleNumbers.eventId, eventId))
+          .groupBy(raffleNumbers.status),
+        // Soma o que foi efetivamente pago, não "pagos × preço atual": se o
+        // casal mudar o preço no meio da festa, o total não fica errado.
+        this.db
+          .select({ total: sum(orders.totalCents) })
+          .from(orders)
+          .where(and(eq(orders.eventId, eventId), eq(orders.status, 'paid'))),
+        this.db
+          .select({
+            numberId: raffleNumbers.id,
+            buyerName: raffleNumbers.buyerName,
+            updatedAt: raffleNumbers.updatedAt,
+            orderId: raffleNumbers.orderId,
+            paidCents: orders.totalCents,
+            // Um pedido pode levar vários bônus: conta os créditos ligados a ele
+            bonusCount: sql<number>`(select count(*)::int from ${bonusCredits} where ${bonusCredits.orderId} = ${orders.id} and ${bonusCredits.status} in ('reservado', 'usado'))`,
+          })
+          .from(raffleNumbers)
+          .leftJoin(orders, eq(orders.id, raffleNumbers.orderId))
+          .where(
+            and(
+              eq(raffleNumbers.eventId, eventId),
+              eq(raffleNumbers.status, 'pago'),
+            ),
+          )
+          .orderBy(desc(raffleNumbers.updatedAt))
+          .limit(30),
+        this.db
+          .select()
+          .from(drawResults)
+          .where(eq(drawResults.eventId, eventId))
+          .orderBy(asc(drawResults.prizeIndex)),
+        this.db
+          .select({
+            orderId: orders.id,
+            buyerName: orders.buyerName,
+            totalCents: orders.totalCents,
+            numberIds: orders.numberIds,
+          })
+          .from(orders)
+          .where(and(eq(orders.eventId, eventId), eq(orders.status, 'paid')))
+          .orderBy(desc(orders.totalCents), asc(orders.paidAt), asc(orders.id))
+          .limit(1),
+      ]);
 
     const counts = { disponivel: 0, reservado: 0, pago: 0 };
     for (const row of statusCounts) {
@@ -134,16 +175,30 @@ export class StateService implements OnModuleInit, OnModuleDestroy {
       salesStatus: event.salesStatus,
       counts,
       arrecadadoCents: Number(revenue?.total ?? 0),
-      recentSales: recentRows
-        .filter(
-          (r): r is { numberId: number; buyerName: string; updatedAt: Date } =>
-            r.buyerName != null,
-        )
-        .map((r) => ({
-          numberId: r.numberId,
-          buyerName: r.buyerName,
-          updatedAt: r.updatedAt.toISOString(),
-        })),
+      recentSales: recentRows.flatMap((r) =>
+        r.buyerName == null
+          ? []
+          : [
+              {
+                numberId: r.numberId,
+                buyerName: r.buyerName,
+                updatedAt: r.updatedAt.toISOString(),
+                orderId: r.orderId ?? null,
+                paidCents: r.paidCents ?? null,
+                bonus: Number(r.bonusCount ?? 0) > 0,
+                bonusCount: Number(r.bonusCount ?? 0),
+              },
+            ],
+      ),
+      maiorCorte:
+        maior && maior.totalCents > 0
+          ? {
+              orderId: maior.orderId,
+              buyerName: maior.buyerName,
+              totalCents: maior.totalCents,
+              pedacos: maior.numberIds.length,
+            }
+          : null,
       drawResults: winners.map((w) => ({
         prizeIndex: w.prizeIndex,
         prizeLabel: w.prizeLabel,

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { dimensoesReduzidas, motivoSemCamera, normalizarCodigo, situacaoDoDesafio, totalComBonus } from './desafios';
+import {
+  codigoNaMensagem,
+  dimensoesReduzidas,
+  motivoSemCamera,
+  normalizarCodigo,
+  situacaoDoDesafio,
+  totalComBonus,
+} from './desafios';
 
 describe('dimensoesReduzidas', () => {
   it('reduz pelo lado maior e mantém a proporção', () => {
@@ -43,8 +50,23 @@ describe('totalComBonus', () => {
     expect(totalComBonus(1, 2000, true)).toEqual({ gratis: 0, centavos: 2000 });
   });
 
+  it('com 2 bônus e 3 pedaços, só 1 é pago', () => {
+    expect(totalComBonus(3, 2000, 2)).toEqual({ gratis: 2, centavos: 2000 });
+  });
+
+  it('com 2 bônus e 2 pedaços, 1 é sempre pago', () => {
+    expect(totalComBonus(2, 2000, 2)).toEqual({ gratis: 1, centavos: 2000 });
+  });
+
   it('sem bônus, preço cheio', () => {
     expect(totalComBonus(3, 2000, false)).toEqual({ gratis: 0, centavos: 6000 });
+  });
+});
+
+describe('codigoNaMensagem', () => {
+  it('acha o código citado pela API', () => {
+    expect(codigoNaMensagem('O bônus ABCDEF já foi usado.')).toBe('ABCDEF');
+    expect(codigoNaMensagem('Esse bônus já foi usado.')).toBeNull();
   });
 });
 

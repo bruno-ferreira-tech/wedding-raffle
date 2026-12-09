@@ -51,7 +51,15 @@ export class EventsController {
   async padrinhoMarkPaid(
     @Req() req: Request,
     @Param('slug') slug: string,
-    @Body() body: { pin?: unknown; buyerName?: unknown; numberIds?: unknown },
+    @Body()
+    body: {
+      pin?: unknown;
+      buyerName?: unknown;
+      numberIds?: unknown;
+      quantity?: unknown;
+      bonusCode?: unknown;
+      bonusCodes?: unknown;
+    },
   ) {
     const verified = await this.eventsService.verifyPadrinhoPin(
       slug,
@@ -61,6 +69,9 @@ export class EventsController {
     return this.ordersService.markPaidForEvent(verified.eventId, {
       buyerName: body?.buyerName,
       numberIds: body?.numberIds,
+      quantity: body?.quantity,
+      bonusCode: body?.bonusCode,
+      bonusCodes: body?.bonusCodes,
     });
   }
 

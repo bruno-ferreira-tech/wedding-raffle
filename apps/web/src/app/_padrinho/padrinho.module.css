@@ -572,3 +572,68 @@
     font-size: 8rem;
   }
 }
+
+/* Pedaço bônus de desafio na venda em dinheiro */
+.bonus {
+  width: 100%;
+  margin-top: var(--cg-espaco-2);
+}
+
+.linkBonus {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--cg-ouro-claro);
+  font: inherit;
+  font-size: var(--cg-texto-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+
+.codigoBonus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--cg-espaco-2);
+  text-align: left;
+}
+
+.codigoBonus input {
+  height: 56px;
+  font-size: 1.125rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.respostaBonus {
+  grid-column: 1 / -1;
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta-suave);
+}
+
+.bonusOk {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--cg-espaco-2);
+  font-size: var(--cg-texto-sm);
+  color: var(--cg-tinta);
+}
+
+.bonusOk strong {
+  letter-spacing: 0.12em;
+  color: var(--cg-ouro-claro);
+}
+
+/* Vendas encerradas: o ponto apaga (anel vazio, sem pulsar) e o texto fica suave */
+.conexao[data-fechada] {
+  color: rgb(246 248 251 / 0.62);
+}
+
+.conexao[data-fechada]::before {
+  border: 1.5px solid rgb(246 248 251 / 0.5);
+  background: transparent;
+  animation: none;
+}

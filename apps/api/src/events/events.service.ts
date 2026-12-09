@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   HttpException,
   HttpStatus,
@@ -8,10 +9,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { timingSafeEqual } from 'node:crypto';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { AttemptLimiter } from '../common/attempt-limiter';
+import { EventResolver } from '../common/event-resolver.service';
 import { findPgErrorCode } from '../common/all-exceptions.filter';
-import { DB, type Db } from '../db/db.module';
+import { DB, type Db, type Tx } from '../db/db.module';
 import { eventPrizes, events, orders, raffleNumbers } from '../db/schema';
 import { EVENT_BUS, type EventBus } from '../realtime/bus';
 import {
@@ -26,6 +28,7 @@ import {
   parsePixKeyType,
   parsePriceCents,
   parsePrizes,
+  parseSlug,
   parseThemeId,
   parseTotalNumbers,
   requireText,
@@ -50,6 +53,8 @@ export type CreateEventDto = {
 
 export type UpdateEventDto = {
   title?: string;
+  /** Novo endereço da festa. Só muda antes da primeira venda. */
+  slug?: string;
   coupleNames?: string;
   eventDate?: string | null;
   coverImageUrl?: string | null;
@@ -97,6 +102,7 @@ export class EventsService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(EVENT_BUS) private readonly bus: EventBus,
+    private readonly resolver: EventResolver,
   ) {}
 
   async create(userId: number, dto: CreateEventDto) {
@@ -321,7 +327,15 @@ export class EventsService {
       .where(eq(eventPrizes.eventId, eventId))
       .orderBy(asc(eventPrizes.prizeIndex));
 
-    return { ...event, prizes };
+    const [{ vendas }] = (await this.db.execute<{ vendas: number }>(
+      sql`select count(*)::int as vendas from orders
+        where event_id = ${eventId}
+          and status in ('pending', 'paid', 'refund_required')`,
+    )) as unknown as Array<{ vendas: number }>;
+
+    // O endereço vai no QR Code das mesas e nos links já enviados: depois da
+    // primeira venda ele fica fixo.
+    return { ...event, prizes, slugEditable: Number(vendas) === 0 };
   }
 
   async assertOwner(userId: number, eventId: number): Promise<void> {
@@ -370,31 +384,96 @@ export class EventsService {
       )
         out.pixKeyType = parsePixKeyType(d.pixKeyType);
       const prizes = d.prizes !== undefined ? parsePrizes(d.prizes) : undefined;
-      return { fields: out, prizes };
+      const slug =
+        d.slug !== undefined && d.slug !== null && d.slug !== ''
+          ? parseSlug(d.slug)
+          : undefined;
+      return { fields: out, prizes, slug };
     });
 
-    return this.db.transaction(async (tx) => {
-      const [updated] = await tx
-        .update(events)
-        .set({ ...patch.fields, updatedAt: new Date() })
-        .where(and(eq(events.id, eventId), eq(events.userId, userId)))
-        .returning();
-
-      if (!updated) {
-        throw new NotFoundException('Evento não encontrado.');
-      }
-
-      if (patch.prizes) {
-        await tx.delete(eventPrizes).where(eq(eventPrizes.eventId, eventId));
-        if (patch.prizes.length > 0) {
-          await tx
-            .insert(eventPrizes)
-            .values(patch.prizes.map((p) => ({ eventId, ...p })));
+    let oldSlug: string | null = null;
+    let result: typeof events.$inferSelect;
+    try {
+      result = await this.db.transaction(async (tx) => {
+        if (patch.slug !== undefined) {
+          oldSlug = await this.prepareSlugChange(
+            tx,
+            userId,
+            eventId,
+            patch.slug,
+          );
         }
-      }
 
-      return updated;
-    });
+        const [updated] = await tx
+          .update(events)
+          .set({
+            ...patch.fields,
+            ...(oldSlug !== null ? { slug: patch.slug } : {}),
+            updatedAt: new Date(),
+          })
+          .where(and(eq(events.id, eventId), eq(events.userId, userId)))
+          .returning();
+
+        if (!updated) {
+          throw new NotFoundException('Evento não encontrado.');
+        }
+
+        if (patch.prizes) {
+          await tx.delete(eventPrizes).where(eq(eventPrizes.eventId, eventId));
+          if (patch.prizes.length > 0) {
+            await tx
+              .insert(eventPrizes)
+              .values(patch.prizes.map((p) => ({ eventId, ...p })));
+          }
+        }
+
+        return updated;
+      });
+    } catch (err) {
+      if (patch.slug !== undefined && findPgErrorCode(err) === '23505') {
+        throw new ConflictException(
+          'Esse endereço já está em uso. Tente outro.',
+        );
+      }
+      throw err;
+    }
+
+    if (oldSlug !== null) this.resolver.forgetSlug(oldSlug);
+    return result;
+  }
+
+  /**
+   * Confere se o endereço pode mudar e devolve o antigo, ou null se o novo é
+   * igual ao atual. Trava a linha do evento: a compra segura FOR SHARE nela,
+   * então nenhuma venda começa enquanto o endereço está sendo trocado.
+   */
+  private async prepareSlugChange(
+    tx: Tx,
+    userId: number,
+    eventId: number,
+    newSlug: string,
+  ): Promise<string | null> {
+    const [current] = (await tx.execute<{ slug: string }>(
+      sql`select slug from events
+        where id = ${eventId} and user_id = ${userId}
+        for update`,
+    )) as unknown as Array<{ slug: string }>;
+    if (!current) {
+      throw new NotFoundException('Evento não encontrado.');
+    }
+    if (current.slug === newSlug) return null;
+
+    const [{ vendas }] = (await tx.execute<{ vendas: number }>(
+      sql`select count(*)::int as vendas from orders
+        where event_id = ${eventId}
+          and status in ('pending', 'paid', 'refund_required')`,
+    )) as unknown as Array<{ vendas: number }>;
+    if (Number(vendas) > 0) {
+      throw new ConflictException(
+        'O endereço só pode mudar antes da primeira venda: ele já está no QR Code e nos links dos convidados.',
+      );
+    }
+    return current.slug;
   }
 
   /** Abre/fecha vendas de um casamento do casal logado. */
