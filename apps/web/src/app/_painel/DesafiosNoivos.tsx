@@ -13,6 +13,7 @@ import {
   type DashboardChallenges,
   type ModerationMode,
 } from '@/lib/api';
+import { avisar } from '@/lib/avisos';
 import acesso from '../_acesso/acesso.module.css';
 import { BarraPainel } from './BarraPainel';
 import estilo from './painel.module.css';
@@ -119,6 +120,7 @@ export function DesafiosNoivos() {
     try {
       const imagem = await prepararFotoDosNoivos(arquivo);
       setDados(await uploadCouplePhoto(eventoId, imagem));
+      avisar('Foto de vocês enviada.', 'A IA já usa nos desafios que falam de vocês.');
     } catch (err) {
       setErroFoto(err instanceof ApiError ? err.message : 'Não deu para ler essa foto. Tentem outra, em JPG ou PNG.');
     } finally {
@@ -132,6 +134,7 @@ export function DesafiosNoivos() {
     setEnviandoFoto(true);
     try {
       setDados(await removeCouplePhoto(eventoId));
+      avisar('Foto de vocês removida.');
       setAceite(false);
     } catch (err) {
       setErroFoto(err instanceof Error ? err.message : 'Não foi possível tirar a foto agora.');
@@ -151,6 +154,7 @@ export function DesafiosNoivos() {
       try {
         aplicar(await saveDashboardChallenges(eventoId, { challenges: limpos, moderationMode: modo, bonusCapPercent: teto }));
         setSalvo(true);
+        avisar('Desafios salvos.');
       } catch (err) {
         setErro(err instanceof Error ? err.message : 'Não foi possível salvar agora.');
       }

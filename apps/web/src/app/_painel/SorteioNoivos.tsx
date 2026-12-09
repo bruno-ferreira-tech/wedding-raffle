@@ -13,6 +13,7 @@ import {
   type EventDetail,
   type StateSnapshot,
 } from '@/lib/api';
+import { avisar } from '@/lib/avisos';
 import { formatRaffleNumber } from '@/lib/money';
 import acesso from '../_acesso/acesso.module.css';
 import { BarraPainel } from './BarraPainel';
@@ -71,6 +72,7 @@ export function SorteioNoivos() {
     iniciarVendas(async () => {
       try {
         await setDashboardSalesStatus(festa.id, fechar ? 'closed' : 'open');
+        avisar(fechar ? 'Vendas fechadas.' : 'Vendas reabertas.', fechar ? 'Ninguém compra mais até vocês reabrirem.' : undefined);
         await carregar();
       } catch (err) {
         setErro(err instanceof Error ? err.message : 'Não foi possível mudar as vendas agora.');
@@ -86,6 +88,7 @@ export function SorteioNoivos() {
       try {
         const vencedor = await drawDashboardEvent(festa.id, premio.trim() || undefined);
         setUltimo(vencedor);
+        avisar(`${vencedor.buyerName} ganhou!`, `${vencedor.prizeLabel} · pedaço ${formatRaffleNumber(vencedor.numberId)}`);
         await carregar();
       } catch (err) {
         setErro(err instanceof Error ? err.message : 'Não foi possível sortear agora.');

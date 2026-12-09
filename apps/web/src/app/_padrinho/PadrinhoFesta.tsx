@@ -13,6 +13,7 @@ import {
   type NumberBoardCell,
 } from '@/lib/api';
 import { descreverFalha } from '@/lib/falha';
+import { avisar } from '@/lib/avisos';
 import { formatBRL, formatRaffleNumber } from '@/lib/money';
 import { pedacos } from '@/lib/texto';
 import { parseRealtimeEvent } from '@/lib/sse';
@@ -183,6 +184,7 @@ export function PadrinhoFesta({ event }: { event: EventPublicData }) {
         guardarHoje([venda, ...hoje]);
         setRecibo(venda);
         setPasso('recibo');
+        avisar('Venda registrada.', `${venda.nome} · ${formatBRL(venda.centavos)}`);
         void carregar().catch(() => undefined);
       } catch (err) {
         if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {

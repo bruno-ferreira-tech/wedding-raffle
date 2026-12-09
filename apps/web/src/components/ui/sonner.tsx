@@ -1,7 +1,7 @@
 "use client"
 
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
 // O produto é todo noite (DESIGN.md) e não há ThemeProvider: o toast fica sempre escuro,
 // em seda com filete ouro-claro, em vez do marfim do tema claro herdado.
@@ -10,9 +10,16 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme="dark"
       className="toaster group"
+      // No notebook, logo abaixo da barra do painel (sem cobrir o menu); no celular, colado ao topo
+      offset={{ top: 76 }}
+      mobileOffset={{ top: 12 }}
       icons={{
+        // Sucesso com o losango dourado do convite, como no resto do produto
         success: (
-          <CircleCheckIcon className="size-4" />
+          <span
+            aria-hidden="true"
+            style={{ display: "block", width: 9, height: 9, margin: "0 3px", background: "var(--cg-ouro)", transform: "rotate(45deg)" }}
+          />
         ),
         info: (
           <InfoIcon className="size-4" />

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { fetchDashboardChallenges, type EventDetail } from '@/lib/api';
+import { useCopiar } from '@/lib/useCopiar';
 import { jaViu, marcarVisto } from '../_convite/PrimeiraVez';
 import estilo from './proximos.module.css';
 
@@ -27,7 +28,7 @@ export function ProximosPassos({ festa }: { festa: EventDetail }) {
   const [fotoNoivos, setFotoNoivos] = useState<boolean | null>(null);
   const [gestos, setGestos] = useState<Record<string, boolean>>({});
   const [escondido, setEscondido] = useState(true);
-  const [copiado, setCopiado] = useState(false);
+  const { copiado, copiar } = useCopiar();
 
   // Lê o que só existe neste aparelho depois de montar, para não divergir do servidor
   useEffect(() => {
@@ -50,14 +51,11 @@ export function ProximosPassos({ festa }: { festa: EventDetail }) {
 
   async function copiarPadrinho() {
     const texto = `Modo padrinho do corte da gravata de ${festa.coupleNames}: ${linkPadrinho}. PIN: ${festa.padrinhoPin}`;
-    try {
-      await navigator.clipboard.writeText(texto);
-      setCopiado(true);
-      window.setTimeout(() => setCopiado(false), 2500);
-    } catch {
-      /* sem área de transferência: o casal vê o link na lista de links abaixo */
-    }
-    marcar('padrinho');
+    const ok = await copiar(texto, 'padrinho', {
+      sucesso: 'Link e PIN copiados. É só colar na conversa com os padrinhos.',
+      falha: 'Não deu para copiar. O link do padrinho está na lista de links, mais abaixo.',
+    });
+    if (ok) marcar('padrinho');
   }
 
   const passos: Passo[] = [
@@ -89,7 +87,7 @@ export function ProximosPassos({ festa }: { festa: EventDetail }) {
       feito: Boolean(gestos.padrinho),
       acao: (
         <button type="button" onClick={() => void copiarPadrinho()}>
-          {copiado ? 'Copiado' : 'Copiar link e PIN'}
+          {copiado === 'padrinho' ? 'Copiado' : 'Copiar link e PIN'}
         </button>
       ),
     },

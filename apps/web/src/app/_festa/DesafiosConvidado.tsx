@@ -13,6 +13,7 @@ import {
 } from '@/lib/api';
 import { descreverFalha } from '@/lib/falha';
 import { SimboloFaixas } from '../_landing/AberturaMesa';
+import { avisar } from '@/lib/avisos';
 import acesso from '../_acesso/acesso.module.css';
 import { CameraAoVivo } from './CameraAoVivo';
 import {
@@ -184,6 +185,7 @@ export function DesafiosConvidado({ event }: { event: EventPublicData }) {
       guardarMinhasFotos(slug, novas);
       setMinhas(novas);
       setRascunho(null);
+      avisar('Foto enviada.', 'Ela passa por uma conferência antes de ir para o telão.');
     } catch (err) {
       setErro(
         err instanceof ApiError && err.status === 429

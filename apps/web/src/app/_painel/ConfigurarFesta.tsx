@@ -10,6 +10,7 @@ import {
   type EventDetail,
 } from '@/lib/api';
 import { atributosChavePix } from '@/lib/pix';
+import { avisar } from '@/lib/avisos';
 import acesso from '../_acesso/acesso.module.css';
 import { PreviaFesta } from '../_acesso/PreviaFesta';
 import { VALORES_SUGERIDOS, VALOR_MAXIMO, VALOR_MINIMO, erroDoPin, erroDoValor } from '../_acesso/regras';
@@ -113,6 +114,7 @@ export function ConfigurarFesta() {
           prizes: premios.filter((p) => p.label.trim()).map((p, i) => ({ prizeIndex: i, label: p.label.trim() })),
         });
         setSalvo(true);
+        avisar('A festa foi salva.');
         await carregar();
       } catch (err) {
         setErro(err instanceof Error ? err.message : 'Não foi possível salvar agora.');

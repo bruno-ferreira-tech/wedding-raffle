@@ -24,6 +24,7 @@ import { formatBRL, formatRaffleNumber, formatReais, parseBRLToCents } from '@/l
 import { atributosChavePix } from '@/lib/pix';
 import { parseRealtimeEvent } from '@/lib/sse';
 import { useCopiar } from '@/lib/useCopiar';
+import { avisar } from '@/lib/avisos';
 import acesso from '../_acesso/acesso.module.css';
 import { Casal, Ornamento, convite } from '../_convite/Convite';
 import { TAMANHOS, VALORES_SUGERIDOS, erroDoPin } from '../_acesso/regras';
@@ -353,6 +354,7 @@ function Saque({ festa, saldo, aoSacar }: { festa: EventDetail; saldo: BalanceSu
         await requestEventPayout(festa.id, { amountCents: valor ? pedido : undefined, pixKey: chave.trim(), pixKeyType: tipo });
         dialogo.current?.close();
         setValor('');
+        avisar('Saque pedido.', `${formatBRL(pedido)} para a chave final ${chave.trim().slice(-4)}.`);
         aoSacar();
       } catch (err) {
         setErro(err instanceof Error ? err.message : 'Não foi possível pedir o saque agora.');
